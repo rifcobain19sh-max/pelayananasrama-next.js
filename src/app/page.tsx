@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { getAdmin } from '@/lib/auth'
 
 const API = process.env.NEXT_PUBLIC_API_URL || ''
 
@@ -16,17 +17,25 @@ export default function Dashboard() {
   const [list, setList] = useState<Row[]>([])
   const [loading, setLoading] = useState(true)
   const [todayStr, setTodayStr] = useState('')
+  const [levelAdmin, setLevelAdmin] = useState('')
+  const [asramaAdmin, setAsramaAdmin] = useState('')
 
   useEffect(() => {
     // FIX: new Date() harus di dalam useEffect, jangan di render.
     // Kalau di render, Next.js anggap unstable dan build gagal.
     setTodayStr(new Date().toDateString())
-    fetch(`${API}/api/pelanggaran/daftar`)
+    const a = getAdmin()
+    if (a) { setLevelAdmin(a.LevelAdmin); setAsramaAdmin(a.AsramaAdmin) }
+  }, [])
+
+  useEffect(() => {
+    if (!levelAdmin) return
+    fetch(`${API}/api/pelanggaran/daftar?level=${encodeURIComponent(levelAdmin)}&asramaAdmin=${encodeURIComponent(asramaAdmin)}`)
       .then((r) => r.json())
       .then((data) => setList(Array.isArray(data) ? data : data.data || []))
       .catch(() => setList([]))
       .finally(() => setLoading(false))
-  }, [])
+  }, [levelAdmin, asramaAdmin])
 
   const hariIni = list.filter((r) => {
     if (!todayStr) return false
