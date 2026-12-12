@@ -48,7 +48,7 @@ export default function Sidebar() {
       <div className="brand">
         <div className="brand-badge">◈</div>
         <div>
-          Pelayanan Asrama
+          Aplikasi Pelayanan Asrama
           <small>PESANTREN • ADMIN PANEL</small>
         </div>
       </div>

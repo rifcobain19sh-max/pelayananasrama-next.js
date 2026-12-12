@@ -39,7 +39,7 @@ export default function Topbar(props: TopbarProps) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <button onClick={handleMenu} style={{ border: '1px solid #E5E7EB', background: '#fff', borderRadius: 8, width: 36, height: 36, cursor: 'pointer' }}>☰</button>
         <div>
-          <div style={{ fontWeight: 700, color: '#0F2A4A' }}>Pelayanan Asrama</div>
+          <div style={{ fontWeight: 700, color: '#0F2A4A' }}>Aplikasi Pelayanan Asrama</div>
           <div style={{ fontSize: 12, color: '#6B7280' }}>PESANTREN • ADMIN PANEL</div>
         </div>
       </div>

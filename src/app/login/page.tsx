@@ -40,8 +40,7 @@ export default function LoginPage() {
   return (
     <div style={{ maxWidth: 420, margin: '60px auto' }}>
       <div className="card">
-        <h1 className="page-title" style={{ textAlign: 'center' }}>Pelayanan Asrama</h1>
-        <p className="page-subtitle" style={{ textAlign: 'center' }}>Login Admin — pakai Kode Admin dari TBL_ADMIN</p>
+        <h1 className="page-title" style={{ textAlign: 'center' }}>Aplikasi Pelayanan Asrama</h1>
         <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="form-group">
   <label>Kode Admin</label>
