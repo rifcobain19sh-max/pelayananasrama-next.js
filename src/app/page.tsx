@@ -15,8 +15,12 @@ type Row = {
 export default function Dashboard() {
   const [list, setList] = useState<Row[]>([])
   const [loading, setLoading] = useState(true)
+  const [todayStr, setTodayStr] = useState('')
 
   useEffect(() => {
+    // FIX: new Date() harus di dalam useEffect, jangan di render.
+    // Kalau di render, Next.js anggap unstable dan build gagal.
+    setTodayStr(new Date().toDateString())
     fetch(`${API}/api/pelanggaran/daftar`)
       .then((r) => r.json())
       .then((data) => setList(Array.isArray(data) ? data : data.data || []))
@@ -24,14 +28,14 @@ export default function Dashboard() {
       .finally(() => setLoading(false))
   }, [])
 
-  const today = new Date()
   const hariIni = list.filter((r) => {
-    // Pakai TanggalTransaksiDate (Date) karena TanggalTransaksi varchar "12 Desember 2026" tidak bisa di-parse new Date()
-    const raw = r.TanggalTransaksiDate || r.TanggalTransaksi || ''
+    if (!todayStr) return false
+    // Pakai TanggalTransaksiDate (Date) karena TanggalTransaksi varchar "12 Desember 2026" tidak bisa di-parse
+    const raw = r.TanggalTransaksiDate || ''
+    if (!raw) return false
     const d = new Date(raw)
-    if (!isNaN(d.getTime())) return d.toDateString() === today.toDateString()
-    // Fallback kalau masih format "12 Desember 2026"
-    return raw.includes(String(today.getDate()).padStart(2, '0')) && raw.includes(String(today.getFullYear()))
+    if (isNaN(d.getTime())) return false
+    return d.toDateString() === todayStr
   }).length
 
   const total = list.length
