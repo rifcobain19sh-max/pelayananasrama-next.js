@@ -1,21 +1,58 @@
 'use client'
 
-export default function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
+import { useEffect, useState } from 'react'
+import { getAdmin, logoutAdmin } from '@/lib/auth'
+import type { AdminSession } from '@/lib/auth'
+
+type TopbarProps = {
+  onMenuClick?: () => void
+  onToggle?: () => void
+  open?: boolean
+  setOpen?: (v: boolean) => void
+}
+
+export default function Topbar(props: TopbarProps) {
+  const [admin, setAdmin] = useState<AdminSession | null>(null)
+
+  useEffect(() => {
+    setAdmin(getAdmin())
+  }, [])
+
+  function handleMenu() {
+    if (props.onMenuClick) return props.onMenuClick()
+    if (props.onToggle) return props.onToggle()
+    if (props.setOpen) return props.setOpen(!props.open)
+  }
+
+  const initials = (admin?.NamaAdmin || 'AD')
+    .split(' ')
+    .map((s) => s[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
+
   return (
-    <header className="app-topbar">
-      <button className="btn-menu" onClick={onMenuClick} aria-label="Buka menu">
-        ☰
-      </button>
-      <div className="topbar-title">Pelayanan Asrama</div>
-      <div className="topbar-right">
-        <div className="user-chip">
-          <div className="user-avatar">AD</div>
-          <div>
-            <b>Admin</b>
-            <span>CREATOR • Persahabatan</span>
-          </div>
+    <header style={{ background: '#fff', borderBottom: '1px solid #E5E7EB', padding: '10px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, position: 'sticky', top: 0, zIndex: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <button onClick={handleMenu} style={{ border: '1px solid #E5E7EB', background: '#fff', borderRadius: 8, width: 36, height: 36, cursor: 'pointer' }}>☰</button>
+        <div>
+          <div style={{ fontWeight: 700, color: '#0F2A4A' }}>Pelayanan Asrama</div>
+          <div style={{ fontSize: 12, color: '#6B7280' }}>PESANTREN • ADMIN PANEL</div>
         </div>
       </div>
+
+      {admin ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#0F2A4A', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 13 }}>{initials}</div>
+          <div style={{ lineHeight: 1.2 }}>
+            <div style={{ fontWeight: 700, fontSize: 14 }}>{admin.NamaAdmin}</div>
+            <div style={{ fontSize: 12, color: '#6B7280' }}>{admin.LevelAdmin} • {admin.AsramaAdmin}</div>
+          </div>
+          <button onClick={logoutAdmin} style={{ border: '1px solid #E5E7EB', background: '#fff', borderRadius: 8, padding: '6px 12px', cursor: 'pointer' }}>Logout</button>
+        </div>
+      ) : (
+        <div style={{ fontSize: 13, color: '#6B7280' }}>Belum login</div>
+      )}
     </header>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { getAdmin } from '@/lib/auth'
 
 const API = process.env.NEXT_PUBLIC_API_URL || ''
 
@@ -17,9 +18,19 @@ export default function InputPelanggaran() {
   const [tanggalKasusText, setTanggalKasusText] = useState('')
   const [id, setId] = useState('')
   const [siswa, setSiswa] = useState<Siswa | null>(null)
-  const [namaAdmin, setNamaAdmin] = useState('')
-  const [levelAdmin, setLevelAdmin] = useState('CREATOR')
-  const [asramaAdmin, setAsramaAdmin] = useState('Persahabatan')
+
+const [namaAdmin, setNamaAdmin] = useState('')
+const [levelAdmin, setLevelAdmin] = useState('')
+const [asramaAdmin, setAsramaAdmin] = useState('')
+
+useEffect(() => {
+  const a = getAdmin()
+  if (a) {
+    setNamaAdmin(a.NamaAdmin)
+    setLevelAdmin(a.LevelAdmin)
+    setAsramaAdmin(a.AsramaAdmin)
+  }
+}, [])
 
   const [kasusList, setKasusList] = useState<Kasus[]>([])
   const [kodeKasus, setKodeKasus] = useState('')
@@ -150,24 +161,15 @@ function badgeLabel(item: Item) {
                 if (!isNaN(d.getTime())) setTanggalKasusText(d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }))
               }} />
           </div>
-          <div className="form-group">
-            <label>Nama Admin</label>
-            <input className="form-input" value={namaAdmin} onChange={(e) => setNamaAdmin(e.target.value)} placeholder="Nama yang input" />
-          </div>
-          <div className="form-grid" style={{ gap: 14 }}>
-            <div className="form-group">
-              <label>Level Admin</label>
-              <select className="form-select" value={levelAdmin} onChange={(e) => setLevelAdmin(e.target.value)}>
-                <option value="CREATOR">CREATOR</option>
-                <option value="ADMIN">ADMIN</option>
-              </select>
+          <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+            <label>Admin yang Login</label>
+            <div className="siswa-card">
+              <div className="siswa-item" style={{ gridColumn: '1 / -1' }}>
+                <span>ADMIN</span>
+                <b>{namaAdmin || '...'} — {levelAdmin} • {asramaAdmin}</b>
+              </div>
             </div>
-            <div className="form-group">
-              <label>Asrama Admin</label>
-              <select className="form-select" value={asramaAdmin} onChange={(e) => setAsramaAdmin(e.target.value)}>
-                <option>Al Fajr</option><option>Al Madani</option><option>Al Musthafa</option><option>Al Nur</option><option>Persahabatan</option>
-              </select>
-            </div>
+            <div style={{ fontSize: 12, color: '#6B7280', marginTop: 6 }}>Otomatis dari login, tidak bisa diubah manual.</div>
           </div>
         </div>
 
