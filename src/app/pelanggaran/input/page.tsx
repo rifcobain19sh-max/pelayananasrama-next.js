@@ -12,6 +12,7 @@ type Siswa = {
 type Kasus = { KodeKasus: string; TipeKasus: string; NamaKasus: string }
 type Detail = { IdDetail: number; KodeKasus: string; DeskripsiKasus: string }
 type Item = { TipeKasus: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string; CatatanPelanggaran: string }
+type Tersimpan = { IDTrans: number; NoTransaksi: string; TanggalTransaksi: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string; CatatanPelanggaran: string; NamaAdmin: string; TanggalAdmin: string; JamAdmin: string }
 
 export default function InputPelanggaran() {
   const [tanggalKasus, setTanggalKasus] = useState('')
@@ -38,6 +39,8 @@ useEffect(() => {
   const [deskripsi, setDeskripsi] = useState('')
   const [catatan, setCatatan] = useState('')
   const [items, setItems] = useState<Item[]>([])
+  const [tersimpan, setTersimpan] = useState<Tersimpan[]>([])
+  const [loadingTersimpan, setLoadingTersimpan] = useState(false)
 
   const [loadingSiswa, setLoadingSiswa] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -78,7 +81,8 @@ useEffect(() => {
       const res = await fetch(`${API}/api/pelanggaran/siswa/${id.trim()}?level=${levelAdmin}&asramaAdmin=${asramaAdmin}`)
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Santri tidak ditemukan')
-      setSiswa(data)
+            setSiswa(data)
+      loadTersimpan(data.ID || id.trim())
     } catch (e: any) {
       setSiswa(null)
       setPesan({ type: 'error', text: e.message || 'Santri tidak ditemukan' })
@@ -86,6 +90,17 @@ useEffect(() => {
         setId(''); setItems([]); setKodeKasus(''); setDeskripsi(''); setCatatan('')
       }
     } finally { setLoadingSiswa(false) }
+  }
+
+    async function loadTersimpan(idSantri: string) {
+    if (!idSantri) return
+    setLoadingTersimpan(true)
+    try {
+      const res = await fetch(`${API}/api/pelanggaran/riwayat/${idSantri}`)
+      const data = await res.json()
+      setTersimpan(Array.isArray(data) ? data : [])
+    } catch { setTersimpan([]) }
+    finally { setLoadingTersimpan(false) }
   }
 
   function tambahItem() {
@@ -124,6 +139,7 @@ useEffect(() => {
       }
       setPesan({ type: 'success', text: `Berhasil disimpan — ${items.length} kasus. NoTransaksi: ${(data.noTransaksi || []).join(', ')}` })
       setItems([]); setKodeKasus(''); setDeskripsi(''); setCatatan('')
+      loadTersimpan(siswa.ID)
     } catch (e: any) {
       setPesan({ type: 'error', text: e.message || 'Gagal menyimpan' })
     } finally { setSaving(false) }
@@ -251,8 +267,39 @@ function badgeLabel(item: Item) {
         )}
         <div style={{ marginTop: 18, display: 'flex', gap: 12 }}>
           <button className="btn btn-teal" onClick={simpan} disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan Pelanggaran'}</button>
-          <button className="btn btn-outline" onClick={() => { setItems([]); setSiswa(null); setId(''); setKodeKasus(''); setDeskripsi(''); setCatatan('') }}>Reset</button>
+          <button className="btn btn-outline" onClick={() => { setItems([]); setSiswa(null); setId(''); setKodeKasus(''); setDeskripsi(''); setCatatan(''); setTersimpan([]) }}>Reset</button>
         </div>
+      </div>
+
+      {/* CARD 4: TERSIMPAN */}
+      <div className="card form-card">
+        <h3 style={{ margin: '0 0 14px' }}>4. Data Pelanggaran Tersimpan <span className="badge badge-teal" style={{ marginLeft: 8 }}>{tersimpan.length} data</span></h3>
+        {!siswa ? (
+          <div className="empty">Cari santri dulu di atas, riwayat tersimpannya akan muncul di sini.</div>
+        ) : loadingTersimpan ? (
+          <div className="empty">Memuat data tersimpan...</div>
+        ) : tersimpan.length === 0 ? (
+          <div className="empty">Belum ada pelanggaran tersimpan untuk santri ini.</div>
+        ) : (
+          <div className="table-wrap">
+            <table className="table-admin">
+              <thead><tr><th>NO TRANSAKSI</th><th>TANGGAL</th><th>KODE</th><th>NAMA PELANGGARAN</th><th>DESKRIPSI</th><th>CATATAN</th><th>ADMIN</th></tr></thead>
+              <tbody>
+                {tersimpan.map((t) => (
+                  <tr key={t.IDTrans}>
+                    <td><b>{t.NoTransaksi}</b></td>
+                    <td>{t.TanggalTransaksi}</td>
+                    <td><b>{t.KodeKasus}</b></td>
+                    <td>{t.NamaKasus}</td>
+                    <td>{t.DeskripsiKasus}</td>
+                    <td>{t.CatatanPelanggaran || '-'}</td>
+                    <td>{t.NamaAdmin}<br /><small>{t.TanggalAdmin} • {t.JamAdmin}</small></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )
