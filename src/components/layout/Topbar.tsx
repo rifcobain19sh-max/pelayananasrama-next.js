@@ -53,7 +53,7 @@ export default function Topbar(props: TopbarProps) {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <Link href="/ganti-password" style={{ border: 'none', background: '#0F766E', color: '#fff', borderRadius: 8, padding: '7px 14px', cursor: 'pointer', textDecoration: 'none', fontSize: 14, fontWeight: 700, textAlign: 'center', whiteSpace: 'nowrap' }}>Ganti Password</Link>
-            <button onClick={logoutAdmin} style={{ border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', fontWeight: 700 }}>Logout</button>
+<button onClick={logoutAdmin} style={{ border: 'none', background: '#8B0000', color: '#FFFFFF', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', fontWeight: 700 }}>Logout</button>
           </div>
         </div>
       ) : (
