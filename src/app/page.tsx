@@ -62,8 +62,7 @@ export default function Dashboard() {
   return (
     <div>
       <h1 className="page-title">Dashboard</h1>
-      <p className="page-subtitle">Ringkasan live dari TBL_DAFTAR_PELANGGARAN via BackendAPI.</p>
-
+      
       <div className="grid-4">
         <div className="card card-teal">
           <div className="card-label">TOTAL PELANGGARAN</div>
