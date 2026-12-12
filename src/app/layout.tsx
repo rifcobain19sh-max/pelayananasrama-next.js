@@ -11,8 +11,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="id">
       <body>
-        <AppShell>import AuthGuard from '@/components/AuthGuard'
-...
+        <AppShell>
 <AuthGuard>{children}</AuthGuard></AppShell>
       </body>
     </html>

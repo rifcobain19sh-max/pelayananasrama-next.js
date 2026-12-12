@@ -37,8 +37,14 @@ export default function LoginPage() {
         <h1 className="page-title" style={{ textAlign: 'center' }}>Pelayanan Asrama</h1>
         <p className="page-subtitle" style={{ textAlign: 'center' }}>Login Admin — pakai Kode Admin dari TBL_ADMIN</p>
         <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <label>Kode Admin<input className="input-admin" value={kode} onChange={(e) => setKode(e.target.value)} placeholder="Contoh: ADM001" required /></label>
-          <label>Password<input className="input-admin" type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="PasswordAdmin" required /></label>
+          <div className="form-group">
+  <label>Kode Admin</label>
+  <input className="form-input" value={kode} onChange={(e) => setKode(e.target.value)} placeholder="Contoh: ADM001" required />
+</div>
+<div className="form-group">
+  <label>Password</label>
+  <input className="form-input" type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="PasswordAdmin" required />
+</div>
           {error && <div style={{ color: '#DC2626', fontSize: 13 }}>{error}</div>}
           <button className="btn btn-teal" disabled={loading}>{loading ? 'Memeriksa...' : 'Masuk'}</button>
         </form>

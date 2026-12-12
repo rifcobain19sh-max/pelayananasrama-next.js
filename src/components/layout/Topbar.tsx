@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { getAdmin, logoutAdmin } from '@/lib/auth'
 import type { AdminSession } from '@/lib/auth'
 
@@ -13,11 +14,12 @@ type TopbarProps = {
 
 export default function Topbar(props: TopbarProps) {
   const [admin, setAdmin] = useState<AdminSession | null>(null)
+  const pathname = usePathname()
 
   useEffect(() => {
     setAdmin(getAdmin())
-  }, [])
-
+  }, [pathname])
+  
   function handleMenu() {
     if (props.onMenuClick) return props.onMenuClick()
     if (props.onToggle) return props.onToggle()
