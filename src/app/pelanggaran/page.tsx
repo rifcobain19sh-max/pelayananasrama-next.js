@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
-import * as XLSX from 'xlsx'
+import ExcelJS from 'exceljs'
+import { saveAs } from 'file-saver'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 
@@ -112,18 +113,142 @@ export default function DaftarPelanggaran() {
     setF(nf); setShowAdv(false); setTimeout(() => load(admin, nf), 50)
   }
 
-  function exportExcel() {
-    const data = rows.map(r => ({ NoTransaksi: r.NoTransaksi, Tanggal: r.TanggalTransaksiDate ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID') : '', ID: r.ID, Nama: r.Nama, Tingkat: r.Tingkat, Kelas: r.Kelas, Asrama: r.Asrama, Kamar: r.Kamar, Asal: r.Asal, Tipe: r.TipeKasus, KodeKasus: r.KodeKasus, NamaKasus: r.NamaKasus, Deskripsi: r.DeskripsiKasus, Admin: r.NamaAdmin }))
-    const ws = XLSX.utils.json_to_sheet(data)
-    const wb = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(wb, ws, 'Pelanggaran')
-    XLSX.writeFile(wb, `Daftar_Pelanggaran_${new Date().toISOString().slice(0, 10)}.xlsx`)
+  async function exportExcel() {
+    const total = rows.length
+    const ringan = rows.filter(r => (r.TipeKasus || '').toLowerCase().includes('ringan')).length
+    const sedang = rows.filter(r => (r.TipeKasus || '').toLowerCase().includes('sedang')).length
+    const berat = rows.filter(r => (r.TipeKasus || '').toLowerCase().includes('berat')).length
+    const aktif: string[] = []
+    if (f.asrama) aktif.push(`Asrama: ${f.asrama}`)
+    if (f.tipe) aktif.push(`Tipe: ${f.tipe}`)
+    if (f.tingkat) aktif.push(`Tingkat: ${f.tingkat}`)
+    if (f.kelas) aktif.push(`Kelas: ${f.kelas}`)
+    if (f.kamar) aktif.push(`Kamar: ${f.kamar}`)
+    if (f.admin) aktif.push(`Admin: ${f.admin}`)
+    if (f.id) aktif.push(`ID: ${f.id}`)
+    if (f.asal) aktif.push(`Asal: ${f.asal}`)
+    if (f.tglAwal || f.tglAkhir) aktif.push(`Tanggal: ${f.tglAwal || '-'} s/d ${f.tglAkhir || '-'}`)
+    const filterText = aktif.length ? aktif.join(' | ') : 'Semua data (tanpa filter)'
+
+    const wb = new ExcelJS.Workbook()
+    const ws = wb.addWorksheet('Pelanggaran')
+    ws.columns = [
+      { width: 24 }, { width: 13 }, { width: 13 }, { width: 26 }, { width: 16 },
+      { width: 20 }, { width: 15 }, { width: 34 }, { width: 46 }, { width: 24 },
+    ]
+
+    ws.mergeCells('A1:J1')
+    const c1 = ws.getCell('A1'); c1.value = 'APLIKASI PELAYANAN ASRAMA'; c1.font = { size: 16, bold: true, color: { argb: 'FF0F2A4A' } }
+    ws.mergeCells('A2:J2')
+    const c2 = ws.getCell('A2'); c2.value = 'Daftar Pelanggaran Pelajar'; c2.font = { size: 12, bold: true, color: { argb: 'FF0F766E' } }
+    ws.mergeCells('A3:J3')
+    const c3 = ws.getCell('A3'); c3.value = `${filterText} | Diexport oleh: ${admin.NamaAdmin || '-'} | ${new Date().toLocaleString('id-ID')}`; c3.font = { size: 9, color: { argb: 'FF6B7280' } }
+
+    ws.mergeCells('A5:B5'); ws.getCell('A5').value = `TOTAL: ${total}`
+    ws.mergeCells('C5:D5'); ws.getCell('C5').value = `RINGAN: ${ringan}`
+    ws.mergeCells('E5:F5'); ws.getCell('E5').value = `SEDANG: ${sedang}`
+    ws.mergeCells('G5:H5'); ws.getCell('G5').value = `BERAT: ${berat}`
+    ;['A5', 'C5', 'E5', 'G5'].forEach((cell, i) => {
+      const c = ws.getCell(cell)
+      c.font = { bold: true, size: 10, color: { argb: 'FFFFFFFF' } }
+      c.alignment = { horizontal: 'center', vertical: 'middle' }
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: ['FF0F2A4A', 'FF16A34A', 'FFD97706', 'FFDC2626'][i] } }
+    })
+    ws.getRow(5).height = 22
+
+    const headers = ['No Transaksi', 'Tanggal', 'ID', 'Nama', 'Tingkat / Kelas', 'Asrama / Kamar', 'Asal', 'Kasus', 'Deskripsi', 'Admin']
+    const headerRow = ws.getRow(7)
+    headers.forEach((h, i) => {
+      const c = headerRow.getCell(i + 1)
+      c.value = h; c.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 }
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F2A4A' } }
+      c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+    })
+    headerRow.height = 28
+
+    rows.forEach((r, idx) => {
+      const row = ws.getRow(8 + idx)
+      const vals = [
+        r.NoTransaksi,
+        r.TanggalTransaksiDate ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID') : '',
+        r.ID, r.Nama, `${r.Tingkat} / ${r.Kelas}`, `${r.Asrama} / ${r.Kamar}`, r.Asal || '',
+        `${r.TipeKasus} ${r.KodeKasus} - ${r.NamaKasus}`, r.DeskripsiKasus || '', r.NamaAdmin || '',
+      ]
+      vals.forEach((v, i) => {
+        const c = row.getCell(i + 1)
+        c.value = v; c.font = { size: 9 }; c.alignment = { vertical: 'middle', wrapText: true }
+        if (idx % 2 === 1) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } }
+      })
+      row.height = 20
+    })
+
+    ws.autoFilter = { from: 'A7', to: 'J7' }
+    ws.views = [{ state: 'frozen', ySplit: 7 }]
+     ws.pageSetup = { orientation: 'landscape', fitToPage: true, paperSize: 9 }
+
+    const buf = await wb.xlsx.writeBuffer()
+    saveAs(new Blob([buf]), `Daftar_Pelanggaran_${new Date().toISOString().slice(0, 10)}.xlsx`)
   }
 
   function exportPDF() {
-    const doc = new jsPDF({ orientation: 'landscape' })
-    doc.setFontSize(14); doc.text('Daftar Pelanggaran Pelajar - Pelayanan Asrama', 14, 14); doc.setFontSize(9); doc.text(`Total: ${rows.length} data`, 14, 21)
-    autoTable(doc, { startY: 26, head: [['No Transaksi', 'Tanggal', 'ID / Nama', 'Tingkat/Kelas', 'Asrama/Kamar', 'Asal', 'Kasus', 'Admin']], body: rows.map(r => [r.NoTransaksi, r.TanggalTransaksiDate ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID') : '', `${r.ID}\n${r.Nama}`, `${r.Tingkat} / ${r.Kelas}`, `${r.Asrama} / ${r.Kamar}`, r.Asal || '', `${r.TipeKasus} ${r.KodeKasus} - ${r.NamaKasus}\n${r.DeskripsiKasus || ''}`, r.NamaAdmin || '']), styles: { fontSize: 7 }, headStyles: { fillColor: [15, 42, 74] } })
+    const total = rows.length
+    const ringan = rows.filter(r => (r.TipeKasus || '').toLowerCase().includes('ringan')).length
+    const sedang = rows.filter(r => (r.TipeKasus || '').toLowerCase().includes('sedang')).length
+    const berat = rows.filter(r => (r.TipeKasus || '').toLowerCase().includes('berat')).length
+    const aktif: string[] = []
+    if (f.asrama) aktif.push(`Asrama: ${f.asrama}`)
+    if (f.tipe) aktif.push(`Tipe: ${f.tipe}`)
+    if (f.tingkat) aktif.push(`Tingkat: ${f.tingkat}`)
+    if (f.kelas) aktif.push(`Kelas: ${f.kelas}`)
+    if (f.kamar) aktif.push(`Kamar: ${f.kamar}`)
+    if (f.admin) aktif.push(`Admin: ${f.admin}`)
+    if (f.id) aktif.push(`ID: ${f.id}`)
+    if (f.asal) aktif.push(`Asal: ${f.asal}`)
+    if (f.tglAwal || f.tglAkhir) aktif.push(`Tanggal: ${f.tglAwal || '-'} s/d ${f.tglAkhir || '-'}`)
+    const filterText = aktif.length ? aktif.join(' | ') : 'Semua data (tanpa filter)'
+
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+    doc.setFillColor(15, 42, 74); doc.rect(0, 0, 297, 22, 'F')
+    doc.setTextColor(255, 255, 255); doc.setFontSize(14); doc.setFont('helvetica', 'bold')
+    doc.text('APLIKASI PELAYANAN ASRAMA', 14, 9)
+    doc.setFontSize(10); doc.setFont('helvetica', 'normal')
+    doc.text('Daftar Pelanggaran Pelajar', 14, 16)
+    doc.setTextColor(80, 80, 80); doc.setFontSize(8)
+    doc.text(filterText, 14, 27)
+    doc.text(`Diexport oleh: ${admin.NamaAdmin || '-'} | ${new Date().toLocaleString('id-ID')} | Total: ${total} data`, 14, 31)
+
+    doc.setFillColor(15, 42, 74); doc.roundedRect(14, 34, 60, 10, 1, 1, 'F')
+    doc.setFillColor(22, 163, 74); doc.roundedRect(78, 34, 60, 10, 1, 1, 'F')
+    doc.setFillColor(217, 119, 6); doc.roundedRect(142, 34, 60, 10, 1, 1, 'F')
+    doc.setFillColor(220, 38, 38); doc.roundedRect(206, 34, 60, 10, 1, 1, 'F')
+    doc.setTextColor(255, 255, 255); doc.setFontSize(9); doc.setFont('helvetica', 'bold')
+    doc.text(`TOTAL: ${total}`, 18, 40.5)
+    doc.text(`RINGAN: ${ringan}`, 82, 40.5)
+    doc.text(`SEDANG: ${sedang}`, 146, 40.5)
+    doc.text(`BERAT: ${berat}`, 210, 40.5)
+
+    autoTable(doc, {
+      startY: 48,
+      head: [['No Transaksi', 'Tanggal', 'ID / Nama', 'Tingkat / Kelas', 'Asrama / Kamar', 'Asal', 'Kasus', 'Admin']],
+      body: rows.map(r => [r.NoTransaksi, r.TanggalTransaksiDate ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID') : '', `${r.ID}\n${r.Nama}`, `${r.Tingkat} / ${r.Kelas}`, `${r.Asrama} / ${r.Kamar}`, r.Asal || '', `${r.TipeKasus} ${r.KodeKasus} - ${r.NamaKasus}\n${r.DeskripsiKasus || ''}`, r.NamaAdmin || '']),
+      headStyles: { fillColor: [15, 42, 74], textColor: 255, fontSize: 8 },
+      bodyStyles: { fontSize: 7.5 },
+      alternateRowStyles: { fillColor: [241, 245, 249] },
+      columnStyles: { 0: { cellWidth: 32 }, 2: { cellWidth: 42 }, 6: { cellWidth: 68 } },
+      didDrawPage: (data) => {
+        doc.setFontSize(7); doc.setTextColor(120, 120, 120)
+        doc.text(`Dicetak dari Aplikasi Pelayanan Asrama - ${new Date().toLocaleString('id-ID')}`, 14, 205)
+        doc.text(`Halaman ${data.pageNumber} dari ${doc.getNumberOfPages()}`, 260, 205)
+      },
+    })
+
+    const y = (doc as any).lastAutoTable.finalY + 10
+    doc.setTextColor(0, 0, 0); doc.setFontSize(9)
+    doc.text('Mengetahui,', 14, y)
+    doc.text('Admin Pelanggaran,', 200, y)
+    doc.text('(...........................)', 14, y + 18)
+    doc.text(`(${admin.NamaAdmin || ''})`, 200, y + 18)
+
     doc.save(`Daftar_Pelanggaran_${new Date().toISOString().slice(0, 10)}.pdf`)
   }
 
