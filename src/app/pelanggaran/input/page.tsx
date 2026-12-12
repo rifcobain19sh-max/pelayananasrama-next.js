@@ -222,7 +222,7 @@ function badgeLabel(item: Item) {
 
       {/* CARD 3: DAFTAR */}
       <div className="card form-card">
-        <h3 style={{ margin: '0 0 14px' }}>3. Daftar Kasus yang Akan Disimpan <span className="badge badge-teal" style={{ marginLeft: 8 }}>{items.length} kasus</span></h3>
+        <h3 style={{ margin: '0 0 14px' }}>3. Daftar Pelanggaran yang Akan Disimpan <span className="badge badge-teal" style={{ marginLeft: 8 }}>{items.length} kasus</span></h3>
         {items.length === 0 ? (
           <div className="empty">Belum ada kasus. Pilih Jenis Pelanggaran + deskripsi di atas, lalu klik Tambah.</div>
         ) : (
