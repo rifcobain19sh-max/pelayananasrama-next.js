@@ -74,13 +74,16 @@ useEffect(() => {
     if (!id.trim()) { setPesan({ type: 'error', text: 'Isi dulu No Induknya.' }); return }
     setLoadingSiswa(true); setPesan(null)
     try {
-      const res = await fetch(`${API}/api/pelanggaran/siswa/${id.trim()}`)
+      const res = await fetch(`${API}/api/pelanggaran/siswa/${id.trim()}?level=${levelAdmin}&asramaAdmin=${asramaAdmin}`)
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Santri tidak ditemukan')
       setSiswa(data)
     } catch (e: any) {
       setSiswa(null)
       setPesan({ type: 'error', text: e.message || 'Santri tidak ditemukan' })
+      if ((e.message || '').toLowerCase().includes('asrama')) {
+        setId(''); setItems([]); setKodeKasus(''); setDeskripsi('')
+      }
     } finally { setLoadingSiswa(false) }
   }
 
@@ -110,7 +113,13 @@ useEffect(() => {
         }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Gagal menyimpan')
+      if (!res.ok) {
+        const msg = data.error || 'Gagal menyimpan'
+        if (res.status === 403 || msg.toLowerCase().includes('asrama lain') || msg.toLowerCase().includes('bukan dari asrama')) {
+          setSiswa(null); setId(''); setItems([]); setKodeKasus(''); setDeskripsi('')
+        }
+        throw new Error(msg)
+      }
       setPesan({ type: 'success', text: `Berhasil disimpan — ${items.length} kasus. NoTransaksi: ${(data.noTransaksi || []).join(', ')}` })
       setItems([]); setKodeKasus(''); setDeskripsi('')
     } catch (e: any) {
