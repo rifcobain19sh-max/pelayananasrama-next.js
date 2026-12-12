@@ -41,8 +41,9 @@ export default function Sidebar() {
     },
   ]
 
+  // Belum login -> jangan tampilkan menu sama sekali
   // Sembunyikan Dashboard & Daftar untuk petugas lapangan
-  const menus = allMenus
+  const menus = !levelAdmin ? [] : allMenus
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
@@ -61,21 +62,25 @@ export default function Sidebar() {
                   </div>
       </div>
 
-      {menus.map((group) => (
-        <div key={group.section}>
-          <div className="nav-section">{group.section}</div>
-          {group.items.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`nav-link ${pathname === item.href ? 'active' : ''}`}
-            >
-              <span className="nav-icon">{item.icon}</span>
-              {item.label}
-            </Link>
-          ))}
-        </div>
-      ))}
+      {menus.length === 0 ? (
+        <div style={{ fontSize: 13, color: '#94A3B8', padding: '12px 16px' }}>Silakan login dulu untuk melihat menu.</div>
+      ) : (
+        menus.map((group) => (
+          <div key={group.section}>
+            <div className="nav-section">{group.section}</div>
+            {group.items.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`nav-link ${pathname === item.href ? 'active' : ''}`}
+              >
+                <span className="nav-icon">{item.icon}</span>
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        ))
+      )}
 
       <div className="sidebar-footer">
         Tema: Navy + Teal
