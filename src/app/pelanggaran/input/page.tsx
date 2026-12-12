@@ -1,112 +1,242 @@
-"use client";
-import { useEffect, useState } from "react";
+'use client'
 
-const API = process.env.NEXT_PUBLIC_API_URL || "https://api.pelayananasrama.my.id";
+import { useEffect, useState } from 'react'
 
-type Siswa = { ID: string; Nama: string; Gender: string; Kamar: string; Asrama: string; Instansi: string; Tingkat: string; Kelas: string; Asal: string };
-type Kasus = { KodeKasus: string; TipeKasus: string; NamaKasus: string };
-type Detail = { IdDetail: number; KodeKasus: string; DeskripsiKasus: string };
-type Item = { TipeKasus: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string };
+const API = process.env.NEXT_PUBLIC_API_URL || ''
 
+type Siswa = {
+  ID: string; Nama: string; Gender: string; Kamar: string;
+  Asrama: string; Instansi: string; Tingkat: string; Kelas: string; Asal: string;
+}
+type Kasus = { KodeKasus: string; TipeKasus: string; NamaKasus: string }
+type Detail = { IdDetail: number; KodeKasus: string; DeskripsiKasus: string }
+type Item = { TipeKasus: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string }
 
 export default function InputPelanggaran() {
-  const [id, setId] = useState("");
-  const [siswa, setSiswa] = useState<Siswa | null>(null);
-  const [tanggal, setTanggal] = useState("");
-  const [namaAdmin, setNamaAdmin] = useState("");
-  const [levelAdmin, setLevelAdmin] = useState("CREATOR");
-  const [asramaAdmin, setAsramaAdmin] = useState("Persahabatan");
-  const [kasusList, setKasusList] = useState<Kasus[]>([]);
-  const [kode, setKode] = useState("");
-  const [detailList, setDetailList] = useState<Detail[]>([]);
-  const [deskripsi, setDeskripsi] = useState("");
-  const [items, setItems] = useState<Item[]>([]);
-  const [hasil, setHasil] = useState("");
-  const [pesan, setPesan] = useState("");
+  const [tanggalKasus, setTanggalKasus] = useState('')
+  const [tanggalKasusText, setTanggalKasusText] = useState('')
+  const [id, setId] = useState('')
+  const [siswa, setSiswa] = useState<Siswa | null>(null)
+  const [namaAdmin, setNamaAdmin] = useState('')
+  const [levelAdmin, setLevelAdmin] = useState('CREATOR')
+  const [asramaAdmin, setAsramaAdmin] = useState('Persahabatan')
 
+  const [kasusList, setKasusList] = useState<Kasus[]>([])
+  const [kodeKasus, setKodeKasus] = useState('')
+  const [detailList, setDetailList] = useState<Detail[]>([])
+  const [deskripsi, setDeskripsi] = useState('')
+  const [items, setItems] = useState<Item[]>([])
+
+  const [loadingSiswa, setLoadingSiswa] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [pesan, setPesan] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  // Tanggal default = hari ini, isi di useEffect (jangan di useState)
   useEffect(() => {
-    setTanggal(new Date().toISOString().slice(0, 10));
-    fetch(`${API}/api/pelanggaran/kasus`).then(r => r.json()).then(setKasusList).catch(() => {});
-  }, []);
+    const now = new Date()
+    const yyyy = now.getFullYear()
+    const mm = String(now.getMonth() + 1).padStart(2, '0')
+    const dd = String(now.getDate()).padStart(2, '0')
+    setTanggalKasus(`${yyyy}-${mm}-${dd}`)
+    setTanggalKasusText(now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }))
+  }, [])
+
+  // Ambil daftar kasus
+  useEffect(() => {
+    fetch(`${API}/api/pelanggaran/kasus`)
+      .then((r) => r.json())
+      .then((data) => setKasusList(Array.isArray(data) ? data : data.data || []))
+      .catch(() => setKasusList([]))
+  }, [])
+
+  // Kalau KodeKasus berubah, ambil detailnya
+  useEffect(() => {
+    if (!kodeKasus) { setDetailList([]); setDeskripsi(''); return }
+    fetch(`${API}/api/pelanggaran/kasus-detail/${kodeKasus}`)
+      .then((r) => r.json())
+      .then((data) => setDetailList(Array.isArray(data) ? data : data.data || []))
+      .catch(() => setDetailList([]))
+    setDeskripsi('')
+  }, [kodeKasus])
 
   async function cariSiswa() {
-    setPesan(""); setSiswa(null);
-    if (!id.trim()) { setPesan("Masukkan No Induk dulu"); return; }
-    const r = await fetch(`${API}/api/pelanggaran/siswa/${id.trim()}`);
-    if (!r.ok) { setPesan("Data siswa tidak ditemukan"); return; }
-    setSiswa(await r.json());
+    if (!id.trim()) { setPesan({ type: 'error', text: 'Isi dulu No Induknya.' }); return }
+    setLoadingSiswa(true); setPesan(null)
+    try {
+      const res = await fetch(`${API}/api/pelanggaran/siswa/${id.trim()}`)
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Santri tidak ditemukan')
+      setSiswa(data)
+    } catch (e: any) {
+      setSiswa(null)
+      setPesan({ type: 'error', text: e.message || 'Santri tidak ditemukan' })
+    } finally { setLoadingSiswa(false) }
   }
 
-  async function pilihKasus(k: string) {
-    setKode(k); setDeskripsi(""); setDetailList([]);
-    if (!k) return;
-    const r = await fetch(`${API}/api/pelanggaran/kasus-detail/${k}`);
-    setDetailList(await r.json());
-  }
-
-  function tambah() {
-    const k = kasusList.find(x => x.KodeKasus === kode);
-    if (!k || !deskripsi) { setPesan("Pilih kasus + deskripsi dulu"); return; }
-    if (items.some(x => x.KodeKasus === kode && x.DeskripsiKasus === deskripsi)) { setPesan("Data sudah ada di daftar!"); return; }
-    setItems([...items, { TipeKasus: k.TipeKasus, KodeKasus: k.KodeKasus, NamaKasus: k.NamaKasus, DeskripsiKasus: deskripsi }]);
-    setPesan("");
+  function tambahItem() {
+    if (!kodeKasus) { setPesan({ type: 'error', text: 'Pilih dulu kasusnya.' }); return }
+    if (!deskripsi) { setPesan({ type: 'error', text: 'Pilih dulu deskripsi kasusnya.' }); return }
+    const kasus = kasusList.find((k) => k.KodeKasus === kodeKasus)
+    if (!kasus) return
+    const duplikat = items.some((it) => it.KodeKasus === kodeKasus && it.DeskripsiKasus === deskripsi)
+    if (duplikat) { setPesan({ type: 'error', text: 'Kasus + deskripsi ini sudah ada di daftar.' }); return }
+    setItems([...items, { TipeKasus: kasus.TipeKasus, KodeKasus: kasus.KodeKasus, NamaKasus: kasus.NamaKasus, DeskripsiKasus: deskripsi }])
+    setPesan(null)
   }
 
   async function simpan() {
-    if (!siswa || items.length === 0) { setPesan("Data belum lengkap"); return; }
-    const tanggalKasusText = new Date(tanggal + "T00:00:00").toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
-    const r = await fetch(`${API}/api/pelanggaran`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tanggalKasus: tanggal, tanggalKasusText, id: siswa.ID, namaAdmin, levelAdmin, asramaAdmin, items })
-    });
-    const j = await r.json();
-    if (!r.ok) { setPesan(j.error || "Gagal simpan"); return; }
-    setHasil(j.noTransaksi.join(", "));
-    setPesan(`Berhasil disimpan - ${items.length} kasus`);
+    if (!siswa) { setPesan({ type: 'error', text: 'Cari dulu santrinya.' }); return }
+    if (items.length === 0) { setPesan({ type: 'error', text: 'Tambah dulu minimal 1 kasus.' }); return }
+    if (!namaAdmin.trim()) { setPesan({ type: 'error', text: 'Isi Nama Admin.' }); return }
+    setSaving(true); setPesan(null)
+    try {
+      const res = await fetch(`${API}/api/pelanggaran`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tanggalKasus, tanggalKasusText,
+          id: siswa.ID, namaAdmin, levelAdmin, asramaAdmin, items,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Gagal menyimpan')
+      setPesan({ type: 'success', text: `Berhasil disimpan — ${items.length} kasus. NoTransaksi: ${(data.noTransaksi || []).join(', ')}` })
+      setItems([]); setKodeKasus(''); setDeskripsi('')
+    } catch (e: any) {
+      setPesan({ type: 'error', text: e.message || 'Gagal menyimpan' })
+    } finally { setSaving(false) }
   }
 
-  return (
-    <main style={{ maxWidth: 800, margin: "30px auto", padding: "0 16px", fontFamily: "Arial, sans-serif" }}>
-      <h1>Input Pelanggaran</h1>
-      <div style={{ display: "flex", gap: 8 }}>
-        <input value={id} onChange={e => setId(e.target.value)} onKeyDown={e => e.key === "Enter" && cariSiswa()} placeholder="No Induk - Enter untuk cari" style={inp} />
-        <button onClick={cariSiswa} style={btn}>Cari</button>
-      </div>
-      {siswa && <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginTop: 12 }}>
-        <b>{siswa.Nama}</b> — {siswa.ID}<br />{siswa.Tingkat} | {siswa.Kelas} | {siswa.Kamar} | {siswa.Asrama} | {siswa.Asal} | {siswa.Instansi}
-      </div>}
-      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <input type="date" value={tanggal} onChange={e => setTanggal(e.target.value)} style={inp} />
-        <input value={namaAdmin} onChange={e => setNamaAdmin(e.target.value)} placeholder="Nama Admin" style={inp} />
-      </div>
-      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-        <input value={levelAdmin} onChange={e => setLevelAdmin(e.target.value)} placeholder="Level Admin" style={inp} />
-        <input value={asramaAdmin} onChange={e => setAsramaAdmin(e.target.value)} placeholder="Asrama Admin" style={inp} />
-      </div>
-      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <select value={kode} onChange={e => pilihKasus(e.target.value)} style={inp}>
-          <option value="">-- Pilih Kasus --</option>
-          {kasusList.map(k => <option key={k.KodeKasus} value={k.KodeKasus}>{k.KodeKasus} - {k.NamaKasus} ({k.TipeKasus})</option>)}
-        </select>
-      </div>
-      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-        <select value={deskripsi} onChange={e => setDeskripsi(e.target.value)} style={inp}>
-          <option value="">-- Pilih Deskripsi --</option>
-          {detailList.map(d => <option key={d.IdDetail} value={d.DeskripsiKasus}>{d.DeskripsiKasus}</option>)}
-        </select>
-        <button onClick={tambah} style={btn}>+ Tambah</button>
-      </div>
-      {items.length > 0 && <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 12 }}>
-        <thead><tr><th style={th}>Tipe</th><th style={th}>Kode</th><th style={th}>Nama</th><th style={th}>Deskripsi</th><th style={th}></th></tr></thead>
-        <tbody>{items.map((it, i) => <tr key={i}><td style={td}>{it.TipeKasus}</td><td style={td}>{it.KodeKasus}</td><td style={td}>{it.NamaKasus}</td><td style={td}>{it.DeskripsiKasus}</td><td style={td}><button onClick={() => setItems(items.filter((_, j) => j !== i))}>Hapus</button></td></tr>)}</tbody>
-      </table>}
-      <button onClick={simpan} style={{ ...btn, marginTop: 16, padding: "10px 24px" }}>Simpan</button>
-      {pesan && <p>{pesan}</p>}
-      {hasil && <p style={{ background: "#e6ffe6", padding: 12, borderRadius: 8 }}><b>NoTransaksi: {hasil}</b></p>}
-    </main>
-  );
+function badgeClass(tipe: string) {
+  const t = (tipe || '').toUpperCase()
+  if (t.includes('KSR') || t.includes('RINGAN')) return 'badge badge-ksr'
+  if (t.includes('KSS') || t.includes('SEDANG')) return 'badge badge-kss'
+  return 'badge badge-ksb'
 }
-const inp: React.CSSProperties = { flex: 1, padding: 10, border: "1px solid #ccc", borderRadius: 8 };
-const btn: React.CSSProperties = { padding: "10px 16px", background: "#1e3a5f", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer" };
-const th: React.CSSProperties = { border: "1px solid #ddd", padding: 8, textAlign: "left", background: "#1e3a5f", color: "#fff" };
-const td: React.CSSProperties = { border: "1px solid #ddd", padding: 8 };
+
+function badgeLabel(item: Item) {
+  // Tampilkan selalu KSR / KSS / KSB, ambil dari KodeKasus
+  return item.KodeKasus.substring(0, 3).toUpperCase()
+}
+
+  return (
+    <div>
+      <h1 className="page-title">Input Pelanggaran</h1>
+      <p className="page-subtitle">Cari santri → pilih kasus → tambah ke daftar → simpan. Alur sama seperti aplikasi desktop.</p>
+
+      {pesan && <div className={pesan.type === 'success' ? 'alert alert-success' : 'alert alert-error'}>{pesan.text}</div>}
+
+      {/* CARD 1: SANTRI */}
+      <div className="card form-card">
+        <h3 style={{ margin: '0 0 14px' }}>1. Data Santri</h3>
+        <div className="form-grid">
+          <div className="form-group">
+            <label>No Induk</label>
+            <div className="form-row">
+              <input className="form-input" value={id} onChange={(e) => setId(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') cariSiswa() }}
+                placeholder="Contoh: D20260058" />
+              <button className="btn btn-navy btn-sm" onClick={cariSiswa} disabled={loadingSiswa}>
+                {loadingSiswa ? 'Mencari...' : 'Cari'}
+              </button>
+            </div>
+          </div>
+          <div className="form-group">
+            <label>Tanggal Kasus</label>
+            <input type="date" className="form-input" value={tanggalKasus}
+              onChange={(e) => {
+                setTanggalKasus(e.target.value)
+                const d = new Date(e.target.value + 'T00:00:00')
+                if (!isNaN(d.getTime())) setTanggalKasusText(d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }))
+              }} />
+          </div>
+          <div className="form-group">
+            <label>Nama Admin</label>
+            <input className="form-input" value={namaAdmin} onChange={(e) => setNamaAdmin(e.target.value)} placeholder="Nama yang input" />
+          </div>
+          <div className="form-grid" style={{ gap: 14 }}>
+            <div className="form-group">
+              <label>Level Admin</label>
+              <select className="form-select" value={levelAdmin} onChange={(e) => setLevelAdmin(e.target.value)}>
+                <option value="CREATOR">CREATOR</option>
+                <option value="ADMIN">ADMIN</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Asrama Admin</label>
+              <select className="form-select" value={asramaAdmin} onChange={(e) => setAsramaAdmin(e.target.value)}>
+                <option>Al Fajr</option><option>Al Madani</option><option>Al Musthafa</option><option>Al Nur</option><option>Persahabatan</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {siswa && (
+          <div className="siswa-card">
+            <div className="siswa-item"><span>NAMA</span><b>{siswa.Nama}</b></div>
+            <div className="siswa-item"><span>TINGKAT / KELAS</span><b>{siswa.Tingkat} / {siswa.Kelas}</b></div>
+            <div className="siswa-item"><span>ASRAMA / KAMAR</span><b>{siswa.Asrama} / {siswa.Kamar}</b></div>
+            <div className="siswa-item"><span>INSTANSI</span><b>{siswa.Instansi}</b></div>
+            <div className="siswa-item"><span>GENDER</span><b>{siswa.Gender}</b></div>
+            <div className="siswa-item"><span>ASAL</span><b>{siswa.Asal}</b></div>
+          </div>
+        )}
+      </div>
+
+      {/* CARD 2: KASUS */}
+      <div className="card form-card">
+        <h3 style={{ margin: '0 0 14px' }}>2. Tambah Kasus</h3>
+        <div className="form-grid">
+          <div className="form-group">
+            <label>Pilih Kasus</label>
+            <select className="form-select" value={kodeKasus} onChange={(e) => setKodeKasus(e.target.value)}>
+              <option value="">-- Pilih Kasus --</option>
+              {kasusList.map((k) => (
+                <option key={k.KodeKasus} value={k.KodeKasus}>{k.KodeKasus} - {k.NamaKasus} ({k.TipeKasus})</option>
+              ))}
+            </select>
+          </div>
+          <div className="form-group">
+            <label>Deskripsi Kasus</label>
+            <select className="form-select" value={deskripsi} onChange={(e) => setDeskripsi(e.target.value)} disabled={!kodeKasus}>
+              <option value="">-- Pilih Deskripsi --</option>
+              {detailList.map((d) => (
+                <option key={d.IdDetail} value={d.DeskripsiKasus}>{d.DeskripsiKasus}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <button className="btn btn-teal" onClick={tambahItem}>+ Tambah ke Daftar</button>
+      </div>
+
+      {/* CARD 3: DAFTAR */}
+      <div className="card form-card">
+        <h3 style={{ margin: '0 0 14px' }}>3. Daftar Kasus yang Akan Disimpan <span className="badge badge-teal" style={{ marginLeft: 8 }}>{items.length} kasus</span></h3>
+        {items.length === 0 ? (
+          <div className="empty">Belum ada kasus. Pilih kasus + deskripsi di atas, lalu klik Tambah.</div>
+        ) : (
+          <div className="table-wrap">
+            <table className="table-admin">
+              <thead><tr><th>TIPE</th><th>KODE</th><th>NAMA KASUS</th><th>DESKRIPSI</th><th></th></tr></thead>
+              <tbody>
+                {items.map((it, i) => (
+                  <tr key={i}>
+                    <td><span className={badgeClass(it.TipeKasus)}>{badgeLabel(it)}</span></td>
+                    <td><b>{it.KodeKasus}</b></td>
+                    <td>{it.NamaKasus}</td>
+                    <td>{it.DeskripsiKasus}</td>
+                    <td><button className="btn-danger" onClick={() => setItems(items.filter((_, idx) => idx !== i))}>Hapus</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div style={{ marginTop: 18, display: 'flex', gap: 12 }}>
+          <button className="btn btn-teal" onClick={simpan} disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan Pelanggaran'}</button>
+          <button className="btn btn-outline" onClick={() => { setItems([]); setSiswa(null); setId('') }}>Reset</button>
+        </div>
+      </div>
+    </div>
+  )
+}

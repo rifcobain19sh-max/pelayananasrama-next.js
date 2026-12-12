@@ -1,41 +1,112 @@
-import Link from "next/link";
+'use client'
 
-export default function Home() {
-  return (
-    <main style={{ maxWidth: 800, margin: "40px auto", padding: "0 20px", fontFamily: "Arial, sans-serif" }}>
-      <h1 style={{ fontSize: 28, marginBottom: 4 }}>Pelayanan Asrama</h1>
-      <p style={{ color: "#666", marginBottom: 24 }}>
-        API: https://api.pelayananasrama.my.id
-      </p>
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
 
-      <div style={{ display: "grid", gap: 12 }}>
-        <Link href="/pelanggaran" style={card}>
-          <b>Daftar Kasus Pelanggaran</b>
-          <span style={desc}>Lihat kode KSR001, KSS001, dst dari database</span>
-        </Link>
+const API = process.env.NEXT_PUBLIC_API_URL || ''
 
-        <Link href="/pelanggaran/input" style={card}>
-          <b>Input Pelanggaran</b>
-          <span style={desc}>Cari santri, pilih kasus, simpan — NoTransaksi otomatis</span>
-        </Link>
-      </div>
-    </main>
-  );
+type Row = {
+  IDTrans: number; NoTransaksi: string; TanggalTransaksi?: string; TanggalTransaksiDate?: string;
+  ID: string; Nama: string; Tingkat: string; Kelas: string;
+  Asrama: string; Kamar: string;
+  TipeKasus: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string;
 }
 
-const card: React.CSSProperties = {
-  display: "block",
-  border: "1px solid #ddd",
-  borderRadius: 10,
-  padding: 16,
-  textDecoration: "none",
-  color: "#111",
-  background: "#fff",
-};
+export default function Dashboard() {
+  const [list, setList] = useState<Row[]>([])
+  const [loading, setLoading] = useState(true)
 
-const desc: React.CSSProperties = {
-  display: "block",
-  color: "#666",
-  fontSize: 13,
-  marginTop: 4,
-};
+  useEffect(() => {
+    fetch(`${API}/api/pelanggaran/daftar`)
+      .then((r) => r.json())
+      .then((data) => setList(Array.isArray(data) ? data : data.data || []))
+      .catch(() => setList([]))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const today = new Date()
+  const hariIni = list.filter((r) => {
+    // Pakai TanggalTransaksiDate (Date) karena TanggalTransaksi varchar "12 Desember 2026" tidak bisa di-parse new Date()
+    const raw = r.TanggalTransaksiDate || r.TanggalTransaksi || ''
+    const d = new Date(raw)
+    if (!isNaN(d.getTime())) return d.toDateString() === today.toDateString()
+    // Fallback kalau masih format "12 Desember 2026"
+    return raw.includes(String(today.getDate()).padStart(2, '0')) && raw.includes(String(today.getFullYear()))
+  }).length
+
+  const total = list.length
+  const ksr = list.filter((r) => r.KodeKasus.toUpperCase().startsWith('KSR')).length
+  const kss = list.filter((r) => r.KodeKasus.toUpperCase().startsWith('KSS')).length
+  const ksb = list.filter((r) => r.KodeKasus.toUpperCase().startsWith('KSB')).length
+  const recent = [...list].sort((a, b) => Number(b.IDTrans) - Number(a.IDTrans)).slice(0, 5)
+
+  function badgeClass(kode: string) {
+    if (kode.toUpperCase().startsWith('KSR')) return 'badge badge-ksr'
+    if (kode.toUpperCase().startsWith('KSS')) return 'badge badge-kss'
+    return 'badge badge-ksb'
+  }
+
+  return (
+    <div>
+      <h1 className="page-title">Dashboard</h1>
+      <p className="page-subtitle">Ringkasan live dari TBL_DAFTAR_PELANGGARAN via BackendAPI.</p>
+
+      <div className="grid-4">
+        <div className="card card-teal">
+          <div className="card-label">TOTAL PELANGGARAN</div>
+          <div className="card-value">{loading ? '...' : total}</div>
+          <div className="card-desc">Hari ini: {loading ? '...' : hariIni} kasus</div>
+        </div>
+        <div className="card card-navy">
+          <div className="card-label">KSR - RINGAN</div>
+          <div className="card-value">{loading ? '...' : ksr}</div>
+          <div className="card-desc">Total KSR</div>
+        </div>
+        <div className="card card-teal">
+          <div className="card-label">KSS - SEDANG</div>
+          <div className="card-value">{loading ? '...' : kss}</div>
+          <div className="card-desc">Total KSS</div>
+        </div>
+        <div className="card card-navy">
+          <div className="card-label">KSB - BERAT</div>
+          <div className="card-value">{loading ? '...' : ksb}</div>
+          <div className="card-desc">Perlu perhatian</div>
+        </div>
+      </div>
+
+      <div className="card" style={{ marginBottom: 18 }}>
+        <h3 style={{ margin: '0 0 6px' }}>Aksi Cepat</h3>
+        <p style={{ color: '#6B7280', fontSize: 13.5, margin: '0 0 16px' }}>Mulai dari sini untuk input atau cek daftar pelanggaran.</p>
+        <div className="flex-gap">
+          <Link href="/pelanggaran/input" className="btn btn-teal">+ Input Pelanggaran</Link>
+          <Link href="/pelanggaran" className="btn btn-navy">Lihat Daftar Pelanggaran</Link>
+        </div>
+      </div>
+
+      <div className="card">
+        <h3 style={{ margin: '0 0 14px' }}>5 Pelanggaran Terakhir</h3>
+        {loading ? (
+          <div className="empty">Memuat data...</div>
+        ) : recent.length === 0 ? (
+          <div className="empty">Belum ada data pelanggaran.</div>
+        ) : (
+          <div className="table-wrap">
+            <table className="table-admin">
+              <thead><tr><th>NO TRANSAKSI</th><th>SANTRI</th><th>KASUS</th><th>ASRAMA</th></tr></thead>
+              <tbody>
+                {recent.map((r) => (
+                  <tr key={r.IDTrans}>
+                    <td><b>{r.NoTransaksi || '-'}</b></td>
+                    <td><b>{r.Nama}</b><br /><span style={{ fontSize: 12, color: '#6B7280' }}>{r.Tingkat} / {r.Kelas} • {r.ID}</span></td>
+                    <td><span className={badgeClass(r.KodeKasus)}>{r.KodeKasus.substring(0, 3)}</span>{' '}{r.NamaKasus}<br /><span style={{ fontSize: 12, color: '#6B7280' }}>{r.DeskripsiKasus}</span></td>
+                    <td>{r.Asrama} / {r.Kamar}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
