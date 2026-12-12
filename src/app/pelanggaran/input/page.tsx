@@ -8,10 +8,11 @@ type Kasus = { KodeKasus: string; TipeKasus: string; NamaKasus: string };
 type Detail = { IdDetail: number; KodeKasus: string; DeskripsiKasus: string };
 type Item = { TipeKasus: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string };
 
+
 export default function InputPelanggaran() {
   const [id, setId] = useState("");
   const [siswa, setSiswa] = useState<Siswa | null>(null);
-  const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
+  const [tanggal, setTanggal] = useState("");
   const [namaAdmin, setNamaAdmin] = useState("");
   const [levelAdmin, setLevelAdmin] = useState("CREATOR");
   const [asramaAdmin, setAsramaAdmin] = useState("Persahabatan");
@@ -23,7 +24,10 @@ export default function InputPelanggaran() {
   const [hasil, setHasil] = useState("");
   const [pesan, setPesan] = useState("");
 
-  useEffect(() => { fetch(`${API}/api/pelanggaran/kasus`).then(r => r.json()).then(setKasusList).catch(() => {}); }, []);
+  useEffect(() => {
+    setTanggal(new Date().toISOString().slice(0, 10));
+    fetch(`${API}/api/pelanggaran/kasus`).then(r => r.json()).then(setKasusList).catch(() => {});
+  }, []);
 
   async function cariSiswa() {
     setPesan(""); setSiswa(null);
