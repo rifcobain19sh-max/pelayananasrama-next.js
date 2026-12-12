@@ -58,7 +58,7 @@ return (
       {/* KIRI - BRANDING */}
       <div className="login-left">
         <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: 2, color: '#5EEAD4', marginBottom: 16 }}>APLIKASI PELAYANAN ASRAMA</div>
-        <div className="login-left-title" style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.2 }}>Selamat Datang,<br />Admin Asrama</div>
+        <div className="login-left-title" style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.2 }}>Selamat Datang,<br />Pembimbing Asrama</div>
         <div className="login-desc" style={{ fontSize: 18, lineHeight: 1.6, color: '#CBD5E1', marginTop: 18, maxWidth: 480 }}>
           Kelola data pelanggaran pelajar, input pelanggaran, dan laporan asrama dalam satu tempat — cepat, rapi, dan terkunci per asrama.
         </div>
@@ -74,11 +74,11 @@ return (
         <form onSubmit={handleLogin} style={{ width: '100%', maxWidth: 400 }}>
           <div style={{ textAlign: 'center', marginBottom: 28 }}>
             <div style={{ width: 64, height: 64, borderRadius: 16, background: '#0F2A4A', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 800, margin: '0 auto 14px' }}>◆</div>
-            <div style={{ fontSize: 28, fontWeight: 800, color: '#0F2A4A' }}>Masuk Admin</div>
-            <div style={{ fontSize: 16, color: '#6B7280', marginTop: 6 }}>Silakan masuk dengan Kode Admin Anda</div>
+            <div style={{ fontSize: 28, fontWeight: 800, color: '#0F2A4A' }}>Masuk User</div>
+            <div style={{ fontSize: 16, color: '#6B7280', marginTop: 6 }}>Silakan masuk dengan Kode User Anda</div>
           </div>
 
-          <label style={{ fontSize: 16, fontWeight: 700, color: '#0F2A4A' }}>Kode Admin</label>
+          <label style={{ fontSize: 16, fontWeight: 700, color: '#0F2A4A' }}>Kode User</label>
           <input value={kode} onChange={(e) => setKode(e.target.value)} placeholder="Contoh: syarif" style={{ width: '100%', fontSize: 17, padding: '14px 16px', borderRadius: 10, border: '1px solid #CBD5E1', background: '#EFF6FF', margin: '8px 0 20px', boxSizing: 'border-box' }} />
 
           <label style={{ fontSize: 16, fontWeight: 700, color: '#0F2A4A' }}>Password</label>
