@@ -51,8 +51,10 @@ export default function Topbar(props: TopbarProps) {
             <div style={{ fontWeight: 700, fontSize: 14 }}>{admin.NamaAdmin}</div>
             <div style={{ fontSize: 12, color: '#6B7280' }}>{admin.LevelAdmin} • {admin.AsramaAdmin}</div>
           </div>
-          <Link href="/ganti-password" style={{ border: 'none', background: '#0F766E', color: '#fff', borderRadius: 8, padding: '7px 14px', cursor: 'pointer', textDecoration: 'none', fontSize: 14, fontWeight: 700 }}>Ganti Password</Link>
-          <button onClick={logoutAdmin} style={{ border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', fontWeight: 700 }}>Logout</button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <Link href="/ganti-password" style={{ border: 'none', background: '#0F766E', color: '#fff', borderRadius: 8, padding: '7px 14px', cursor: 'pointer', textDecoration: 'none', fontSize: 14, fontWeight: 700, textAlign: 'center', whiteSpace: 'nowrap' }}>Ganti Password</Link>
+            <button onClick={logoutAdmin} style={{ border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', fontWeight: 700 }}>Logout</button>
+          </div>
         </div>
       ) : (
         <div style={{ fontSize: 13, color: '#6B7280' }}>Belum login</div>
