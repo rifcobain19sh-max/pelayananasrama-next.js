@@ -2,11 +2,21 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { getAdmin } from '@/lib/auth'
 
 export default function Sidebar() {
   const pathname = usePathname()
+  const [levelAdmin, setLevelAdmin] = useState('')
 
-  const menus = [
+  useEffect(() => {
+    const a: any = getAdmin()
+    if (a) setLevelAdmin(a.LevelAdmin || '')
+  }, [])
+
+  const isFull = ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes((levelAdmin || '').toUpperCase())
+
+  const allMenus = [
     {
       section: 'MENU UTAMA',
       items: [{ href: '/', label: 'Dashboard', icon: '⌂' }],
@@ -19,6 +29,17 @@ export default function Sidebar() {
       ],
     },
   ]
+
+  // Sembunyikan Dashboard & Daftar untuk petugas lapangan
+  const menus = allMenus
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        if (item.href === '/' || item.href === '/pelanggaran') return isFull
+        return true
+      }),
+    }))
+    .filter((group) => group.items.length > 0)
 
   return (
     <>

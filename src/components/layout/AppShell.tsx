@@ -1,18 +1,31 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
+import { getAdmin } from '@/lib/auth'
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
+  const router = useRouter()
 
   // Tiap pindah menu, tutup sidebar otomatis — cuma di HP
   useEffect(() => {
     if (window.innerWidth < 768) setOpen(false)
   }, [pathname])
+
+  // Petugas lapangan (bukan CREATOR / SUPERVISOR / ADMINISTRATOR) dilarang ke Dashboard & Daftar
+  useEffect(() => {
+    if (pathname === '/login') return
+    const a: any = getAdmin()
+    const lvl = (a?.LevelAdmin || '').toUpperCase()
+    const isFull = ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes(lvl)
+    if (a?.LevelAdmin && !isFull && (pathname === '/' || pathname === '/pelanggaran')) {
+      router.replace('/pelanggaran/input')
+    }
+  }, [pathname, router])
 
   return (
     <div className="app-shell">

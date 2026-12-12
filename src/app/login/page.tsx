@@ -24,8 +24,14 @@ export default function LoginPage() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Login gagal')
-      setAdmin(data.admin)
-      router.replace('/')
+      const admin = data.admin || data
+      setAdmin(admin)
+      const lvl = (admin?.LevelAdmin || '').toUpperCase()
+      if (['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes(lvl)) {
+        router.replace('/')
+      } else {
+        router.replace('/pelanggaran/input')
+      }
     } catch (err: any) {
       setError(err.message)
     } finally { setLoading(false) }

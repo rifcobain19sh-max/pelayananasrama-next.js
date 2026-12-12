@@ -92,6 +92,11 @@ export default function DaftarPelanggaran() {
 
   useEffect(() => {
     const a = getAdmin()
+    const lvl = (a.LevelAdmin || '').toUpperCase()
+    if (a.LevelAdmin && !['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes(lvl)) {
+      window.location.replace('/pelanggaran/input')
+      return
+    }
     setAdmin(a)
     const initF = { asrama: '', admin: '', tingkat: '', kelas: '', kamar: '', id: '', asal: '', tipe: '', tglAwal: '', tglAkhir: '' }
     if ((a.LevelAdmin || '').toUpperCase() !== 'CREATOR' && a.AsramaAdmin) initF.asrama = a.AsramaAdmin
