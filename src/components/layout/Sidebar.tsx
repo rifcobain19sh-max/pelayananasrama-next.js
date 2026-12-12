@@ -7,14 +7,16 @@ import { getAdmin } from '@/lib/auth'
 
 export default function Sidebar() {
   const pathname = usePathname()
-  const [levelAdmin, setLevelAdmin] = useState('')
+  const [levelAdmin, setLevelAdmin] = useState<string | null>(null)
 
   useEffect(() => {
     const a: any = getAdmin()
     if (a) setLevelAdmin(a.LevelAdmin || '')
+    else setLevelAdmin('')
   }, [])
 
-  const isFull = ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes((levelAdmin || '').toUpperCase())
+  // Kalau null = belum ketahuan levelnya, tampilkan semua dulu biar nggak kedip hilang
+  const isFull = levelAdmin === null ? true : ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes((levelAdmin || '').toUpperCase())
 
   const allMenus = [
     {
