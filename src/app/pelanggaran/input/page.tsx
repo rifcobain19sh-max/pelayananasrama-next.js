@@ -11,7 +11,7 @@ type Siswa = {
 }
 type Kasus = { KodeKasus: string; TipeKasus: string; NamaKasus: string }
 type Detail = { IdDetail: number; KodeKasus: string; DeskripsiKasus: string }
-type Item = { TipeKasus: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string }
+type Item = { TipeKasus: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string; CatatanPelanggaran: string }
 
 export default function InputPelanggaran() {
   const [tanggalKasus, setTanggalKasus] = useState('')
@@ -36,6 +36,7 @@ useEffect(() => {
   const [kodeKasus, setKodeKasus] = useState('')
   const [detailList, setDetailList] = useState<Detail[]>([])
   const [deskripsi, setDeskripsi] = useState('')
+  const [catatan, setCatatan] = useState('')
   const [items, setItems] = useState<Item[]>([])
 
   const [loadingSiswa, setLoadingSiswa] = useState(false)
@@ -82,7 +83,7 @@ useEffect(() => {
       setSiswa(null)
       setPesan({ type: 'error', text: e.message || 'Santri tidak ditemukan' })
       if ((e.message || '').toLowerCase().includes('asrama')) {
-        setId(''); setItems([]); setKodeKasus(''); setDeskripsi('')
+        setId(''); setItems([]); setKodeKasus(''); setDeskripsi(''); setCatatan('')
       }
     } finally { setLoadingSiswa(false) }
   }
@@ -92,9 +93,10 @@ useEffect(() => {
     if (!deskripsi) { setPesan({ type: 'error', text: 'Pilih dulu deskripsi pelanggarannya.' }); return }
     const kasus = kasusList.find((k) => k.KodeKasus === kodeKasus)
     if (!kasus) return
-    const duplikat = items.some((it) => it.KodeKasus === kodeKasus && it.DeskripsiKasus === deskripsi)
-    if (duplikat) { setPesan({ type: 'error', text: 'Kasus + deskripsi ini sudah ada di daftar.' }); return }
-    setItems([...items, { TipeKasus: kasus.TipeKasus, KodeKasus: kasus.KodeKasus, NamaKasus: kasus.NamaKasus, DeskripsiKasus: deskripsi }])
+    const duplikat = items.some((it) => it.KodeKasus === kodeKasus && it.DeskripsiKasus === deskripsi && it.CatatanPelanggaran === catatan)
+    if (duplikat) { setPesan({ type: 'error', text: 'Kasus + deskripsi + catatan ini sudah ada di daftar.' }); return }
+    setItems([...items, { TipeKasus: kasus.TipeKasus, KodeKasus: kasus.KodeKasus, NamaKasus: kasus.NamaKasus, DeskripsiKasus: deskripsi, CatatanPelanggaran: catatan }])
+    setCatatan('')
     setPesan(null)
   }
 
@@ -116,12 +118,12 @@ useEffect(() => {
       if (!res.ok) {
         const msg = data.error || 'Gagal menyimpan'
         if (res.status === 403 || msg.toLowerCase().includes('asrama lain') || msg.toLowerCase().includes('bukan dari asrama')) {
-          setSiswa(null); setId(''); setItems([]); setKodeKasus(''); setDeskripsi('')
+          setSiswa(null); setId(''); setItems([]); setKodeKasus(''); setDeskripsi(''); setCatatan('')
         }
         throw new Error(msg)
       }
       setPesan({ type: 'success', text: `Berhasil disimpan — ${items.length} kasus. NoTransaksi: ${(data.noTransaksi || []).join(', ')}` })
-      setItems([]); setKodeKasus(''); setDeskripsi('')
+      setItems([]); setKodeKasus(''); setDeskripsi(''); setCatatan('')
     } catch (e: any) {
       setPesan({ type: 'error', text: e.message || 'Gagal menyimpan' })
     } finally { setSaving(false) }
@@ -217,6 +219,11 @@ function badgeLabel(item: Item) {
             </select>
           </div>
         </div>
+        <div className="form-group" style={{ marginTop: 12 }}>
+          <label>Catatan Pelanggaran</label>
+          <textarea className="form-input" value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={3} placeholder="Tulis detail kronologi pelanggaran di sini, misal: ketahuan membawa HP saat jam belajar, HP disita, sudah dinasehati..." />
+          <div style={{ fontSize: 12, color: '#6B7280', marginTop: 6 }}>Opsional, tapi disarankan diisi. Berlaku untuk 1 pelanggaran yang ditambahkan.</div>
+        </div>
         <button className="btn btn-teal" onClick={tambahItem}>+ Tambah ke Daftar</button>
       </div>
 
@@ -228,7 +235,7 @@ function badgeLabel(item: Item) {
         ) : (
           <div className="table-wrap">
             <table className="table-admin">
-              <thead><tr><th>TIPE</th><th>KODE</th><th>NAMA KASUS</th><th>DESKRIPSI</th><th></th></tr></thead>
+                            <thead><tr><th>TIPE</th><th>KODE</th><th>NAMA KASUS</th><th>DESKRIPSI</th><th>CATATAN</th><th></th></tr></thead>
               <tbody>
                 {items.map((it, i) => (
                   <tr key={i}>
@@ -236,6 +243,7 @@ function badgeLabel(item: Item) {
                     <td><b>{it.KodeKasus}</b></td>
                     <td>{it.NamaKasus}</td>
                     <td>{it.DeskripsiKasus}</td>
+                    <td>{it.CatatanPelanggaran || '-'}</td>
                     <td><button className="btn-danger" onClick={() => setItems(items.filter((_, idx) => idx !== i))}>Hapus</button></td>
                   </tr>
                 ))}
@@ -245,7 +253,7 @@ function badgeLabel(item: Item) {
         )}
         <div style={{ marginTop: 18, display: 'flex', gap: 12 }}>
           <button className="btn btn-teal" onClick={simpan} disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan Pelanggaran'}</button>
-          <button className="btn btn-outline" onClick={() => { setItems([]); setSiswa(null); setId('') }}>Reset</button>
+          <button className="btn btn-outline" onClick={() => { setItems([]); setSiswa(null); setId(''); setKodeKasus(''); setDeskripsi(''); setCatatan('') }}>Reset</button>
         </div>
       </div>
     </div>
