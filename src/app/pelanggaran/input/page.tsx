@@ -89,7 +89,7 @@ useEffect(() => {
 
   function tambahItem() {
     if (!kodeKasus) { setPesan({ type: 'error', text: 'Pilih dulu kasusnya.' }); return }
-    if (!deskripsi) { setPesan({ type: 'error', text: 'Pilih dulu deskripsi kasusnya.' }); return }
+    if (!deskripsi) { setPesan({ type: 'error', text: 'Pilih dulu deskripsi pelanggarannya.' }); return }
     const kasus = kasusList.find((k) => k.KodeKasus === kodeKasus)
     if (!kasus) return
     const duplikat = items.some((it) => it.KodeKasus === kodeKasus && it.DeskripsiKasus === deskripsi)
@@ -142,7 +142,7 @@ function badgeLabel(item: Item) {
   return (
     <div>
       <h1 className="page-title">Input Pelanggaran</h1>
-      <p className="page-subtitle">Cari santri → pilih kasus → tambah ke daftar → simpan. Alur sama seperti aplikasi desktop.</p>
+      <p className="page-subtitle">Cari santri → pilih jenis pelanggaran → tambah ke daftar → simpan. Alur sama seperti aplikasi desktop.</p>
 
       {pesan && <div className={pesan.type === 'success' ? 'alert alert-success' : 'alert alert-error'}>{pesan.text}</div>}
 
@@ -196,19 +196,19 @@ function badgeLabel(item: Item) {
 
       {/* CARD 2: KASUS */}
       <div className="card form-card">
-        <h3 style={{ margin: '0 0 14px' }}>2. Tambah Kasus</h3>
+        <h3 style={{ margin: '0 0 14px' }}>2. Tambah Data Pelanggaran</h3>
         <div className="form-grid">
           <div className="form-group">
-            <label>Pilih Kasus</label>
+            <label>Pilih Jenis Pelanggaran</label>
             <select className="form-select" value={kodeKasus} onChange={(e) => setKodeKasus(e.target.value)}>
-              <option value="">-- Pilih Kasus --</option>
+              <option value="">-- Pilih Jenis Pelanggaran --</option>
               {kasusList.map((k) => (
                 <option key={k.KodeKasus} value={k.KodeKasus}>{k.KodeKasus} - {k.NamaKasus} ({k.TipeKasus})</option>
               ))}
             </select>
           </div>
           <div className="form-group">
-            <label>Deskripsi Kasus</label>
+            <label>Deskripsi Pelanggaran</label>
             <select className="form-select" value={deskripsi} onChange={(e) => setDeskripsi(e.target.value)} disabled={!kodeKasus}>
               <option value="">-- Pilih Deskripsi --</option>
               {detailList.map((d) => (
@@ -224,7 +224,7 @@ function badgeLabel(item: Item) {
       <div className="card form-card">
         <h3 style={{ margin: '0 0 14px' }}>3. Daftar Kasus yang Akan Disimpan <span className="badge badge-teal" style={{ marginLeft: 8 }}>{items.length} kasus</span></h3>
         {items.length === 0 ? (
-          <div className="empty">Belum ada kasus. Pilih kasus + deskripsi di atas, lalu klik Tambah.</div>
+          <div className="empty">Belum ada kasus. Pilih Jenis Pelanggaran + deskripsi di atas, lalu klik Tambah.</div>
         ) : (
           <div className="table-wrap">
             <table className="table-admin">
