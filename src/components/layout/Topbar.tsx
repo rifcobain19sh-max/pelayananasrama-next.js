@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import Link from 'next/link'
 import { getAdmin, logoutAdmin } from '@/lib/auth'
 import type { AdminSession } from '@/lib/auth'
 
@@ -50,6 +51,7 @@ export default function Topbar(props: TopbarProps) {
             <div style={{ fontWeight: 700, fontSize: 14 }}>{admin.NamaAdmin}</div>
             <div style={{ fontSize: 12, color: '#6B7280' }}>{admin.LevelAdmin} • {admin.AsramaAdmin}</div>
           </div>
+          <Link href="/ganti-password" style={{ border: '1px solid #14B8A6', background: '#fff', color: '#0F766E', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>Ganti Password</Link>
           <button onClick={logoutAdmin} style={{ border: '1px solid #E5E7EB', background: '#fff', borderRadius: 8, padding: '6px 12px', cursor: 'pointer' }}>Logout</button>
         </div>
       ) : (
