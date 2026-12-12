@@ -10,10 +10,19 @@ export default function Sidebar() {
   const [levelAdmin, setLevelAdmin] = useState<string | null>(null)
 
   useEffect(() => {
-    const a: any = getAdmin()
-    if (a) setLevelAdmin(a.LevelAdmin || '')
-    else setLevelAdmin('')
-  }, [])
+    const load = () => {
+      const a: any = getAdmin()
+      if (a) setLevelAdmin(a.LevelAdmin || '')
+      else setLevelAdmin('')
+    }
+    load()
+    window.addEventListener('admin-changed', load)
+    window.addEventListener('storage', load)
+    return () => {
+      window.removeEventListener('admin-changed', load)
+      window.removeEventListener('storage', load)
+    }
+  }, [pathname])
 
   // Kalau null = belum ketahuan levelnya, tampilkan semua dulu biar nggak kedip hilang
   const isFull = levelAdmin === null ? true : ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes((levelAdmin || '').toUpperCase())

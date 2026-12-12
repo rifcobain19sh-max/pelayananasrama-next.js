@@ -14,9 +14,11 @@ export function getAdmin(): AdminSession | null {
 
 export function setAdmin(a: AdminSession) {
   localStorage.setItem('pelayananasrama_admin', JSON.stringify(a))
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('admin-changed'))
 }
 
 export function logoutAdmin() {
   localStorage.removeItem('pelayananasrama_admin')
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('admin-changed'))
   window.location.href = '/login'
 }
