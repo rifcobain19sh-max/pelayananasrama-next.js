@@ -13,13 +13,36 @@ type Row = {
 }
 
 function getAdmin() {
+  const norm = (o: any) => ({
+    KodeAdmin: o?.KodeAdmin || o?.kodeAdmin || o?.Kode || '',
+    NamaAdmin: o?.NamaAdmin || o?.namaAdmin || o?.Nama || o?.name || '',
+    LevelAdmin: o?.LevelAdmin || o?.levelAdmin || o?.Level || o?.level || '',
+    AsramaAdmin: o?.AsramaAdmin || o?.asramaAdmin || o?.Asrama || o?.asrama || '',
+  })
+  const tryParse = (s: string | null) => {
+    if (!s) return null
+    try {
+      const j = JSON.parse(s)
+      const o = j?.admin || j?.user || j?.data || j
+      if (o && (o.AsramaAdmin || o.asramaAdmin || o.Asrama || o.LevelAdmin || o.levelAdmin)) return norm(o)
+    } catch {}
+    return null
+  }
   try {
-    for (const k of ['admin', 'user', 'admin_pelayanan_asrama', 'pelayanan_admin']) {
-      const s = localStorage.getItem(k)
-      if (s) { const j = JSON.parse(s); if (j && (j.AsramaAdmin || j.LevelAdmin || j.NamaAdmin)) return j }
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (!k) continue
+      const r = tryParse(localStorage.getItem(k))
+      if (r) return r
+    }
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i)
+      if (!k) continue
+      const r = tryParse(sessionStorage.getItem(k))
+      if (r) return r
     }
   } catch {}
-  return { LevelAdmin: '', AsramaAdmin: '' }
+  return { LevelAdmin: '', AsramaAdmin: '', NamaAdmin: '' }
 }
 
 export default function DaftarPelanggaran() {
