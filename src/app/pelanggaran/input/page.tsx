@@ -144,7 +144,6 @@ function badgeLabel(item: Item) {
   return (
     <div>
       <h1 className="page-title">Input Pelanggaran</h1>
-      <p className="page-subtitle">Cari santri → pilih jenis pelanggaran → tambah ke daftar → simpan. Alur sama seperti aplikasi desktop.</p>
 
       {pesan && <div className={pesan.type === 'success' ? 'alert alert-success' : 'alert alert-error'}>{pesan.text}</div>}
 
@@ -180,7 +179,6 @@ function badgeLabel(item: Item) {
                 <b>{namaAdmin || '...'} — {levelAdmin} • {asramaAdmin}</b>
               </div>
             </div>
-            <div style={{ fontSize: 12, color: '#6B7280', marginTop: 6 }}>Otomatis dari login, tidak bisa diubah manual.</div>
           </div>
         </div>
 
