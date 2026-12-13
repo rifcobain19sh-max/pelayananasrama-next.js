@@ -39,6 +39,10 @@ export default function Sidebar() {
         { href: '/pelanggaran', label: 'Daftar Pelanggaran', icon: '▦' },
       ],
     },
+    {
+      section: 'PENGATURAN',
+      items: [{ href: '/akses-user', label: 'Akses User', icon: '◉' }],
+    },
   ]
 
   // Belum login -> jangan tampilkan menu sama sekali
@@ -48,6 +52,7 @@ export default function Sidebar() {
       ...group,
       items: group.items.filter((item) => {
         if (item.href === '/' || item.href === '/pelanggaran') return isFull
+        if (item.href === '/akses-user') return (levelAdmin || '').toUpperCase() === 'CREATOR'
         return true
       }),
     }))

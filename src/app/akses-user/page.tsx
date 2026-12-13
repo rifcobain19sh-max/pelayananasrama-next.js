@@ -1,0 +1,170 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { getAdmin } from '@/lib/auth'
+
+const API = process.env.NEXT_PUBLIC_API_URL || ''
+
+type AdminRow = { KodeAdmin: string; NamaAdmin: string; LevelAdmin: string; AsramaAdmin: string }
+
+const LEVEL_OPTIONS = ['CREATOR', 'Administrator', 'Supervisor', 'Petugas']
+const ASRAMA_OPTIONS = ['Persahabatan', 'Al Madani', 'Al Musthafa']
+
+export default function AksesUser() {
+  const [list, setList] = useState<AdminRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [filterAsrama, setFilterAsrama] = useState('Semua')
+  const [levelLogin, setLevelLogin] = useState('')
+  const [asramaLogin, setAsramaLogin] = useState('')
+  const [kodeLogin, setKodeLogin] = useState('')
+
+  const [showModal, setShowModal] = useState(false)
+  const [isEdit, setIsEdit] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({ kodeAdmin: '', namaAdmin: '', passwordAdmin: '', levelAdmin: 'Administrator', asramaAdmin: 'Persahabatan' })
+
+  useEffect(() => {
+    const a: any = getAdmin()
+    if (a) { setLevelLogin(a.LevelAdmin); setAsramaLogin(a.AsramaAdmin); setKodeLogin(a.KodeAdmin || a.Username || '') }
+  }, [])
+
+  async function load() {
+    if (!levelLogin) return
+    setLoading(true)
+    try {
+      const r = await fetch(`${API}/api/admin/list?level=${encodeURIComponent(levelLogin)}&asramaAdmin=${encodeURIComponent(asramaLogin)}`)
+      const d = await r.json()
+      setList(Array.isArray(d) ? d : [])
+    } catch { setList([]) }
+    setLoading(false)
+  }
+  useEffect(() => { load() }, [levelLogin, asramaLogin])
+
+  function openTambah() {
+    setIsEdit(false)
+    setForm({ kodeAdmin: '', namaAdmin: '', passwordAdmin: '', levelAdmin: 'Administrator', asramaAdmin: 'Persahabatan' })
+    setShowModal(true)
+  }
+  function openEdit(row: AdminRow) {
+    setIsEdit(true)
+    setForm({ kodeAdmin: row.KodeAdmin, namaAdmin: row.NamaAdmin, passwordAdmin: '', levelAdmin: row.LevelAdmin, asramaAdmin: row.AsramaAdmin === 'Semua' ? 'Persahabatan' : row.AsramaAdmin })
+    setShowModal(true)
+  }
+
+  async function handleSimpan() {
+    if (!form.kodeAdmin.trim() || !form.namaAdmin.trim() || !form.levelAdmin) return alert('Kode, Nama, Level wajib diisi')
+    if (!isEdit && !form.passwordAdmin.trim()) return alert('Password wajib diisi untuk user baru')
+    setSaving(true)
+    try {
+      const url = isEdit
+        ? `${API}/api/admin/update/${encodeURIComponent(form.kodeAdmin)}`
+        : `${API}/api/admin/tambah`
+      const r = await fetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...form, levelReq: levelLogin }),
+      })
+      const d = await r.json()
+      if (!r.ok) throw new Error(d.message || 'Gagal simpan')
+      alert(d.message)
+      setShowModal(false)
+      load()
+    } catch (e: any) { alert(e.message) }
+    setSaving(false)
+  }
+
+  async function handleHapus(kode: string) {
+    if (kode === kodeLogin) return alert('Tidak bisa hapus akun sendiri')
+    if (!confirm(`Hapus user ${kode} ?`)) return
+    try {
+      const r = await fetch(`${API}/api/admin/hapus/${encodeURIComponent(kode)}?levelReq=${encodeURIComponent(levelLogin)}&kodeReq=${encodeURIComponent(kodeLogin)}`, { method: 'DELETE' })
+      const d = await r.json()
+      if (!r.ok) throw new Error(d.message || 'Gagal hapus')
+      alert(d.message)
+      load()
+    } catch (e: any) { alert(e.message) }
+  }
+
+  if (levelLogin && levelLogin !== 'CREATOR') {
+    return <div className="card"><h3>Akses Ditolak</h3><p>Hanya CREATOR yang boleh buka Akses User.</p></div>
+  }
+
+  const filtered = list.filter((r) => {
+    const q = search.toLowerCase()
+    const matchSearch = r.KodeAdmin.toLowerCase().includes(q) || r.NamaAdmin.toLowerCase().includes(q)
+    const matchAsrama = filterAsrama === 'Semua' || r.AsramaAdmin === filterAsrama
+    return matchSearch && matchAsrama
+  })
+
+  return (
+    <div>
+      <h1 className="page-title">Akses User</h1>
+      <p style={{ color: '#6B7280', fontSize: 13.5, margin: '0 0 16px' }}>Kelola user login — sama seperti Form Admin di aplikasi desktop. KodeAdmin = username login.</p>
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <input className="input" placeholder="Cari Kode / Nama..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1, minWidth: 180 }} />
+          <select className="input" value={filterAsrama} onChange={(e) => setFilterAsrama(e.target.value)} style={{ width: 160 }}>
+            <option value="Semua">Semua Asrama</option>
+            {ASRAMA_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+          <button className="btn btn-teal" onClick={openTambah}>+ Tambah User</button>
+        </div>
+      </div>
+
+      <div className="card">
+        {loading ? <div className="empty">Memuat data...</div> : filtered.length === 0 ? <div className="empty">Belum ada user.</div> : (
+          <div className="table-wrap">
+            <table className="table-admin">
+              <thead><tr><th>KODE ADMIN</th><th>NAMA ADMIN</th><th>LEVEL</th><th>ASRAMA</th><th>AKSI</th></tr></thead>
+              <tbody>
+                {filtered.map((r) => (
+                  <tr key={r.KodeAdmin}>
+                    <td><b>{r.KodeAdmin}</b></td>
+                    <td>{r.NamaAdmin}</td>
+                    <td><span className="badge badge-ksr">{r.LevelAdmin}</span></td>
+                    <td>{r.AsramaAdmin}</td>
+                    <td>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button className="btn btn-navy" style={{ padding: '6px 12px', fontSize: 12 }} onClick={() => openEdit(r)}>Edit</button>
+                        <button className="btn" style={{ background: '#8B0000', color: '#fff', padding: '6px 12px', fontSize: 12 }} onClick={() => handleHapus(r.KodeAdmin)} disabled={r.KodeAdmin === kodeLogin}>Hapus</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {showModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99, padding: 16 }} onClick={() => setShowModal(false)}>
+          <div className="card" style={{ width: '100%', maxWidth: 440, margin: 0 }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: '0 0 14px' }}>{isEdit ? 'Edit User' : 'Tambah User'}</h3>
+            <label style={{ fontSize: 13, fontWeight: 600 }}>KodeAdmin (Username Login) *</label>
+            <input className="input" maxLength={20} value={form.kodeAdmin} disabled={isEdit} onChange={(e) => setForm({ ...form, kodeAdmin: e.target.value.toUpperCase().replace(/\s/g, '') })} placeholder="Contoh: SYARIF" style={{ width: '100%', margin: '4px 0 10px' }} />
+            <label style={{ fontSize: 13, fontWeight: 600 }}>NamaAdmin *</label>
+            <input className="input" maxLength={50} value={form.namaAdmin} onChange={(e) => setForm({ ...form, namaAdmin: e.target.value })} placeholder="Nama lengkap" style={{ width: '100%', margin: '4px 0 10px' }} />
+            <label style={{ fontSize: 13, fontWeight: 600 }}>PasswordAdmin {isEdit ? '(Kosongkan kalau tidak diubah)' : '*'}</label>
+            <input className="input" type="text" maxLength={20} value={form.passwordAdmin} onChange={(e) => setForm({ ...form, passwordAdmin: e.target.value })} placeholder={isEdit ? 'Kosongkan = password lama' : 'Maks 20 karakter'} style={{ width: '100%', margin: '4px 0 10px' }} />
+            <label style={{ fontSize: 13, fontWeight: 600 }}>LevelAdmin *</label>
+            <select className="input" value={form.levelAdmin} onChange={(e) => setForm({ ...form, levelAdmin: e.target.value })} style={{ width: '100%', margin: '4px 0 10px' }}>
+              {LEVEL_OPTIONS.map((l) => <option key={l} value={l}>{l}</option>)}
+            </select>
+            <label style={{ fontSize: 13, fontWeight: 600 }}>AsramaAdmin *</label>
+            <select className="input" value={form.asramaAdmin} disabled={form.levelAdmin === 'CREATOR'} onChange={(e) => setForm({ ...form, asramaAdmin: e.target.value })} style={{ width: '100%', margin: '4px 0 16px' }}>
+              {ASRAMA_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
+            </select>
+            {form.levelAdmin === 'CREATOR' && <p style={{ fontSize: 12, color: '#6B7280', margin: '-10px 0 12px' }}>CREATOR otomatis Asrama = Semua</p>}
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button className="btn" onClick={() => setShowModal(false)}>Batal</button>
+              <button className="btn btn-teal" onClick={handleSimpan} disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
