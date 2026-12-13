@@ -70,17 +70,17 @@ export default function Dashboard() {
           <div className="card-desc">Hari ini: {loading ? '...' : hariIni} kasus</div>
         </div>
         <div className="card card-navy">
-          <div className="card-label">KSR - RINGAN</div>
+          <div className="card-label">PELANGGARAN RINGAN</div>
           <div className="card-value">{loading ? '...' : ksr}</div>
           <div className="card-desc">Total KSR</div>
         </div>
         <div className="card card-teal">
-          <div className="card-label">KSS - SEDANG</div>
+          <div className="card-label">PELANGGARAN SEDANG</div>
           <div className="card-value">{loading ? '...' : kss}</div>
           <div className="card-desc">Total KSS</div>
         </div>
         <div className="card card-navy">
-          <div className="card-label">KSB - BERAT</div>
+          <div className="card-label">PELANGGARAN BERAT</div>
           <div className="card-value">{loading ? '...' : ksb}</div>
           <div className="card-desc">Perlu perhatian</div>
         </div>
