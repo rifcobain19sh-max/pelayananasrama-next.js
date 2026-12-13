@@ -8,6 +8,7 @@ const API = process.env.NEXT_PUBLIC_API_URL || ''
 type Siswa = {
   ID: string; Nama: string; Gender: string; Kamar: string;
   Asrama: string; Instansi: string; Tingkat: string; Kelas: string; Asal: string;
+  url_foto?: string | null;
 }
 type Kasus = { KodeKasus: string; TipeKasus: string; NamaKasus: string }
 type Detail = { IdDetail: number; KodeKasus: string; DeskripsiKasus: string }
@@ -35,6 +36,15 @@ export default function InputPelanggaran() {
   const [tanggalKasusText, setTanggalKasusText] = useState('')
   const [id, setId] = useState('')
   const [siswa, setSiswa] = useState<Siswa | null>(null)
+
+  // ===== FOTO PELAJAR dari folder reload =====
+  // siswa.url_foto isinya "reload/D20260058.jpg"
+  // Kalau NULL, fallback ke endpoint /api/pelanggaran/siswa/:id/foto
+  const fotoPelajar = siswa?.url_foto
+    ? `${API}/${siswa.url_foto}`
+    : siswa?.ID
+      ? `${API}/api/pelanggaran/siswa/${siswa.ID}/foto`
+      : ''
 
 const [namaAdmin, setNamaAdmin] = useState('')
 const [levelAdmin, setLevelAdmin] = useState('')
@@ -234,7 +244,7 @@ function badgeLabel(item: Item) {
           <div className="form-group">
             <label>No Induk</label>
             <div className="form-row">
-              <input className="form-input" value={id} onChange={(e) => setId(e.target.value)}
+              <input className="form-input" value={id} onChange={(e) => { setId(e.target.value); if (!e.target.value.trim()) setSiswa(null) }}
                 onKeyDown={(e) => { if (e.key === 'Enter') cariSiswa() }}
                 placeholder="Contoh: D20260058" />
               <button className="btn btn-navy btn-sm" onClick={cariSiswa} disabled={loadingSiswa}>
@@ -263,13 +273,23 @@ function badgeLabel(item: Item) {
         </div>
 
         {siswa && (
-          <div className="siswa-card">
-            <div className="siswa-item"><span>NAMA</span><b>{siswa.Nama}</b></div>
-            <div className="siswa-item"><span>TINGKAT / KELAS</span><b>{siswa.Tingkat} / {siswa.Kelas}</b></div>
-            <div className="siswa-item"><span>ASRAMA / KAMAR</span><b>{siswa.Asrama} / {siswa.Kamar}</b></div>
-            <div className="siswa-item"><span>INSTANSI</span><b>{siswa.Instansi}</b></div>
-            <div className="siswa-item"><span>GENDER</span><b>{siswa.Gender}</b></div>
-            <div className="siswa-item"><span>ASAL</span><b>{siswa.Asal}</b></div>
+          <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+            {fotoPelajar && (
+              <img
+                src={fotoPelajar}
+                alt={siswa.Nama}
+                style={{ width: 100, height: 130, objectFit: 'cover', borderRadius: 10, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
+                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+              />
+            )}
+            <div className="siswa-card" style={{ flex: 1 }}>
+              <div className="siswa-item"><span>NAMA</span><b>{siswa.Nama}</b></div>
+              <div className="siswa-item"><span>TINGKAT / KELAS</span><b>{siswa.Tingkat} / {siswa.Kelas}</b></div>
+              <div className="siswa-item"><span>ASRAMA / KAMAR</span><b>{siswa.Asrama} / {siswa.Kamar}</b></div>
+              <div className="siswa-item"><span>INSTANSI</span><b>{siswa.Instansi}</b></div>
+              <div className="siswa-item"><span>GENDER</span><b>{siswa.Gender}</b></div>
+              <div className="siswa-item"><span>ASAL</span><b>{siswa.Asal}</b></div>
+            </div>
           </div>
         )}
       </div>
