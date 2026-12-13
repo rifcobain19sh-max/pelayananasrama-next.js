@@ -62,9 +62,7 @@ export default function Sidebar() {
                   </div>
       </div>
 
-      {menus.length === 0 ? (
-        <div style={{ fontSize: 13, color: '#94A3B8', padding: '12px 16px' }}>Silakan login dulu untuk melihat menu.</div>
-      ) : (
+      {menus.length === 0 ? null : (
         menus.map((group) => (
           <div key={group.section}>
             <div className="nav-section">{group.section}</div>

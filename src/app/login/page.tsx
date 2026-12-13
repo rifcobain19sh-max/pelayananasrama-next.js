@@ -87,7 +87,6 @@ return (
           {error && <div style={{ fontSize: 15, color: '#DC2626', margin: '8px 0' }}>{error}</div>}
 
           <button type="submit" disabled={loading} style={{ width: '100%', background: '#0F766E', color: '#fff', fontSize: 18, fontWeight: 800, padding: '14px', border: 'none', borderRadius: 10, cursor: 'pointer', marginTop: 16 }}>{loading ? 'Memuat...' : 'Masuk →'}</button>
-          <div style={{ textAlign: 'center', fontSize: 14, color: '#9CA3AF', marginTop: 20 }}>Aplikasi Pelayanan Asrama • Navy + Teal</div>
         </form>
       </div>
     </div>

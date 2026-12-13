@@ -10,6 +10,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
+  const isLogin = pathname === '/login'
 
   // Tiap pindah menu, tutup sidebar otomatis — cuma di HP
   useEffect(() => {
@@ -26,6 +27,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       router.replace('/pelanggaran/input')
     }
   }, [pathname, router])
+
+  // Di halaman login, jangan tampilkan Sidebar + Topbar sama sekali
+  if (isLogin) {
+    return <>{children}</>
+  }
 
   return (
     <div className="app-shell">
