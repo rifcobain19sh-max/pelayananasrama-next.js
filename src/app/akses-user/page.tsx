@@ -8,7 +8,7 @@ const API = process.env.NEXT_PUBLIC_API_URL || ''
 type AdminRow = { KodeAdmin: string; NamaAdmin: string; LevelAdmin: string; AsramaAdmin: string }
 
 const LEVEL_OPTIONS = ['Creator', 'Supervisor', 'Administrator', 'Operator', 'Piket']
-const ASRAMA_OPTIONS = ['Persahabatan', 'Al Madani', 'Al Musthafa']
+const ASRAMA_OPTIONS = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al Nur']
 
 export default function AksesUser() {
   const [list, setList] = useState<AdminRow[]>([])
