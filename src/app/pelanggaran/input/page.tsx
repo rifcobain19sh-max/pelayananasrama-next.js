@@ -30,6 +30,7 @@ type Tersimpan = {
   TanggalAdmin: string
   JamAdmin: string
   FotoPelanggaran?: string | null
+  url_foto?: string | null
 }
 export default function InputPelanggaran() {
   const [tanggalKasus, setTanggalKasus] = useState('')
@@ -426,27 +427,37 @@ function badgeLabel(item: Item) {
 
                     <td>{t.TanggalTransaksi}</td>
 
-                    {/* IDENTITAS PELAJAR DALAM SATU KOLOM */}
+                    {/* IDENTITAS PELAJAR + FOTO PELAJAR DALAM SATU KOLOM */}
                     <td>
-                      <div style={{ minWidth: 150, lineHeight: 1.7 }}>
-                        <b style={{ fontSize: 14 }}>
-                          {t.Nama || siswa.Nama || '-'}
-                        </b>
+                      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', minWidth: 220 }}>
+                        {(t.url_foto ? `${API}/${t.url_foto}` : fotoPelajar) && (
+                          <img
+                            src={t.url_foto ? `${API}/${t.url_foto}` : fotoPelajar}
+                            alt={t.Nama || siswa.Nama || 'Foto pelajar'}
+                            style={{ width: 50, height: 65, objectFit: 'cover', borderRadius: 8, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                          />
+                        )}
+                        <div style={{ lineHeight: 1.7 }}>
+                          <b style={{ fontSize: 14 }}>
+                            {t.Nama || siswa.Nama || '-'}
+                          </b>
 
-                        <div style={{ fontSize: 12, color: '#64748B' }}>
-                          ID: {t.ID || siswa.ID || '-'}
-                        </div>
+                          <div style={{ fontSize: 12, color: '#64748B' }}>
+                            ID: {t.ID || siswa.ID || '-'}
+                          </div>
 
-                        <div style={{ fontSize: 12, color: '#64748B' }}>
-                          Kamar: {t.Kamar || siswa.Kamar || '-'}
-                        </div>
+                          <div style={{ fontSize: 12, color: '#64748B' }}>
+                            Kamar: {t.Kamar || siswa.Kamar || '-'}
+                          </div>
 
-                        <div style={{ fontSize: 12, color: '#64748B' }}>
-                          Kelas: {t.Kelas || siswa.Kelas || '-'}
-                        </div>
+                          <div style={{ fontSize: 12, color: '#64748B' }}>
+                            Kelas: {t.Kelas || siswa.Kelas || '-'}
+                          </div>
 
-                        <div style={{ fontSize: 12, color: '#64748B' }}>
-                          Asal: {t.Asal || siswa.Asal || '-'}
+                          <div style={{ fontSize: 12, color: '#64748B' }}>
+                            Asal: {t.Asal || siswa.Asal || '-'}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -454,10 +465,7 @@ function badgeLabel(item: Item) {
                     <td>
                       <b>{t.NamaKasus}</b>
                       <br />
-                      <span style={{
-                        fontSize: 12,
-                        color: '#64748B'
-                      }}>
+                      <span style={{ fontSize: 12, color: '#64748B' }}>
                         {t.KodeKasus}
                       </span>
                     </td>
