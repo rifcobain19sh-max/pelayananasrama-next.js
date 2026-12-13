@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getAdmin } from '@/lib/auth'
+import { BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
 const API = process.env.NEXT_PUBLIC_API_URL || ''
 
@@ -54,6 +55,36 @@ export default function Dashboard() {
   const ksb = list.filter((r) => r.KodeKasus.toUpperCase().startsWith('KSB')).length
   const recent = [...list].sort((a, b) => Number(b.IDTrans) - Number(a.IDTrans)).slice(0, 10)
 
+  // BAR: X = Jenis, Y = Jumlah (angka yang sama dengan 4 card di atas)
+  const barData = [
+    { name: 'Ringan', jumlah: ksr, fill: '#16A34A' },
+    { name: 'Sedang', jumlah: kss, fill: '#D97706' },
+    { name: 'Berat', jumlah: ksb, fill: '#DC2626' },
+  ]
+
+  // LINE: 7 hari terakhir, 3 garis
+  const lineData = (() => {
+    const arr: { tanggal: string; Ringan: number; Sedang: number; Berat: number }[] = []
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date()
+      d.setDate(d.getDate() - i)
+      const label = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })
+      const ds = d.toDateString()
+      const dayList = list.filter((r) => {
+        if (!r.TanggalTransaksiDate) return false
+        const rd = new Date(r.TanggalTransaksiDate)
+        return !isNaN(rd.getTime()) && rd.toDateString() === ds
+      })
+      arr.push({
+        tanggal: label,
+        Ringan: dayList.filter((r) => r.KodeKasus.toUpperCase().startsWith('KSR')).length,
+        Sedang: dayList.filter((r) => r.KodeKasus.toUpperCase().startsWith('KSS')).length,
+        Berat: dayList.filter((r) => r.KodeKasus.toUpperCase().startsWith('KSB')).length,
+      })
+    }
+    return arr
+  })()
+
   function badgeClass(kode: string) {
     if (kode.toUpperCase().startsWith('KSR')) return 'badge badge-ksr'
     if (kode.toUpperCase().startsWith('KSS')) return 'badge badge-kss'
@@ -93,6 +124,48 @@ export default function Dashboard() {
         <div className="flex-gap">
           <Link href="/pelanggaran/input" className="btn btn-teal">+ Input Pelanggaran</Link>
           <Link href="/pelanggaran" className="btn btn-navy">Lihat Daftar Pelanggaran</Link>
+        </div>
+      </div>
+
+      {/* CHART: Desktop sebelahan, HP atas-bawah (Bar di atas, Line di bawah) */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18, marginBottom: 18 }}>
+        {/* BAR CHART */}
+        <div className="card" style={{ margin: 0 }}>
+          <h3 style={{ margin: '0 0 4px' }}>Total per Jenis Pelanggaran</h3>
+          <p style={{ color: '#6B7280', fontSize: 13, margin: '0 0 12px' }}>Sumbu X = Jenis, Sumbu Y = Jumlah • Total: {loading ? '...' : total} kasus</p>
+          <div style={{ width: '100%', height: 280 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={barData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="name" />
+                <YAxis allowDecimals={false} />
+                <Tooltip formatter={(v: any) => [`${v} kasus`, 'Jumlah']} />
+                <Bar dataKey="jumlah" radius={[8, 8, 0, 0]}>
+                  {barData.map((e) => <Cell key={e.name} fill={e.fill} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* LINE CHART */}
+        <div className="card" style={{ margin: 0 }}>
+          <h3 style={{ margin: '0 0 4px' }}>Tren 7 Hari Terakhir</h3>
+          <p style={{ color: '#6B7280', fontSize: 13, margin: '0 0 12px' }}>Hijau = Ringan • Orange = Sedang • Merah = Berat</p>
+          <div style={{ width: '100%', height: 280 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={lineData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="tanggal" />
+                <YAxis allowDecimals={false} />
+                <Tooltip />
+                <Legend />
+                <Line type="monotone" dataKey="Ringan" stroke="#16A34A" strokeWidth={2.5} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="Sedang" stroke="#D97706" strokeWidth={2.5} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="Berat" stroke="#DC2626" strokeWidth={2.5} dot={{ r: 3 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       </div>
 
