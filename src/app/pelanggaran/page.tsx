@@ -10,7 +10,8 @@ const API = process.env.NEXT_PUBLIC_API_URL || ''
 type Row = {
   NoTransaksi: string; TanggalTransaksiDate: string; ID: string; Nama: string;
   Tingkat: string; Kelas: string; Asrama: string; Kamar: string; Asal: string;
-  KodeKasus: string; NamaKasus: string; DeskripsiKasus: string; TipeKasus: string; NamaAdmin: string
+  KodeKasus: string; NamaKasus: string; DeskripsiKasus: string; TipeKasus: string; NamaAdmin: string;
+  CatatanPelanggaran?: string; FotoPelanggaran?: string | null
 }
 
 function getAdmin() {
@@ -324,7 +325,7 @@ export default function DaftarPelanggaran() {
         {rows.length === 0 ? <div className="empty">Tidak ada data sesuai filter.</div> : (
           <div className="table-wrap">
             <table className="table-admin">
-              <thead><tr><th>NO TRANSAKSI</th><th>TANGGAL</th><th>SANTRI</th><th>TINGKAT / KELAS</th><th>ASRAMA / KAMAR</th><th>ASAL</th><th>KASUS</th><th>ADMIN</th><th></th></tr></thead>
+              <thead><tr><th>NO TRANSAKSI</th><th>TANGGAL</th><th>SANTRI</th><th>TINGKAT / KELAS</th><th>ASRAMA / KAMAR</th><th>ASAL</th><th>KASUS</th><th>FOTO</th><th>ADMIN</th><th></th></tr></thead>
               <tbody>
                 {rows.map(r => (
                   <tr key={r.NoTransaksi + r.KodeKasus}>
@@ -335,6 +336,15 @@ export default function DaftarPelanggaran() {
                     <td>{r.Asrama} / {r.Kamar}</td>
                     <td>{r.Asal}</td>
                     <td><span className="badge badge-ksr">{r.TipeKasus}</span> {r.KodeKasus} - {r.NamaKasus}<br /><span style={{ fontSize: 12, color: '#6B7280' }}>{r.DeskripsiKasus}</span></td>
+                    <td>
+                      {r.FotoPelanggaran ? (
+                        <a href={`${API}${r.FotoPelanggaran}`} target="_blank" rel="noreferrer" title="Klik untuk buka foto full">
+                          <img src={`${API}${r.FotoPelanggaran}`} alt="Foto bukti" style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8, border: '1px solid #E5E7EB', cursor: 'zoom-in' }} />
+                        </a>
+                      ) : (
+                        <span style={{ color: '#9CA3AF' }}>-</span>
+                      )}
+                    </td>
                     <td>{r.NamaAdmin}</td>
                     <td><button className="btn-danger" onClick={() => hapus(r.NoTransaksi)}>Hapus</button></td>
                   </tr>
