@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getAdmin } from '@/lib/auth'
 
 const API = process.env.NEXT_PUBLIC_API_URL || ''
@@ -12,7 +12,7 @@ type Siswa = {
 type Kasus = { KodeKasus: string; TipeKasus: string; NamaKasus: string }
 type Detail = { IdDetail: number; KodeKasus: string; DeskripsiKasus: string }
 type Item = { TipeKasus: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string; CatatanPelanggaran: string }
-type Tersimpan = { IDTrans: number; NoTransaksi: string; TanggalTransaksi: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string; CatatanPelanggaran: string; NamaAdmin: string; TanggalAdmin: string; JamAdmin: string }
+type Tersimpan = { IDTrans: number; NoTransaksi: string; TanggalTransaksi: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string; CatatanPelanggaran: string; NamaAdmin: string; TanggalAdmin: string; JamAdmin: string; FotoPelanggaran?: string | null }
 
 export default function InputPelanggaran() {
   const [tanggalKasus, setTanggalKasus] = useState('')
@@ -38,6 +38,11 @@ useEffect(() => {
   const [detailList, setDetailList] = useState<Detail[]>([])
   const [deskripsi, setDeskripsi] = useState('')
   const [catatan, setCatatan] = useState('')
+  const [fotoFile, setFotoFile] = useState<File | null>(null)
+  const [fotoPreview, setFotoPreview] = useState('')
+  const [uploadingFoto, setUploadingFoto] = useState(false)
+  const galeriRef = useRef<HTMLInputElement>(null)
+  const kameraRef = useRef<HTMLInputElement>(null)
   const [items, setItems] = useState<Item[]>([])
   const [tersimpan, setTersimpan] = useState<Tersimpan[]>([])
   const [loadingTersimpan, setLoadingTersimpan] = useState(false)
@@ -114,6 +119,36 @@ useEffect(() => {
     setCatatan('')
     setPesan(null)
   }
+  // Kompres otomatis: maks 1280px, jadi JPG 70%
+  async function kompresFoto(file: File): Promise<File> {
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url })
+    const max = 1280
+    let w = img.naturalWidth, h = img.naturalHeight
+    if (w > max || h > max) {
+      const ratio = Math.min(max / w, max / h)
+      w = Math.round(w * ratio); h = Math.round(h * ratio)
+    }
+    const canvas = document.createElement('canvas')
+    canvas.width = w; canvas.height = h
+    canvas.getContext('2d')?.drawImage(img, 0, 0, w, h)
+    URL.revokeObjectURL(url)
+    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.7))
+    if (!blob) return file
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
+  }
+
+  async function handlePilihFoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]
+    if (!f) return
+    const kecil = await kompresFoto(f)
+    setFotoFile(kecil)
+    setFotoPreview(URL.createObjectURL(kecil))
+    e.target.value = ''
+  }
+
+  function hapusFoto() { setFotoFile(null); setFotoPreview('') }
 
   async function simpan() {
     if (!siswa) { setPesan({ type: 'error', text: 'Cari dulu santrinya.' }); return }
@@ -137,8 +172,21 @@ useEffect(() => {
         }
         throw new Error(msg)
       }
-      setPesan({ type: 'success', text: `Berhasil disimpan — ${items.length} kasus. NoTransaksi: ${(data.noTransaksi || []).join(', ')}` })
+      const noList = (data.noTransaksi || []) as string[]
+      setPesan({ type: 'success', text: `Berhasil disimpan — ${items.length} kasus. NoTransaksi: ${noList.join(', ')}` })
+      // Upload foto kalau ada — 1 foto dipakai untuk semua NoTransaksi di 1x simpan ini
+      if (fotoFile && noList.length) {
+        setUploadingFoto(true)
+        try {
+          const fd = new FormData()
+          fd.append('noTransaksiList', JSON.stringify(noList))
+          fd.append('foto', fotoFile)
+          await fetch(`${API}/api/pelanggaran/upload-foto`, { method: 'POST', body: fd })
+        } catch {}
+        finally { setUploadingFoto(false) }
+      }
       setItems([]); setKodeKasus(''); setDeskripsi(''); setCatatan('')
+      hapusFoto()
       loadTersimpan(siswa.ID)
     } catch (e: any) {
       setPesan({ type: 'error', text: e.message || 'Gagal menyimpan' })
@@ -241,6 +289,32 @@ function badgeLabel(item: Item) {
         <button className="btn btn-teal" onClick={tambahItem}>+ Tambah ke Daftar</button>
       </div>
 
+       {/* CARD FOTO: BUKTI (OPSIONAL) */}
+      <div className="card form-card">
+        <h3 style={{ margin: '0 0 6px' }}>Foto Bukti (Opsional)</h3>
+        <p style={{ fontSize: 13, color: '#6B7280', margin: '0 0 14px' }}>Foto otomatis dikompres aplikasi jadi JPG maks 1280px. Boleh dikosongkan.</p>
+        <input ref={galeriRef} type="file" accept="image/*" hidden onChange={handlePilihFoto} />
+        <input ref={kameraRef} type="file" accept="image/*" capture="environment" hidden onChange={handlePilihFoto} />
+        {fotoPreview ? (
+          <div>
+            <img src={fotoPreview} alt="Preview foto" style={{ width: '100%', maxHeight: 320, objectFit: 'cover', borderRadius: 10, border: '1px solid #E5E7EB' }} />
+            <div style={{ fontSize: 13, color: '#6B7280', marginTop: 8 }}>
+              {fotoFile?.name} • {fotoFile ? (fotoFile.size / 1024).toFixed(0) : 0} KB (sudah dikompres)
+            </div>
+            <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-outline" onClick={() => galeriRef.current?.click()}>Ganti Foto</button>
+              <button type="button" className="btn btn-outline" onClick={hapusFoto} style={{ color: '#DC2626' }}>Hapus Foto</button>
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-navy" onClick={() => galeriRef.current?.click()}>📁 Pilih dari Galeri</button>
+            <button type="button" className="btn btn-teal" onClick={() => kameraRef.current?.click()}>📷 Buka Kamera</button>
+          </div>
+        )}
+        {uploadingFoto && <div style={{ fontSize: 13, color: '#6B7280', marginTop: 10 }}>Mengupload foto...</div>}
+      </div>
+
       {/* CARD 3: DAFTAR */}
       <div className="card form-card">
         <h3 style={{ margin: '0 0 14px' }}>3. Daftar Pelanggaran yang Akan Disimpan <span className="badge badge-teal" style={{ marginLeft: 8 }}>{items.length} kasus</span></h3>
@@ -267,7 +341,7 @@ function badgeLabel(item: Item) {
         )}
         <div style={{ marginTop: 18, display: 'flex', gap: 12 }}>
           <button className="btn btn-teal" onClick={simpan} disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan Pelanggaran'}</button>
-          <button className="btn btn-outline" onClick={() => { setItems([]); setSiswa(null); setId(''); setKodeKasus(''); setDeskripsi(''); setCatatan(''); setTersimpan([]) }}>Reset</button>
+          <button className="btn btn-outline" onClick={() => { setItems([]); setSiswa(null); setId(''); setKodeKasus(''); setDeskripsi(''); setCatatan(''); setTersimpan([]); hapusFoto() }}>Reset</button>
         </div>
       </div>
 
@@ -283,7 +357,7 @@ function badgeLabel(item: Item) {
         ) : (
           <div className="table-wrap">
             <table className="table-admin">
-              <thead><tr><th>NO TRANSAKSI</th><th>TANGGAL</th><th>KODE</th><th>NAMA PELANGGARAN</th><th>DESKRIPSI</th><th>CATATAN</th><th>ADMIN</th></tr></thead>
+              <thead><tr><th>NO TRANSAKSI</th><th>TANGGAL</th><th>KODE</th><th>NAMA PELANGGARAN</th><th>DESKRIPSI</th><th>CATATAN</th><th>FOTO</th><th>ADMIN</th></tr></thead>
               <tbody>
                 {tersimpan.map((t) => (
                   <tr key={t.IDTrans}>
@@ -293,6 +367,7 @@ function badgeLabel(item: Item) {
                     <td>{t.NamaKasus}</td>
                     <td>{t.DeskripsiKasus}</td>
                     <td>{t.CatatanPelanggaran || '-'}</td>
+                    <td>{t.FotoPelanggaran ? <a href={`${API}${t.FotoPelanggaran}`} target="_blank" rel="noreferrer"><img src={`${API}${t.FotoPelanggaran}`} alt="Foto" style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8 }} /></a> : '-'}</td>
                     <td>{t.NamaAdmin}<br /><small>{t.TanggalAdmin} • {t.JamAdmin}</small></td>
                   </tr>
                 ))}
