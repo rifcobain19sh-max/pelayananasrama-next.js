@@ -325,31 +325,99 @@ export default function DaftarPelanggaran() {
         {rows.length === 0 ? <div className="empty">Tidak ada data sesuai filter.</div> : (
           <div className="table-wrap">
             <table className="table-admin">
-              <thead><tr><th>NO TRANSAKSI</th><th>TANGGAL</th><th>SANTRI</th><th>TINGKAT / KELAS</th><th>ASRAMA / KAMAR</th><th>ASAL</th><th>KASUS</th><th>FOTO</th><th>ADMIN</th><th></th></tr></thead>
-              <tbody>
-                {rows.map(r => (
-                  <tr key={r.NoTransaksi + r.KodeKasus}>
-                    <td><b>{r.NoTransaksi}</b><br /><span style={{ fontSize: 12, color: '#6B7280' }}>{r.ID}</span></td>
-                    <td>{r.TanggalTransaksiDate ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</td>
-                    <td><b>{r.Nama}</b></td>
-                    <td>{r.Tingkat} / {r.Kelas}</td>
-                    <td>{r.Asrama} / {r.Kamar}</td>
-                    <td>{r.Asal}</td>
-                    <td><span className="badge badge-ksr">{r.TipeKasus}</span> {r.KodeKasus} - {r.NamaKasus}<br /><span style={{ fontSize: 12, color: '#6B7280' }}>{r.DeskripsiKasus}</span></td>
-                    <td>
-                      {r.FotoPelanggaran ? (
-                        <a href={`${API}${r.FotoPelanggaran}`} target="_blank" rel="noreferrer" title="Klik untuk buka foto full">
-                          <img src={`${API}${r.FotoPelanggaran}`} alt="Foto bukti" style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8, border: '1px solid #E5E7EB', cursor: 'zoom-in' }} />
-                        </a>
-                      ) : (
-                        <span style={{ color: '#9CA3AF' }}>-</span>
-                      )}
-                    </td>
-                    <td>{r.NamaAdmin}</td>
-                    <td><button className="btn-danger" onClick={() => hapus(r.NoTransaksi)}>Hapus</button></td>
-                  </tr>
-                ))}
-              </tbody>
+             <thead>
+  <tr>
+    <th>NO TRANSAKSI</th>
+    <th>TANGGAL</th>
+    <th>PELAJAR</th>
+    <th>KASUS</th>
+    <th>FOTO</th>
+    <th>ADMIN</th>
+    <th></th>
+  </tr>
+</thead>
+<tbody>
+  {rows.map(r => (
+    <tr key={r.NoTransaksi + r.KodeKasus}>
+      <td><b>{r.NoTransaksi}</b></td>
+
+      <td>
+        {r.TanggalTransaksiDate
+          ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric'
+            })
+          : ''}
+      </td>
+
+      {/* IDENTITAS PELAJAR DALAM SATU KOLOM */}
+      <td>
+        <div style={{ minWidth: 150, lineHeight: 1.7 }}>
+          <b style={{ fontSize: 14 }}>{r.Nama || '-'}</b>
+          <div style={{ fontSize: 12, color: '#64748B' }}>
+            ID: {r.ID || '-'}
+          </div>
+          <div style={{ fontSize: 12, color: '#64748B' }}>
+            Kamar: {r.Kamar || '-'}
+          </div>
+          <div style={{ fontSize: 12, color: '#64748B' }}>
+            Kelas: {r.Kelas || '-'}
+          </div>
+          <div style={{ fontSize: 12, color: '#64748B' }}>
+            Asal: {r.Asal || '-'}
+          </div>
+        </div>
+      </td>
+
+      <td>
+        <span className="badge badge-ksr">{r.TipeKasus}</span>
+        {' '}{r.KodeKasus} - {r.NamaKasus}
+        <br />
+        <span style={{ fontSize: 12, color: '#6B7280' }}>
+          {r.DeskripsiKasus}
+        </span>
+      </td>
+
+      <td>
+        {r.FotoPelanggaran ? (
+          <a
+            href={`${API}${r.FotoPelanggaran}`}
+            target="_blank"
+            rel="noreferrer"
+            title="Klik untuk buka foto full"
+          >
+            <img
+              src={`${API}${r.FotoPelanggaran}`}
+              alt="Foto bukti"
+              style={{
+                width: 60,
+                height: 60,
+                objectFit: 'cover',
+                borderRadius: 8,
+                border: '1px solid #E5E7EB',
+                cursor: 'zoom-in'
+              }}
+            />
+          </a>
+        ) : (
+          <span style={{ color: '#9CA3AF' }}>-</span>
+        )}
+      </td>
+
+      <td>{r.NamaAdmin}</td>
+
+      <td>
+        <button
+          className="btn-danger"
+          onClick={() => hapus(r.NoTransaksi)}
+        >
+          Hapus
+        </button>
+      </td>
+    </tr>
+  ))}
+</tbody>
             </table>
           </div>
         )}
