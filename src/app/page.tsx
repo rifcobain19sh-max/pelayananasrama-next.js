@@ -11,6 +11,7 @@ type Row = {
   ID: string; Nama: string; Tingkat: string; Kelas: string;
   Asrama: string; Kamar: string;
   TipeKasus: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string;
+  NamaAdmin?: string; TanggalAdmin?: string; JamAdmin?: string;
 }
 
 export default function Dashboard() {
@@ -51,7 +52,7 @@ export default function Dashboard() {
   const ksr = list.filter((r) => r.KodeKasus.toUpperCase().startsWith('KSR')).length
   const kss = list.filter((r) => r.KodeKasus.toUpperCase().startsWith('KSS')).length
   const ksb = list.filter((r) => r.KodeKasus.toUpperCase().startsWith('KSB')).length
-  const recent = [...list].sort((a, b) => Number(b.IDTrans) - Number(a.IDTrans)).slice(0, 5)
+  const recent = [...list].sort((a, b) => Number(b.IDTrans) - Number(a.IDTrans)).slice(0, 10)
 
   function badgeClass(kode: string) {
     if (kode.toUpperCase().startsWith('KSR')) return 'badge badge-ksr'
@@ -96,7 +97,7 @@ export default function Dashboard() {
       </div>
 
       <div className="card">
-        <h3 style={{ margin: '0 0 14px' }}>5 Pelanggaran Terakhir</h3>
+        <h3 style={{ margin: '0 0 14px' }}>10 Pelanggaran Terakhir</h3>
         {loading ? (
           <div className="empty">Memuat data...</div>
         ) : recent.length === 0 ? (
@@ -104,14 +105,15 @@ export default function Dashboard() {
         ) : (
           <div className="table-wrap">
             <table className="table-admin">
-              <thead><tr><th>NO TRANSAKSI</th><th>SANTRI</th><th>KASUS</th><th>ASRAMA</th></tr></thead>
+              <thead><tr><th>NO TRANSAKSI</th><th>SANTRI</th><th>KASUS</th><th>ASRAMA</th><th>ADMIN</th></tr></thead>
               <tbody>
                 {recent.map((r) => (
                   <tr key={r.IDTrans}>
                     <td><b>{r.NoTransaksi || '-'}</b></td>
                     <td><b>{r.Nama}</b><br /><span style={{ fontSize: 12, color: '#6B7280' }}>{r.Tingkat} / {r.Kelas} • {r.ID}</span></td>
                     <td><span className={badgeClass(r.KodeKasus)}>{r.KodeKasus.substring(0, 3)}</span>{' '}{r.NamaKasus}<br /><span style={{ fontSize: 12, color: '#6B7280' }}>{r.DeskripsiKasus}</span></td>
-                    <td>{r.Asrama} / {r.Kamar}</td>
+                                       <td>{r.Asrama} / {r.Kamar}</td>
+                    <td>{r.NamaAdmin || '-'}<br /><span style={{ fontSize: 12, color: '#6B7280' }}>{r.TanggalAdmin || ''} • {r.JamAdmin || ''}</span></td>
                   </tr>
                 ))}
               </tbody>
