@@ -12,8 +12,24 @@ type Siswa = {
 type Kasus = { KodeKasus: string; TipeKasus: string; NamaKasus: string }
 type Detail = { IdDetail: number; KodeKasus: string; DeskripsiKasus: string }
 type Item = { TipeKasus: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string; CatatanPelanggaran: string }
-type Tersimpan = { IDTrans: number; NoTransaksi: string; TanggalTransaksi: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string; CatatanPelanggaran: string; NamaAdmin: string; TanggalAdmin: string; JamAdmin: string; FotoPelanggaran?: string | null }
-
+type Tersimpan = {
+  IDTrans: number
+  NoTransaksi: string
+  TanggalTransaksi: string
+  ID?: string
+  Nama?: string
+  Kamar?: string
+  Kelas?: string
+  Asal?: string
+  KodeKasus: string
+  NamaKasus: string
+  DeskripsiKasus: string
+  CatatanPelanggaran: string
+  NamaAdmin: string
+  TanggalAdmin: string
+  JamAdmin: string
+  FotoPelanggaran?: string | null
+}
 export default function InputPelanggaran() {
   const [tanggalKasus, setTanggalKasus] = useState('')
   const [tanggalKasusText, setTanggalKasusText] = useState('')
@@ -345,30 +361,124 @@ function badgeLabel(item: Item) {
         </div>
       </div>
 
+      
       {/* CARD 4: TERSIMPAN */}
       <div className="card form-card">
-        <h3 style={{ margin: '0 0 14px' }}>4. Data Pelanggaran Tersimpan <span className="badge badge-teal" style={{ marginLeft: 8 }}>{tersimpan.length} data</span></h3>
+        <h3 style={{ margin: '0 0 14px' }}>
+          4. Data Pelanggaran Tersimpan
+          <span className="badge badge-teal" style={{ marginLeft: 8 }}>
+            {tersimpan.length} data
+          </span>
+        </h3>
+
         {!siswa ? (
-          <div className="empty">Cari santri dulu di atas, riwayat tersimpannya akan muncul di sini.</div>
+          <div className="empty">
+            Cari santri dulu di atas, riwayat tersimpannya akan muncul di sini.
+          </div>
         ) : loadingTersimpan ? (
           <div className="empty">Memuat data tersimpan...</div>
         ) : tersimpan.length === 0 ? (
-          <div className="empty">Belum ada pelanggaran tersimpan untuk santri ini.</div>
+          <div className="empty">
+            Belum ada pelanggaran tersimpan untuk santri ini.
+          </div>
         ) : (
           <div className="table-wrap">
             <table className="table-admin">
-              <thead><tr><th>NO TRANSAKSI</th><th>TANGGAL</th><th>KODE</th><th>NAMA PELANGGARAN</th><th>DESKRIPSI</th><th>CATATAN</th><th>FOTO</th><th>ADMIN</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>NO TRANSAKSI</th>
+                  <th>TANGGAL</th>
+                  <th>PELAJAR</th>
+                  <th>NAMA PELANGGARAN</th>
+                  <th>DESKRIPSI</th>
+                  <th>CATATAN</th>
+                  <th>FOTO</th>
+                  <th>ADMIN</th>
+                </tr>
+              </thead>
+
               <tbody>
                 {tersimpan.map((t) => (
                   <tr key={t.IDTrans}>
-                    <td><b>{t.NoTransaksi}</b></td>
+                    <td>
+                      <b>{t.NoTransaksi}</b>
+                    </td>
+
                     <td>{t.TanggalTransaksi}</td>
-                    <td><b>{t.KodeKasus}</b></td>
-                    <td>{t.NamaKasus}</td>
+
+                    {/* IDENTITAS PELAJAR DALAM SATU KOLOM */}
+                    <td>
+                      <div style={{ minWidth: 150, lineHeight: 1.7 }}>
+                        <b style={{ fontSize: 14 }}>
+                          {t.Nama || siswa.Nama || '-'}
+                        </b>
+
+                        <div style={{ fontSize: 12, color: '#64748B' }}>
+                          ID: {t.ID || siswa.ID || '-'}
+                        </div>
+
+                        <div style={{ fontSize: 12, color: '#64748B' }}>
+                          Kamar: {t.Kamar || siswa.Kamar || '-'}
+                        </div>
+
+                        <div style={{ fontSize: 12, color: '#64748B' }}>
+                          Kelas: {t.Kelas || siswa.Kelas || '-'}
+                        </div>
+
+                        <div style={{ fontSize: 12, color: '#64748B' }}>
+                          Asal: {t.Asal || siswa.Asal || '-'}
+                        </div>
+                      </div>
+                    </td>
+
+                    <td>
+                      <b>{t.NamaKasus}</b>
+                      <br />
+                      <span style={{
+                        fontSize: 12,
+                        color: '#64748B'
+                      }}>
+                        {t.KodeKasus}
+                      </span>
+                    </td>
+
                     <td>{t.DeskripsiKasus}</td>
+
                     <td>{t.CatatanPelanggaran || '-'}</td>
-                    <td>{t.FotoPelanggaran ? <a href={`${API}${t.FotoPelanggaran}`} target="_blank" rel="noreferrer"><img src={`${API}${t.FotoPelanggaran}`} alt="Foto" style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8 }} /></a> : '-'}</td>
-                    <td>{t.NamaAdmin}<br /><small>{t.TanggalAdmin} • {t.JamAdmin}</small></td>
+
+                    <td>
+                      {t.FotoPelanggaran ? (
+                        <a
+                          href={`${API}${t.FotoPelanggaran}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Klik untuk membuka foto"
+                        >
+                          <img
+                            src={`${API}${t.FotoPelanggaran}`}
+                            alt="Foto bukti"
+                            style={{
+                              width: 60,
+                              height: 60,
+                              objectFit: 'cover',
+                              borderRadius: 8,
+                              border: '1px solid #E5E7EB',
+                              cursor: 'zoom-in'
+                            }}
+                          />
+                        </a>
+                      ) : (
+                        <span style={{ color: '#9CA3AF' }}>-</span>
+                      )}
+                    </td>
+
+                    <td>
+                      {t.NamaAdmin}
+                      <br />
+                      <small>
+                        {t.TanggalAdmin} • {t.JamAdmin}
+                      </small>
+                    </td>
                   </tr>
                 ))}
               </tbody>
