@@ -86,7 +86,7 @@ export default function AksesUser() {
     } catch (e: any) { alert(e.message) }
   }
 
-  if (levelLogin && levelLogin !== 'CREATOR') {
+  if (levelLogin && levelLogin.toUpperCase() !== 'CREATOR') {
     return <div className="card"><h3>Akses Ditolak</h3><p>Hanya CREATOR yang boleh buka Akses User.</p></div>
   }
 
