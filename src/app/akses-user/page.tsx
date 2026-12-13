@@ -7,7 +7,7 @@ const API = process.env.NEXT_PUBLIC_API_URL || ''
 
 type AdminRow = { KodeAdmin: string; NamaAdmin: string; LevelAdmin: string; AsramaAdmin: string }
 
-const LEVEL_OPTIONS = ['CREATOR', 'Administrator', 'Supervisor', 'Petugas']
+const LEVEL_OPTIONS = ['Creator', 'Supervisor', 'Administrator', 'Operator', 'Piket']
 const ASRAMA_OPTIONS = ['Persahabatan', 'Al Madani', 'Al Musthafa']
 
 export default function AksesUser() {
@@ -154,10 +154,10 @@ export default function AksesUser() {
               {LEVEL_OPTIONS.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
             <label style={{ fontSize: 13, fontWeight: 600 }}>AsramaAdmin *</label>
-            <select className="input" value={form.asramaAdmin} disabled={form.levelAdmin === 'CREATOR'} onChange={(e) => setForm({ ...form, asramaAdmin: e.target.value })} style={{ width: '100%', margin: '4px 0 16px' }}>
+                       <select className="input" value={form.asramaAdmin} disabled={form.levelAdmin.toUpperCase() === 'CREATOR'} onChange={(e) => setForm({ ...form, asramaAdmin: e.target.value })} style={{ width: '100%', margin: '4px 0 16px' }}>
               {ASRAMA_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
-            {form.levelAdmin === 'CREATOR' && <p style={{ fontSize: 12, color: '#6B7280', margin: '-10px 0 12px' }}>CREATOR otomatis Asrama = Semua</p>}
+                        {form.levelAdmin.toUpperCase() === 'CREATOR' && <p style={{ fontSize: 12, color: '#6B7280', margin: '-10px 0 12px' }}>CREATOR otomatis Asrama = Semua</p>}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button className="btn" onClick={() => setShowModal(false)}>Batal</button>
               <button className="btn btn-teal" onClick={handleSimpan} disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan'}</button>
