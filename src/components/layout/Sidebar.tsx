@@ -52,7 +52,7 @@ export default function Sidebar() {
       ...group,
       items: group.items.filter((item) => {
         if (item.href === '/' || item.href === '/pelanggaran') return isFull
-        if (item.href === '/akses-user') return (levelAdmin || '').toUpperCase() === 'CREATOR'
+               if (item.href === '/akses-user') return ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes((levelAdmin || '').toUpperCase())
         return true
       }),
     }))

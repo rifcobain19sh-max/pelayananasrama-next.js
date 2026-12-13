@@ -8,6 +8,14 @@ const API = process.env.NEXT_PUBLIC_API_URL || ''
 type AdminRow = { KodeAdmin: string; NamaAdmin: string; LevelAdmin: string; AsramaAdmin: string }
 
 const LEVEL_OPTIONS = ['Creator', 'Supervisor', 'Administrator', 'Operator', 'Piket']
+// Dipakai di modal: Creator lihat semua, Supervisor cuma Administrator ke bawah, Administrator cuma Operator & Piket
+function getAllowedLevels(levelLogin: string) {
+  const u = (levelLogin || '').toUpperCase();
+  if (u === 'CREATOR') return LEVEL_OPTIONS;
+  if (u === 'SUPERVISOR') return LEVEL_OPTIONS.filter((l) => ['Administrator', 'Operator', 'Piket'].includes(l));
+  if (u === 'ADMINISTRATOR') return LEVEL_OPTIONS.filter((l) => ['Operator', 'Piket'].includes(l));
+  return [];
+}
 const ASRAMA_OPTIONS = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al Nur']
 
 export default function AksesUser() {
@@ -23,7 +31,7 @@ export default function AksesUser() {
   const [isEdit, setIsEdit] = useState(false)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({ kodeAdmin: '', namaAdmin: '', passwordAdmin: '', levelAdmin: 'Administrator', asramaAdmin: 'Persahabatan' })
-
+  const allowedLevels = getAllowedLevels(levelLogin);
   useEffect(() => {
     const a: any = getAdmin()
     if (a) { setLevelLogin(a.LevelAdmin); setAsramaLogin(a.AsramaAdmin); setKodeLogin(a.KodeAdmin || a.Username || '') }
@@ -43,7 +51,9 @@ export default function AksesUser() {
 
   function openTambah() {
     setIsEdit(false)
-    setForm({ kodeAdmin: '', namaAdmin: '', passwordAdmin: '', levelAdmin: 'Administrator', asramaAdmin: 'Persahabatan' })
+    const defaultLevel = (levelLogin || '').toUpperCase() === 'ADMINISTRATOR' ? 'Operator' : 'Administrator';
+    const defaultAsrama = (asramaLogin && asramaLogin !== 'Semua') ? asramaLogin : 'Persahabatan';
+    setForm({ kodeAdmin: '', namaAdmin: '', passwordAdmin: '', levelAdmin: defaultLevel, asramaAdmin: defaultAsrama })
     setShowModal(true)
   }
   function openEdit(row: AdminRow) {
@@ -63,7 +73,7 @@ export default function AksesUser() {
       const r = await fetch(url, {
         method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, levelReq: levelLogin }),
+                body: JSON.stringify({ ...form, levelReq: levelLogin, asramaReq: asramaLogin }),
       })
       const d = await r.json()
       if (!r.ok) throw new Error(d.message || 'Gagal simpan')
@@ -78,7 +88,7 @@ export default function AksesUser() {
     if (kode === kodeLogin) return alert('Tidak bisa hapus akun sendiri')
     if (!confirm(`Hapus user ${kode} ?`)) return
     try {
-      const r = await fetch(`${API}/api/admin/hapus/${encodeURIComponent(kode)}?levelReq=${encodeURIComponent(levelLogin)}&kodeReq=${encodeURIComponent(kodeLogin)}`, { method: 'DELETE' })
+           const r = await fetch(`${API}/api/admin/hapus/${encodeURIComponent(kode)}?levelReq=${encodeURIComponent(levelLogin)}&kodeReq=${encodeURIComponent(kodeLogin)}&asramaReq=${encodeURIComponent(asramaLogin)}`, { method: 'DELETE' })
       const d = await r.json()
       if (!r.ok) throw new Error(d.message || 'Gagal hapus')
       alert(d.message)
@@ -86,8 +96,9 @@ export default function AksesUser() {
     } catch (e: any) { alert(e.message) }
   }
 
-  if (levelLogin && levelLogin.toUpperCase() !== 'CREATOR') {
-    return <div className="card"><h3>Akses Ditolak</h3><p>Hanya CREATOR yang boleh buka Akses User.</p></div>
+  const canAccess = ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes((levelLogin || '').toUpperCase());
+  if (levelLogin && !canAccess) {
+    return <div className="card"><h3>Akses Ditolak</h3><p>Hanya Creator, Supervisor, dan Administrator yang boleh buka Akses User.</p></div>
   }
 
   const filtered = list.filter((r) => {
@@ -151,7 +162,7 @@ export default function AksesUser() {
             <input className="input" type="text" maxLength={20} value={form.passwordAdmin} onChange={(e) => setForm({ ...form, passwordAdmin: e.target.value })} placeholder={isEdit ? 'Kosongkan = password lama' : 'Maks 20 karakter'} style={{ width: '100%', margin: '4px 0 10px' }} />
             <label style={{ fontSize: 13, fontWeight: 600 }}>LevelAdmin *</label>
             <select className="input" value={form.levelAdmin} onChange={(e) => setForm({ ...form, levelAdmin: e.target.value })} style={{ width: '100%', margin: '4px 0 10px' }}>
-              {LEVEL_OPTIONS.map((l) => <option key={l} value={l}>{l}</option>)}
+              {allowedLevels.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
             <label style={{ fontSize: 13, fontWeight: 600 }}>AsramaAdmin *</label>
                        <select className="input" value={form.asramaAdmin} disabled={form.levelAdmin.toUpperCase() === 'CREATOR'} onChange={(e) => setForm({ ...form, asramaAdmin: e.target.value })} style={{ width: '100%', margin: '4px 0 16px' }}>
