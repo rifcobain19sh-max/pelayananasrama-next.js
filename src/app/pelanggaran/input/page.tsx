@@ -9,6 +9,8 @@ type Siswa = {
   ID: string; Nama: string; Gender: string; Kamar: string;
   Asrama: string; Instansi: string; Tingkat: string; Kelas: string; Asal: string;
   url_foto?: string | null;
+  WaliKamar?: string | null;
+  WaliKelas?: string | null;
 }
 type Kasus = { KodeKasus: string; TipeKasus: string; NamaKasus: string }
 type Detail = { IdDetail: number; KodeKasus: string; DeskripsiKasus: string }
@@ -290,6 +292,8 @@ function badgeLabel(item: Item) {
               <div className="siswa-item"><span>INSTANSI</span><b>{siswa.Instansi}</b></div>
               <div className="siswa-item"><span>GENDER</span><b>{siswa.Gender}</b></div>
               <div className="siswa-item"><span>ASAL</span><b>{siswa.Asal}</b></div>
+              <div className="siswa-item"><span>WALI KAMAR</span><b>{siswa.WaliKamar || '-'}</b></div>
+              <div className="siswa-item"><span>WALI KELAS</span><b>{siswa.WaliKelas || '-'}</b></div>
             </div>
           </div>
         )}
