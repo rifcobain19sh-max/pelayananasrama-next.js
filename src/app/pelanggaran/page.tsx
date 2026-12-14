@@ -11,7 +11,7 @@ type Row = {
   NoTransaksi: string; TanggalTransaksiDate: string; ID: string; Nama: string;
   Tingkat: string; Kelas: string; Asrama: string; Kamar: string; Asal: string;
   KodeKasus: string; NamaKasus: string; DeskripsiKasus: string; TipeKasus: string; NamaAdmin: string;
-  CatatanPelanggaran?: string; FotoPelanggaran?: string | null
+  CatatanPelanggaran?: string; FotoPelanggaran?: string | null; url_foto?: string | null
 }
 
 function getAdmin() {
@@ -325,99 +325,80 @@ export default function DaftarPelanggaran() {
         {rows.length === 0 ? <div className="empty">Tidak ada data sesuai filter.</div> : (
           <div className="table-wrap">
             <table className="table-admin">
-             <thead>
-  <tr>
-    <th>NO TRANSAKSI</th>
-    <th>TANGGAL</th>
-    <th>PELAJAR</th>
-    <th>KASUS</th>
-    <th>FOTO</th>
-    <th>ADMIN</th>
-    <th></th>
-  </tr>
-</thead>
-<tbody>
-  {rows.map(r => (
-    <tr key={r.NoTransaksi + r.KodeKasus}>
-      <td><b>{r.NoTransaksi}</b></td>
+               <thead>
+                <tr>
+                  <th>NO TRANSAKSI</th>
+                  <th>TANGGAL</th>
+                  <th>PELAJAR</th>
+                  <th>NAMA PELANGGARAN</th>
+                  <th>DESKRIPSI</th>
+                  <th>CATATAN</th>
+                  <th>FOTO</th>
+                  <th>ADMIN</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.NoTransaksi + r.KodeKasus}>
+                    <td><b>{r.NoTransaksi}</b></td>
+                    <td>
+                      {r.TanggalTransaksiDate
+                        ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+                        : ''}
+                    </td>
 
-      <td>
-        {r.TanggalTransaksiDate
-          ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID', {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric'
-            })
-          : ''}
-      </td>
+                    {/* IDENTITAS PELAJAR + FOTO PELAJAR DALAM SATU KOLOM — SAMA KAYAK INPUT CARD 4 */}
+                    <td>
+                      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', minWidth: 220 }}>
+                        {r.url_foto && (
+                          <img
+                            src={`${API}/${r.url_foto}`}
+                            alt={r.Nama || 'Foto pelajar'}
+                            style={{ width: 50, height: 65, objectFit: 'cover', borderRadius: 8, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                          />
+                        )}
+                        <div style={{ lineHeight: 1.7 }}>
+                          <b style={{ fontSize: 14 }}>{r.Nama || '-'}</b>
+                          <div style={{ fontSize: 12, color: '#64748B' }}>ID: {r.ID || '-'}</div>
+                          <div style={{ fontSize: 12, color: '#64748B' }}>Kamar: {r.Kamar || '-'}</div>
+                          <div style={{ fontSize: 12, color: '#64748B' }}>Kelas: {r.Kelas || '-'}</div>
+                          <div style={{ fontSize: 12, color: '#64748B' }}>Asal: {r.Asal || '-'}</div>
+                        </div>
+                      </div>
+                    </td>
 
-      {/* IDENTITAS PELAJAR DALAM SATU KOLOM */}
-      <td>
-        <div style={{ minWidth: 150, lineHeight: 1.7 }}>
-          <b style={{ fontSize: 14 }}>{r.Nama || '-'}</b>
-          <div style={{ fontSize: 12, color: '#64748B' }}>
-            ID: {r.ID || '-'}
-          </div>
-          <div style={{ fontSize: 12, color: '#64748B' }}>
-            Kamar: {r.Kamar || '-'}
-          </div>
-          <div style={{ fontSize: 12, color: '#64748B' }}>
-            Kelas: {r.Kelas || '-'}
-          </div>
-          <div style={{ fontSize: 12, color: '#64748B' }}>
-            Asal: {r.Asal || '-'}
-          </div>
-        </div>
-      </td>
+                    <td>
+                      <b>{r.NamaKasus}</b>
+                      <br />
+                      <span style={{ fontSize: 12, color: '#64748B' }}>{r.KodeKasus}</span>
+                    </td>
 
-      <td>
-        <span className="badge badge-ksr">{r.TipeKasus}</span>
-        {' '}{r.KodeKasus} - {r.NamaKasus}
-        <br />
-        <span style={{ fontSize: 12, color: '#6B7280' }}>
-          {r.DeskripsiKasus}
-        </span>
-      </td>
+                    <td>{r.DeskripsiKasus}</td>
+                    <td>{r.CatatanPelanggaran || '-'}</td>
 
-      <td>
-        {r.FotoPelanggaran ? (
-          <a
-            href={`${API}${r.FotoPelanggaran}`}
-            target="_blank"
-            rel="noreferrer"
-            title="Klik untuk buka foto full"
-          >
-            <img
-              src={`${API}${r.FotoPelanggaran}`}
-              alt="Foto bukti"
-              style={{
-                width: 60,
-                height: 60,
-                objectFit: 'cover',
-                borderRadius: 8,
-                border: '1px solid #E5E7EB',
-                cursor: 'zoom-in'
-              }}
-            />
-          </a>
-        ) : (
-          <span style={{ color: '#9CA3AF' }}>-</span>
-        )}
-      </td>
+                    <td>
+                      {r.FotoPelanggaran ? (
+                        <a href={`${API}${r.FotoPelanggaran}`} target="_blank" rel="noreferrer" title="Klik untuk membuka foto">
+                          <img
+                            src={`${API}${r.FotoPelanggaran}`}
+                            alt="Foto bukti"
+                            style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8, border: '1px solid #E5E7EB', cursor: 'zoom-in' }}
+                          />
+                        </a>
+                      ) : (
+                        <span style={{ color: '#9CA3AF' }}>-</span>
+                      )}
+                    </td>
 
-      <td>{r.NamaAdmin}</td>
-
-      <td>
-        <button
-          className="btn-danger"
-          onClick={() => hapus(r.NoTransaksi)}
-        >
-          Hapus
-        </button>
-      </td>
-    </tr>
-  ))}
-</tbody>
+                    <td>{r.NamaAdmin}</td>
+                    <td>
+                      <button className="btn-danger" onClick={() => hapus(r.NoTransaksi)}>Hapus</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
             </table>
           </div>
         )}
