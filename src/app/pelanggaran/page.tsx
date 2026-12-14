@@ -95,7 +95,12 @@ export default function DaftarPelanggaran() {
       if (adm.AsramaAdmin) qs.set('asramaAdmin', adm.AsramaAdmin)
       const r = await fetch(`${API}/api/pelanggaran/filter?${qs.toString()}`)
       const d = await r.json()
-      setRows(Array.isArray(d) ? d : [])
+      let list = Array.isArray(d) ? d : []
+      if (ff.tipe) {
+        const prefix = ff.tipe === 'Ringan' ? 'KSR' : ff.tipe === 'Sedang' ? 'KSS' : ff.tipe === 'Berat' ? 'KSB' : ''
+        if (prefix) list = list.filter((row: any) => String(row.KodeKasus || '').startsWith(prefix))
+      }
+      setRows(list)
     } catch { setRows([]) } finally { setLoading(false) }
   }
 
