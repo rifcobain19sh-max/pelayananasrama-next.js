@@ -59,6 +59,11 @@ export default function DaftarPelanggaran() {
   const [f, setF] = useState({ asrama: '', admin: '', tingkat: '', kelas: '', kamar: '', id: '', asal: '', tipe: '', tglAwal: '', tglAkhir: '' })
   const [opt, setOpt] = useState<any>({ asrama: [], admin: [], tingkat: [], kelas: [], kamar: [], asal: [], tipe: [] })
   const [rows, setRows] = useState<Row[]>([])
+  const tampilRows = rows.filter((r) => {
+    if (!f.tipe) return true
+    const prefix = f.tipe === 'Ringan' ? 'KSR' : f.tipe === 'Sedang' ? 'KSS' : 'KSB'
+    return String(r.KodeKasus || '').startsWith(prefix)
+  })
   const [loading, setLoading] = useState(false)
   const [showAdv, setShowAdv] = useState(false)
 
@@ -127,10 +132,10 @@ export default function DaftarPelanggaran() {
   }
 
   async function exportExcel() {
-    const total = rows.length
-    const ringan = rows.filter(r => String(r.KodeKasus || '').startsWith('KSR')).length
-    const sedang = rows.filter(r => String(r.KodeKasus || '').startsWith('KSS')).length
-    const berat = rows.filter(r => String(r.KodeKasus || '').startsWith('KSB')).length
+    const total = tampilRows.length
+    const ringan = tampilRows.filter(r => String(r.KodeKasus || '').startsWith('KSR')).length
+    const sedang = tampilRows.filter(r => String(r.KodeKasus || '').startsWith('KSS')).length
+    const berat = tampilRows.filter(r => String(r.KodeKasus || '').startsWith('KSB')).length
     const aktif: string[] = []
     if (f.asrama) aktif.push(`Asrama: ${f.asrama}`)
     if (f.tipe) aktif.push(`Tipe: ${f.tipe}`)
@@ -179,7 +184,7 @@ export default function DaftarPelanggaran() {
     })
     headerRow.height = 28
 
-    rows.forEach((r, idx) => {
+    tampilRows.forEach((r, idx) => {
       const row = ws.getRow(8 + idx)
       const vals = [
         r.NoTransaksi,
@@ -204,10 +209,10 @@ export default function DaftarPelanggaran() {
   }
 
   function exportPDF() {
-    const total = rows.length
-    const ringan = rows.filter(r => String(r.KodeKasus || '').startsWith('KSR')).length
-    const sedang = rows.filter(r => String(r.KodeKasus || '').startsWith('KSS')).length
-    const berat = rows.filter(r => String(r.KodeKasus || '').startsWith('KSB')).length
+    const total = tampilRows.length
+    const ringan = tampilRows.filter(r => String(r.KodeKasus || '').startsWith('KSR')).length
+    const sedang = tampilRows.filter(r => String(r.KodeKasus || '').startsWith('KSS')).length
+    const berat = tampilRows.filter(r => String(r.KodeKasus || '').startsWith('KSB')).length
     const aktif: string[] = []
     if (f.asrama) aktif.push(`Asrama: ${f.asrama}`)
     if (f.tipe) aktif.push(`Tipe: ${f.tipe}`)
@@ -243,7 +248,7 @@ export default function DaftarPelanggaran() {
     autoTable(doc, {
       startY: 48,
       head: [['No Transaksi', 'Tanggal', 'ID / Nama', 'Tingkat / Kelas', 'Asrama / Kamar', 'Asal', 'Kasus', 'Admin']],
-       body: rows.map(r => [r.NoTransaksi, r.TanggalTransaksiDate ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID') : '', `${r.ID}\n${r.Nama}`, `${r.Tingkat} / ${r.Kelas}`, `${r.Asrama} / ${r.Kamar}`, r.Asal || '', `${tipeDariKode(r.KodeKasus)} ${r.KodeKasus} - ${r.NamaKasus}\n${r.DeskripsiKasus || ''}`, r.NamaAdmin || '']),
+       body: tampilRows.map(r => [r.NoTransaksi, r.TanggalTransaksiDate ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID') : '', `${r.ID}\n${r.Nama}`, `${r.Tingkat} / ${r.Kelas}`, `${r.Asrama} / ${r.Kamar}`, r.Asal || '', `${tipeDariKode(r.KodeKasus)} ${r.KodeKasus} - ${r.NamaKasus}\n${r.DeskripsiKasus || ''}`, r.NamaAdmin || '']),
       headStyles: { fillColor: [15, 42, 74], textColor: 255, fontSize: 8 },
       bodyStyles: { fontSize: 7.5 },
       alternateRowStyles: { fillColor: [241, 245, 249] },
@@ -327,14 +332,14 @@ export default function DaftarPelanggaran() {
           <button className="btn btn-navy" onClick={() => load(admin, f)} disabled={loading}>{loading ? 'Memuat...' : 'Tampilkan'}</button>
           <button className="btn btn-outline" onClick={() => setShowAdv(!showAdv)}>{showAdv ? 'Sembunyikan Filter Lengkap ▲' : 'Filter Lengkap ▼'}</button>
           <button className="btn btn-outline" onClick={reset}>Reset</button>
-          <button className="btn btn-teal" onClick={exportExcel} disabled={!rows.length}>Export Excel ({rows.length})</button>
-          <button className="btn btn-navy" onClick={exportPDF} disabled={!rows.length}>Export PDF ({rows.length})</button>
+          <button className="btn btn-teal" onClick={exportExcel} disabled={!tampilRows.length}>Export Excel ({tampilRows.length})</button>
+          <button className="btn btn-navy" onClick={exportPDF} disabled={!tampilRows.length}>Export PDF ({tampilRows.length})</button>
         </div>
       </div>
 
       <div className="card form-card">
-        <h3 style={{ margin: '0 0 14px' }}>Hasil: {rows.length} data</h3>
-        {rows.length === 0 ? <div className="empty">Tidak ada data sesuai filter.</div> : (
+        <h3 style={{ margin: '0 0 14px' }}>Hasil: {tampilRows.length} data</h3>
+        {tampilRows.length === 0 ? <div className="empty">Tidak ada data sesuai filter.</div> : (
           <div className="table-wrap">
             <table className="table-admin">
                <thead>
@@ -351,7 +356,7 @@ export default function DaftarPelanggaran() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                   {tampilRows.map((r) => (
                   <tr key={r.NoTransaksi + r.KodeKasus}>
                     <td><b>{r.NoTransaksi}</b></td>
                     <td>
