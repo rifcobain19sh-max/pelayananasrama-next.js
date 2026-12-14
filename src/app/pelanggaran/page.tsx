@@ -14,6 +14,13 @@ type Row = {
   CatatanPelanggaran?: string; FotoPelanggaran?: string | null; url_foto?: string | null
 }
 
+function tipeDariKode(kode: string) {
+  if (kode.startsWith('KSR')) return 'Ringan'
+  if (kode.startsWith('KSS')) return 'Sedang'
+  if (kode.startsWith('KSB')) return 'Berat'
+  return ''
+}
+
 function getAdmin() {
   const norm = (o: any) => ({
     KodeAdmin: o?.KodeAdmin || o?.kodeAdmin || o?.Kode || '',
@@ -116,9 +123,9 @@ export default function DaftarPelanggaran() {
 
   async function exportExcel() {
     const total = rows.length
-    const ringan = rows.filter(r => (r.TipeKasus || '').toLowerCase().includes('ringan')).length
-    const sedang = rows.filter(r => (r.TipeKasus || '').toLowerCase().includes('sedang')).length
-    const berat = rows.filter(r => (r.TipeKasus || '').toLowerCase().includes('berat')).length
+    const ringan = rows.filter(r => String(r.KodeKasus || '').startsWith('KSR')).length
+    const sedang = rows.filter(r => String(r.KodeKasus || '').startsWith('KSS')).length
+    const berat = rows.filter(r => String(r.KodeKasus || '').startsWith('KSB')).length
     const aktif: string[] = []
     if (f.asrama) aktif.push(`Asrama: ${f.asrama}`)
     if (f.tipe) aktif.push(`Tipe: ${f.tipe}`)
@@ -173,7 +180,7 @@ export default function DaftarPelanggaran() {
         r.NoTransaksi,
         r.TanggalTransaksiDate ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID') : '',
         r.ID, r.Nama, `${r.Tingkat} / ${r.Kelas}`, `${r.Asrama} / ${r.Kamar}`, r.Asal || '',
-        `${r.TipeKasus} ${r.KodeKasus} - ${r.NamaKasus}`, r.DeskripsiKasus || '', r.NamaAdmin || '',
+        `${tipeDariKode(r.KodeKasus)} ${r.KodeKasus} - ${r.NamaKasus}`, r.DeskripsiKasus || '', r.NamaAdmin || '',
       ]
       vals.forEach((v, i) => {
         const c = row.getCell(i + 1)
@@ -193,9 +200,9 @@ export default function DaftarPelanggaran() {
 
   function exportPDF() {
     const total = rows.length
-    const ringan = rows.filter(r => (r.TipeKasus || '').toLowerCase().includes('ringan')).length
-    const sedang = rows.filter(r => (r.TipeKasus || '').toLowerCase().includes('sedang')).length
-    const berat = rows.filter(r => (r.TipeKasus || '').toLowerCase().includes('berat')).length
+    const ringan = rows.filter(r => String(r.KodeKasus || '').startsWith('KSR')).length
+    const sedang = rows.filter(r => String(r.KodeKasus || '').startsWith('KSS')).length
+    const berat = rows.filter(r => String(r.KodeKasus || '').startsWith('KSB')).length
     const aktif: string[] = []
     if (f.asrama) aktif.push(`Asrama: ${f.asrama}`)
     if (f.tipe) aktif.push(`Tipe: ${f.tipe}`)
@@ -231,7 +238,7 @@ export default function DaftarPelanggaran() {
     autoTable(doc, {
       startY: 48,
       head: [['No Transaksi', 'Tanggal', 'ID / Nama', 'Tingkat / Kelas', 'Asrama / Kamar', 'Asal', 'Kasus', 'Admin']],
-      body: rows.map(r => [r.NoTransaksi, r.TanggalTransaksiDate ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID') : '', `${r.ID}\n${r.Nama}`, `${r.Tingkat} / ${r.Kelas}`, `${r.Asrama} / ${r.Kamar}`, r.Asal || '', `${r.TipeKasus} ${r.KodeKasus} - ${r.NamaKasus}\n${r.DeskripsiKasus || ''}`, r.NamaAdmin || '']),
+       body: rows.map(r => [r.NoTransaksi, r.TanggalTransaksiDate ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID') : '', `${r.ID}\n${r.Nama}`, `${r.Tingkat} / ${r.Kelas}`, `${r.Asrama} / ${r.Kamar}`, r.Asal || '', `${tipeDariKode(r.KodeKasus)} ${r.KodeKasus} - ${r.NamaKasus}\n${r.DeskripsiKasus || ''}`, r.NamaAdmin || '']),
       headStyles: { fillColor: [15, 42, 74], textColor: 255, fontSize: 8 },
       bodyStyles: { fontSize: 7.5 },
       alternateRowStyles: { fillColor: [241, 245, 249] },
@@ -351,14 +358,12 @@ export default function DaftarPelanggaran() {
                     {/* IDENTITAS PELAJAR + FOTO PELAJAR DALAM SATU KOLOM — SAMA KAYAK INPUT CARD 4 */}
                     <td>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', minWidth: 220 }}>
-                        {r.url_foto && (
-                          <img
-                            src={`${API}/${r.url_foto}`}
-                            alt={r.Nama || 'Foto pelajar'}
-                            style={{ width: 50, height: 65, objectFit: 'cover', borderRadius: 8, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
-                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                          />
-                        )}
+                        <img
+                          src={r.url_foto ? `${API}/${r.url_foto}` : `${API}/api/pelanggaran/siswa/${r.ID}/foto`}
+                          alt={r.Nama || 'Foto pelajar'}
+                          style={{ width: 50, height: 65, objectFit: 'cover', borderRadius: 8, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
+                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                        />
                         <div style={{ lineHeight: 1.7 }}>
                           <b style={{ fontSize: 14 }}>{r.Nama || '-'}</b>
                           <div style={{ fontSize: 12, color: '#64748B' }}>ID: {r.ID || '-'}</div>
