@@ -164,7 +164,7 @@ export default function AksesUser() {
           <div className="card" style={{ width: '100%', maxWidth: 440, margin: 0 }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: '0 0 14px' }}>{isEdit ? 'Edit User' : 'Tambah User'}</h3>
             <label style={{ fontSize: 13, fontWeight: 600 }}>KodeAdmin (Username Login) *</label>
-            <input className="input" maxLength={20} value={form.kodeAdmin} disabled={isEdit} onChange={(e) => setForm({ ...form, kodeAdmin: e.target.value.toUpperCase().replace(/\s/g, '') })} placeholder="Contoh: SYARIF" style={{ width: '100%', margin: '4px 0 10px' }} />
+            <input className="input" maxLength={20} value={form.kodeAdmin} disabled={isEdit} onChange={(e) => setForm({ ...form, kodeAdmin: e.target.value.toLowerCase().replace(/\s/g, '') })} placeholder="Contoh: syarif" style={{ width: '100%', margin: '4px 0 10px' }} />
             <label style={{ fontSize: 13, fontWeight: 600 }}>NamaAdmin *</label>
             <input className="input" maxLength={50} value={form.namaAdmin} onChange={(e) => setForm({ ...form, namaAdmin: e.target.value })} placeholder="Nama lengkap" style={{ width: '100%', margin: '4px 0 10px' }} />
             <label style={{ fontSize: 13, fontWeight: 600 }}>PasswordAdmin {isEdit ? '(Kosongkan kalau tidak diubah)' : '*'}</label>
