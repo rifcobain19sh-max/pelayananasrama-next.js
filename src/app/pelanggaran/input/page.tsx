@@ -278,19 +278,28 @@ function badgeLabel(item: Item) {
         </div>
 
         {siswa && (
-          <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+          <div className="siswa-foto-wrap" style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+            <style>{`
+              @media (max-width: 768px) {
+                .siswa-foto-wrap { flex-direction: column !important; align-items: center !important; }
+                .siswa-foto-wrap .siswa-foto-img { width: 100% !important; max-width: 340px; height: 400px !important; }
+                .siswa-foto-wrap .siswa-card { width: 100% !important; flex: none !important; }
+              }
+            `}</style>
             {fotoPelajar && !fotoGagal ? (
               <img
                 src={fotoPelajar}
                 alt={siswa.Nama}
-                style={{ width: 100, height: 130, objectFit: 'cover', borderRadius: 10, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
+                className="siswa-foto-img"
+                style={{ width: 140, height: 180, objectFit: 'cover', borderRadius: 10, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
                 onError={() => setFotoGagal(true)}
               />
             ) : (
               <img
                 src="/Icon_no_Foto.png"
                 alt="Tidak ada foto"
-                style={{ width: 100, height: 130, objectFit: 'cover', borderRadius: 10, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
+                className="siswa-foto-img"
+                style={{ width: 140, height: 180, objectFit: 'cover', borderRadius: 10, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
               />
             )}
             <div className="siswa-card" style={{ flex: 1 }}>
