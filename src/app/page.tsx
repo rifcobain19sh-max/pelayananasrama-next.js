@@ -10,8 +10,9 @@ const API = process.env.NEXT_PUBLIC_API_URL || ''
 type Row = {
   IDTrans: number; NoTransaksi: string; TanggalTransaksi?: string; TanggalTransaksiDate?: string;
   ID: string; Nama: string; Tingkat: string; Kelas: string;
-  Asrama: string; Kamar: string;
+  Asrama: string; Kamar: string; Asal?: string;
   TipeKasus: string; KodeKasus: string; NamaKasus: string; DeskripsiKasus: string;
+  CatatanPelanggaran?: string; FotoPelanggaran?: string | null; url_foto?: string | null;
   NamaAdmin?: string; TanggalAdmin?: string; JamAdmin?: string;
 }
 
@@ -178,14 +179,64 @@ export default function Dashboard() {
         ) : (
           <div className="table-wrap">
             <table className="table-admin">
-              <thead><tr><th>NO TRANSAKSI</th><th>SANTRI</th><th>KASUS</th><th>ASRAMA</th><th>ADMIN</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>NO TRANSAKSI</th>
+                  <th>TANGGAL</th>
+                  <th>PELAJAR</th>
+                  <th>NAMA PELANGGARAN</th>
+                  <th>DESKRIPSI</th>
+                  <th>CATATAN</th>
+                  <th>FOTO</th>
+                  <th>ADMIN</th>
+                </tr>
+              </thead>
               <tbody>
-                {recent.map((r) => (
-                  <tr key={r.IDTrans}>
+                {recent.map((r, idx) => (
+                  <tr key={`${r.IDTrans}-${r.NoTransaksi}-${idx}`}>
                     <td><b>{r.NoTransaksi || '-'}</b></td>
-                    <td><b>{r.Nama}</b><br /><span style={{ fontSize: 12, color: '#6B7280' }}>{r.Tingkat} / {r.Kelas} • {r.ID}</span></td>
-                    <td><span className={badgeClass(r.KodeKasus)}>{r.KodeKasus.substring(0, 3)}</span>{' '}{r.NamaKasus}<br /><span style={{ fontSize: 12, color: '#6B7280' }}>{r.DeskripsiKasus}</span></td>
-                                       <td>{r.Asrama} / {r.Kamar}</td>
+                    <td>
+                      {r.TanggalTransaksiDate
+                        ? new Date(r.TanggalTransaksiDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+                        : ''}
+                    </td>
+                    <td>
+                      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', minWidth: 220 }}>
+                        <img
+                          src={r.url_foto ? `${API}/${r.url_foto}` : `${API}/api/pelanggaran/siswa/${r.ID}/foto`}
+                          alt={r.Nama || 'Foto pelajar'}
+                          style={{ width: 50, height: 65, objectFit: 'cover', borderRadius: 8, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
+                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                        />
+                        <div style={{ lineHeight: 1.7 }}>
+                          <b style={{ fontSize: 14 }}>{r.Nama || '-'}</b>
+                          <div style={{ fontSize: 12, color: '#64748B' }}>ID: {r.ID || '-'}</div>
+                          <div style={{ fontSize: 12, color: '#64748B' }}>Kamar: {r.Kamar || '-'}</div>
+                          <div style={{ fontSize: 12, color: '#64748B' }}>Kelas: {r.Kelas || '-'}</div>
+                          <div style={{ fontSize: 12, color: '#64748B' }}>Asal: {r.Asal || '-'}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <b>{r.NamaKasus}</b>
+                      <br />
+                      <span style={{ fontSize: 12, color: '#64748B' }}>{r.KodeKasus}</span>
+                    </td>
+                    <td>{r.DeskripsiKasus}</td>
+                    <td>{r.CatatanPelanggaran || '-'}</td>
+                    <td>
+                      {r.FotoPelanggaran ? (
+                        <a href={`${API}${r.FotoPelanggaran}`} target="_blank" rel="noreferrer" title="Klik untuk membuka foto">
+                          <img
+                            src={`${API}${r.FotoPelanggaran}`}
+                            alt="Foto bukti"
+                            style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8, border: '1px solid #E5E7EB', cursor: 'zoom-in' }}
+                          />
+                        </a>
+                      ) : (
+                        <span style={{ color: '#9CA3AF' }}>-</span>
+                      )}
+                    </td>
                     <td>{r.NamaAdmin || '-'}<br /><span style={{ fontSize: 12, color: '#6B7280' }}>{r.TanggalAdmin || ''} • {r.JamAdmin || ''}</span></td>
                   </tr>
                 ))}

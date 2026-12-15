@@ -299,8 +299,7 @@ export default function DaftarPelanggaran() {
   return (
     <div>
       <h1 className="page-title">Daftar Pelanggaran</h1>
-      <p className="page-subtitle">Filter bertingkat, dikunci sesuai login: {admin.NamaAdmin ? `${admin.NamaAdmin} - ${admin.AsramaAdmin}` : ''}</p>
-
+      
       <div className="card form-card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <h3 style={{ margin: 0 }}>Filter</h3>
