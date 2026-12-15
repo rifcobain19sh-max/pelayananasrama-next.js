@@ -287,10 +287,11 @@ function badgeLabel(item: Item) {
                 onError={() => setFotoGagal(true)}
               />
             ) : (
-              <div style={{ width: 100, height: 130, borderRadius: 10, border: '1px solid #E5E7EB', background: '#F1F5F9', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, color: '#94A3B8', textAlign: 'center', padding: 8 }}>
-                <span style={{ fontSize: 32, lineHeight: 1 }}>👤</span>
-                <span style={{ fontSize: 11, fontWeight: 600, lineHeight: 1.3 }}>Tidak Ada<br />Foto</span>
-              </div>
+              <img
+                src="/Icon_no_Foto.png"
+                alt="Tidak ada foto"
+                style={{ width: 100, height: 130, objectFit: 'cover', borderRadius: 10, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
+              />
             )}
             <div className="siswa-card" style={{ flex: 1 }}>
               <div className="siswa-item"><span>NO INDUK</span><b>{siswa.ID}</b></div>
