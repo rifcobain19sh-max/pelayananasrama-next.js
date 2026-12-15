@@ -60,9 +60,20 @@ export default function DaftarPelanggaran() {
   const [opt, setOpt] = useState<any>({ asrama: [], admin: [], tingkat: [], kelas: [], kamar: [], asal: [], tipe: [] })
   const [rows, setRows] = useState<Row[]>([])
   const tampilRows = rows.filter((r) => {
-    if (!f.tipe) return true
-    const prefix = f.tipe === 'Ringan' ? 'KSR' : f.tipe === 'Sedang' ? 'KSS' : 'KSB'
-    return String(r.KodeKasus || '').startsWith(prefix)
+    if (f.asrama && r.Asrama !== f.asrama) return false
+    if (f.tipe) {
+      const prefix = f.tipe === 'Ringan' ? 'KSR' : f.tipe === 'Sedang' ? 'KSS' : 'KSB'
+      if (!String(r.KodeKasus || '').startsWith(prefix)) return false
+    }
+    if (f.tingkat && r.Tingkat !== f.tingkat) return false
+    if (f.kelas && r.Kelas !== f.kelas) return false
+    if (f.kamar && String(r.Kamar) !== String(f.kamar)) return false
+    if (f.id && !String(r.ID || '').toLowerCase().includes(f.id.toLowerCase())) return false
+    if (f.asal && !String(r.Asal || '').toLowerCase().includes(f.asal.toLowerCase())) return false
+    if (f.admin && r.NamaAdmin !== f.admin) return false
+    if (f.tglAwal && r.TanggalTransaksiDate && new Date(r.TanggalTransaksiDate) < new Date(f.tglAwal)) return false
+    if (f.tglAkhir && r.TanggalTransaksiDate && new Date(r.TanggalTransaksiDate) > new Date(f.tglAkhir + 'T23:59:59')) return false
+    return true
   })
   const [loading, setLoading] = useState(false)
   const [showAdv, setShowAdv] = useState(false)
