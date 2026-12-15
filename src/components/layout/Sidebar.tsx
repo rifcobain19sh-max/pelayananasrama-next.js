@@ -5,15 +5,55 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { getAdmin } from '@/lib/auth'
 
+const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.pelayananasrama.my.id'
+
+type Menu = {
+  IDMenu: number
+  KodeMenu: string
+  NamaMenu: string
+  Kategori: string
+  Route: string
+  Urutan: number
+}
+
+const URUTAN_KATEGORI = ['Menu Utama', 'Master', 'Transaksi', 'Laporan', 'Utility']
+const LABEL_KATEGORI: Record<string, string> = {
+  'Menu Utama': 'MENU UTAMA',
+  'Master': 'PENGATURAN',
+  'Transaksi': 'CATATAN PELAJAR',
+  'Laporan': 'LAPORAN',
+  'Utility': 'UTILITY',
+}
+
+function ikonMenu(kode: string) {
+  if (kode === 'WEB_DASHBOARD') return '⌂'
+  if (kode === 'MASTER_ADMIN') return '◉'
+  if (kode.includes('INPUT')) return '+'
+  if (kode.includes('DAFTAR')) return '▦'
+  return '•'
+}
+
 export default function Sidebar() {
   const pathname = usePathname()
   const [levelAdmin, setLevelAdmin] = useState<string | null>(null)
+  const [apiMenus, setApiMenus] = useState<Menu[]>([])
 
   useEffect(() => {
     const load = () => {
       const a: any = getAdmin()
-      if (a) setLevelAdmin(a.LevelAdmin || '')
-      else setLevelAdmin('')
+      if (a) {
+        setLevelAdmin(a.LevelAdmin || '')
+        const kodeAdmin = a.KodeAdmin || a.kodeAdmin || ''
+        if (kodeAdmin) {
+          fetch(`${API}/api/menu?kodeAdmin=${encodeURIComponent(kodeAdmin)}`)
+            .then((r) => r.json())
+            .then((data) => { if (Array.isArray(data)) setApiMenus(data) })
+            .catch(() => {})
+        }
+      } else {
+        setLevelAdmin('')
+        setApiMenus([])
+      }
     }
     load()
     window.addEventListener('admin-changed', load)
@@ -24,37 +64,14 @@ export default function Sidebar() {
     }
   }, [pathname])
 
-  // Kalau null = belum ketahuan levelnya, tampilkan semua dulu biar nggak kedip hilang
-  const isFull = levelAdmin === null ? true : ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes((levelAdmin || '').toUpperCase())
-
-  const allMenus = [
-    {
-      section: 'MENU UTAMA',
-      items: [{ href: '/', label: 'Dashboard', icon: '⌂' }],
-    },
-    {
-      section: 'PELANGGARAN',
-      items: [
-        { href: '/pelanggaran/input', label: 'Input Catatan Pelajar', icon: '+' },
-        { href: '/pelanggaran', label: 'Daftar Catatan Pelajar', icon: '▦' },
-      ],
-    },
-    {
-      section: 'PENGATURAN',
-      items: [{ href: '/akses-user', label: 'Akses User', icon: '◉' }],
-    },
-  ]
-
   // Belum login -> jangan tampilkan menu sama sekali
-  // Sembunyikan Dashboard & Daftar untuk petugas lapangan
-  const menus = !levelAdmin ? [] : allMenus
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => {
-        if (item.href === '/' || item.href === '/pelanggaran') return isFull
-               if (item.href === '/akses-user') return ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes((levelAdmin || '').toUpperCase())
-        return true
-      }),
+  // Menu sekarang dari backend, bukan dari cek LevelAdmin di frontend
+  const menus = !levelAdmin ? [] : URUTAN_KATEGORI
+    .map((kat) => ({
+      section: LABEL_KATEGORI[kat] || kat,
+      items: apiMenus
+        .filter((m) => m.Kategori === kat)
+        .map((m) => ({ href: m.Route, label: m.NamaMenu, icon: ikonMenu(m.KodeMenu) })),
     }))
     .filter((group) => group.items.length > 0)
 
