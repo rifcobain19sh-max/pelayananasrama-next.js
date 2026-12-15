@@ -39,6 +39,7 @@ export default function InputPelanggaran() {
   const [tanggalKasusText, setTanggalKasusText] = useState('')
   const [id, setId] = useState('')
   const [siswa, setSiswa] = useState<Siswa | null>(null)
+  const [fotoGagal, setFotoGagal] = useState(false)
 
   // ===== FOTO PELAJAR dari folder reload =====
   // siswa.url_foto isinya "reload/D20260058.jpg"
@@ -116,6 +117,7 @@ useEffect(() => {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Santri tidak ditemukan')
             setSiswa(data)
+      setFotoGagal(false)
       loadTersimpan(data.ID || id.trim())
     } catch (e: any) {
       setSiswa(null)
@@ -247,7 +249,7 @@ function badgeLabel(item: Item) {
           <div className="form-group">
             <label>No Induk</label>
             <div className="form-row">
-              <input className="form-input" value={id} onChange={(e) => { setId(e.target.value); if (!e.target.value.trim()) setSiswa(null) }}
+              <input className="form-input" value={id} onChange={(e) => { setId(e.target.value); if (!e.target.value.trim()) { setSiswa(null); setFotoGagal(false) } }}
                 onKeyDown={(e) => { if (e.key === 'Enter') cariSiswa() }}
                 placeholder="Contoh: D20260058" />
               <button className="btn btn-navy btn-sm" onClick={cariSiswa} disabled={loadingSiswa}>
@@ -277,13 +279,18 @@ function badgeLabel(item: Item) {
 
         {siswa && (
           <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-            {fotoPelajar && (
+            {fotoPelajar && !fotoGagal ? (
               <img
                 src={fotoPelajar}
                 alt={siswa.Nama}
                 style={{ width: 100, height: 130, objectFit: 'cover', borderRadius: 10, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
-                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                onError={() => setFotoGagal(true)}
               />
+            ) : (
+              <div style={{ width: 100, height: 130, borderRadius: 10, border: '1px solid #E5E7EB', background: '#F1F5F9', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, color: '#94A3B8', textAlign: 'center', padding: 8 }}>
+                <span style={{ fontSize: 32, lineHeight: 1 }}>👤</span>
+                <span style={{ fontSize: 11, fontWeight: 600, lineHeight: 1.3 }}>Tidak Ada<br />Foto</span>
+              </div>
             )}
             <div className="siswa-card" style={{ flex: 1 }}>
               <div className="siswa-item"><span>NO INDUK</span><b>{siswa.ID}</b></div>
