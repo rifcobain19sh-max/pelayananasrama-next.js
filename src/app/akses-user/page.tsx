@@ -41,9 +41,16 @@ export default function AksesUser() {
     if (!levelLogin) return
     setLoading(true)
     try {
-      const r = await fetch(`${API}/api/admin/list?level=${encodeURIComponent(levelLogin)}&asramaAdmin=${encodeURIComponent(asramaLogin)}`)
+      const qs = new URLSearchParams()
+      qs.set('level', levelLogin)
+      // CREATOR jangan kirim asramaAdmin=Semua, biar backend balikin semua asrama
+      if ((levelLogin || '').toUpperCase() !== 'CREATOR' && asramaLogin && asramaLogin !== 'Semua') {
+        qs.set('asramaAdmin', asramaLogin)
+      }
+      const r = await fetch(`${API}/api/admin/list?${qs.toString()}`)
       const d = await r.json()
-      setList(Array.isArray(d) ? d : [])
+      console.log('LIST ADMIN:', d)
+      setList(Array.isArray(d) ? d : d.data || [])
     } catch { setList([]) }
     setLoading(false)
   }
@@ -79,7 +86,9 @@ export default function AksesUser() {
       if (!r.ok) throw new Error(d.message || 'Gagal simpan')
       alert(d.message)
       setShowModal(false)
-      load()
+      setSearch('')
+      setFilterAsrama('Semua')
+      await load()
     } catch (e: any) { alert(e.message) }
     setSaving(false)
   }
