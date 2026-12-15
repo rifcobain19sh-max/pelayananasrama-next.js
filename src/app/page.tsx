@@ -98,22 +98,22 @@ export default function Dashboard() {
       
       <div className="grid-4">
         <div className="card card-teal">
-          <div className="card-label">TOTAL PELANGGARAN</div>
+          <div className="card-label">TOTAL CATATAN PELAJAR</div>
           <div className="card-value">{loading ? '...' : total}</div>
           <div className="card-desc">Hari ini: {loading ? '...' : hariIni} kasus</div>
         </div>
         <div className="card card-navy">
-          <div className="card-label">PELANGGARAN RINGAN</div>
+          <div className="card-label">CATATAN PELAJAR RINGAN</div>
           <div className="card-value">{loading ? '...' : ksr}</div>
           <div className="card-desc">Total KSR</div>
         </div>
         <div className="card card-teal">
-          <div className="card-label">PELANGGARAN SEDANG</div>
+          <div className="card-label">CATATAN PELAJAR SEDANG</div>
           <div className="card-value">{loading ? '...' : kss}</div>
           <div className="card-desc">Total KSS</div>
         </div>
         <div className="card card-navy">
-          <div className="card-label">PELANGGARAN BERAT</div>
+          <div className="card-label">CATATAN PELAJAR BERAT</div>
           <div className="card-value">{loading ? '...' : ksb}</div>
           <div className="card-desc">Perlu perhatian</div>
         </div>
@@ -121,10 +121,10 @@ export default function Dashboard() {
 
       <div className="card" style={{ marginBottom: 18 }}>
         <h3 style={{ margin: '0 0 6px' }}>Aksi Cepat</h3>
-        <p style={{ color: '#6B7280', fontSize: 13.5, margin: '0 0 16px' }}>Mulai dari sini untuk input atau cek daftar pelanggaran.</p>
+        <p style={{ color: '#6B7280', fontSize: 13.5, margin: '0 0 16px' }}>Mulai dari sini untuk input atau cek daftar catatan pelajar.</p>
         <div className="flex-gap">
-          <Link href="/pelanggaran/input" className="btn btn-teal">+ Input Pelanggaran</Link>
-          <Link href="/pelanggaran" className="btn btn-navy">Lihat Daftar Pelanggaran</Link>
+          <Link href="/pelanggaran/input" className="btn btn-teal">+ Input Catatan Pelajar</Link>
+          <Link href="/pelanggaran" className="btn btn-navy">Lihat Daftar Catatan Pelajar</Link>
         </div>
       </div>
 
@@ -132,7 +132,7 @@ export default function Dashboard() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18, marginBottom: 18 }}>
         {/* BAR CHART */}
         <div className="card" style={{ margin: 0 }}>
-          <h3 style={{ margin: '0 0 4px' }}>Total per Jenis Pelanggaran</h3>
+          <h3 style={{ margin: '0 0 4px' }}>Total per Jenis Catatan Pelajar</h3>
           <p style={{ color: '#6B7280', fontSize: 13, margin: '0 0 12px' }}>Sumbu X = Jenis, Sumbu Y = Jumlah • Total: {loading ? '...' : total} kasus</p>
           <div style={{ width: '100%', height: 280 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -171,11 +171,11 @@ export default function Dashboard() {
       </div>
 
       <div className="card">
-        <h3 style={{ margin: '0 0 14px' }}>10 Pelanggaran Terakhir</h3>
+        <h3 style={{ margin: '0 0 14px' }}>10 Catatan Pelajar Terakhir</h3>
         {loading ? (
           <div className="empty">Memuat data...</div>
         ) : recent.length === 0 ? (
-          <div className="empty">Belum ada data pelanggaran.</div>
+          <div className="empty">Belum ada data catatan pelajar.</div>
         ) : (
           <div className="table-wrap">
             <table className="table-admin">
@@ -184,7 +184,7 @@ export default function Dashboard() {
                   <th>NO TRANSAKSI</th>
                   <th>TANGGAL</th>
                   <th>PELAJAR</th>
-                  <th>NAMA PELANGGARAN</th>
+                  <th>NAMA CATATAN PELAJAR</th>
                   <th>DESKRIPSI</th>
                   <th>CATATAN</th>
                   <th>FOTO</th>
