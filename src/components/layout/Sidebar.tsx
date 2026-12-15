@@ -35,8 +35,8 @@ export default function Sidebar() {
     {
       section: 'PELANGGARAN',
       items: [
-        { href: '/pelanggaran/input', label: 'Input Pelanggaran', icon: '+' },
-        { href: '/pelanggaran', label: 'Daftar Pelanggaran', icon: '▦' },
+        { href: '/pelanggaran/input', label: 'Input Catatan Pelajar', icon: '+' },
+        { href: '/pelanggaran', label: 'Daftar Catatan Pelajar', icon: '▦' },
       ],
     },
     {
