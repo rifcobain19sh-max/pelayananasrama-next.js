@@ -286,6 +286,7 @@ function badgeLabel(item: Item) {
               />
             )}
             <div className="siswa-card" style={{ flex: 1 }}>
+              <div className="siswa-item"><span>NO INDUK</span><b>{siswa.ID}</b></div>
               <div className="siswa-item"><span>NAMA</span><b>{siswa.Nama}</b></div>
               <div className="siswa-item"><span>TINGKAT / KELAS</span><b>{siswa.Tingkat} / {siswa.Kelas}</b></div>
               <div className="siswa-item"><span>ASRAMA / KAMAR</span><b>{siswa.Asrama} / {siswa.Kamar}</b></div>
