@@ -8,7 +8,6 @@ const API = process.env.NEXT_PUBLIC_API_URL || ''
 type AdminRow = { KodeAdmin: string; NamaAdmin: string; LevelAdmin: string; AsramaAdmin: string }
 
 const LEVEL_OPTIONS = ['Creator', 'Supervisor', 'Administrator', 'Operator', 'Piket']
-// Dipakai di modal: Creator lihat semua, Supervisor cuma Administrator ke bawah, Administrator cuma Operator & Piket
 function getAllowedLevels(levelLogin: string) {
   const u = (levelLogin || '').toUpperCase();
   if (u === 'CREATOR') return LEVEL_OPTIONS;
@@ -31,7 +30,12 @@ export default function AksesUser() {
   const [isEdit, setIsEdit] = useState(false)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({ kodeAdmin: '', namaAdmin: '', passwordAdmin: '', levelAdmin: 'Administrator', asramaAdmin: 'Persahabatan' })
+  const [aksesUser, setAksesUser] = useState<AdminRow | null>(null)
+  const [aksesList, setAksesList] = useState<any[]>([])
+  const [showAkses, setShowAkses] = useState(false)
+  const [savingAkses, setSavingAkses] = useState(false)
   const allowedLevels = getAllowedLevels(levelLogin);
+
   useEffect(() => {
     const a: any = getAdmin()
     if (a) { setLevelLogin(a.LevelAdmin); setAsramaLogin(a.AsramaAdmin); setKodeLogin(a.KodeAdmin || a.Username || '') }
@@ -43,13 +47,11 @@ export default function AksesUser() {
     try {
       const qs = new URLSearchParams()
       qs.set('level', levelLogin)
-      // CREATOR jangan kirim asramaAdmin=Semua, biar backend balikin semua asrama
       if ((levelLogin || '').toUpperCase() !== 'CREATOR' && asramaLogin && asramaLogin !== 'Semua') {
         qs.set('asramaAdmin', asramaLogin)
       }
       const r = await fetch(`${API}/api/admin/list?${qs.toString()}`)
       const d = await r.json()
-      console.log('LIST ADMIN:', d)
       setList(Array.isArray(d) ? d : d.data || [])
     } catch { setList([]) }
     setLoading(false)
@@ -80,7 +82,7 @@ export default function AksesUser() {
       const r = await fetch(url, {
         method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...form, levelReq: levelLogin, asramaReq: asramaLogin }),
+        body: JSON.stringify({ ...form, levelReq: levelLogin, asramaReq: asramaLogin }),
       })
       const d = await r.json()
       if (!r.ok) throw new Error(d.message || 'Gagal simpan')
@@ -97,12 +99,47 @@ export default function AksesUser() {
     if (kode === kodeLogin) return alert('Tidak bisa hapus akun sendiri')
     if (!confirm(`Hapus user ${kode} ?`)) return
     try {
-           const r = await fetch(`${API}/api/admin/hapus/${encodeURIComponent(kode)}?levelReq=${encodeURIComponent(levelLogin)}&kodeReq=${encodeURIComponent(kodeLogin)}&asramaReq=${encodeURIComponent(asramaLogin)}`, { method: 'DELETE' })
+      const r = await fetch(`${API}/api/admin/hapus/${encodeURIComponent(kode)}?levelReq=${encodeURIComponent(levelLogin)}&kodeReq=${encodeURIComponent(kodeLogin)}&asramaReq=${encodeURIComponent(asramaLogin)}`, { method: 'DELETE' })
       const d = await r.json()
       if (!r.ok) throw new Error(d.message || 'Gagal hapus')
       alert(d.message)
       load()
     } catch (e: any) { alert(e.message) }
+  }
+
+  async function bukaAkses(row: AdminRow) {
+    setAksesUser(row)
+    setShowAkses(true)
+    try {
+      const r = await fetch(`${API}/api/admin/akses/${encodeURIComponent(row.KodeAdmin)}`)
+      const d = await r.json()
+      setAksesList(Array.isArray(d) ? d : [])
+    } catch { setAksesList([]) }
+  }
+
+  function toggleAkses(idmenu: number, checked: boolean) {
+    setAksesList((prev) => prev.map((m) => m.IDMenu === idmenu ? { ...m, Boleh: checked ? 1 : 0 } : m))
+  }
+
+  function toggleKategori(kat: string, checked: boolean) {
+    setAksesList((prev) => prev.map((m) => m.Kategori === kat ? { ...m, Boleh: checked ? 1 : 0 } : m))
+  }
+
+  async function simpanAkses() {
+    if (!aksesUser) return
+    setSavingAkses(true)
+    try {
+      const r = await fetch(`${API}/api/admin/akses/${encodeURIComponent(aksesUser.KodeAdmin)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ akses: aksesList.map((m) => ({ IDMenu: m.IDMenu, Boleh: m.Boleh ? 1 : 0 })) }),
+      })
+      const d = await r.json()
+      if (!r.ok) throw new Error(d.message || 'Gagal simpan akses')
+      alert(d.message || 'Akses menu tersimpan')
+      setShowAkses(false)
+    } catch (e: any) { alert(e.message) }
+    setSavingAkses(false)
   }
 
   const canAccess = ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes((levelLogin || '').toUpperCase());
@@ -146,8 +183,9 @@ export default function AksesUser() {
                     <td><span className="badge badge-ksr">{r.LevelAdmin}</span></td>
                     <td>{r.AsramaAdmin}</td>
                     <td>
-                      <div style={{ display: 'flex', gap: 6 }}>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <button className="btn btn-navy" style={{ padding: '6px 12px', fontSize: 12 }} onClick={() => openEdit(r)}>Edit</button>
+                        <button className="btn btn-teal" style={{ padding: '6px 12px', fontSize: 12 }} onClick={() => bukaAkses(r)}>Akses Menu</button>
                         <button className="btn" style={{ background: '#8B0000', color: '#fff', padding: '6px 12px', fontSize: 12 }} onClick={() => handleHapus(r.KodeAdmin)} disabled={r.KodeAdmin === kodeLogin}>Hapus</button>
                       </div>
                     </td>
@@ -174,13 +212,50 @@ export default function AksesUser() {
               {allowedLevels.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
             <label style={{ fontSize: 13, fontWeight: 600 }}>AsramaAdmin *</label>
-                       <select className="input" value={form.asramaAdmin} disabled={form.levelAdmin.toUpperCase() === 'CREATOR'} onChange={(e) => setForm({ ...form, asramaAdmin: e.target.value })} style={{ width: '100%', margin: '4px 0 16px' }}>
+            <select className="input" value={form.asramaAdmin} disabled={form.levelAdmin.toUpperCase() === 'CREATOR'} onChange={(e) => setForm({ ...form, asramaAdmin: e.target.value })} style={{ width: '100%', margin: '4px 0 16px' }}>
               {ASRAMA_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
-                        {form.levelAdmin.toUpperCase() === 'CREATOR' && <p style={{ fontSize: 12, color: '#6B7280', margin: '-10px 0 12px' }}>CREATOR otomatis Asrama = Semua</p>}
+            {form.levelAdmin.toUpperCase() === 'CREATOR' && <p style={{ fontSize: 12, color: '#6B7280', margin: '-10px 0 12px' }}>CREATOR otomatis Asrama = Semua</p>}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button className="btn" onClick={() => setShowModal(false)}>Batal</button>
               <button className="btn btn-teal" onClick={handleSimpan} disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showAkses && aksesUser && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99, padding: 16 }} onClick={() => setShowAkses(false)}>
+          <div className="card" style={{ width: '100%', maxWidth: 560, margin: 0, maxHeight: '85vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: '0 0 4px' }}>Akses Menu - {aksesUser.KodeAdmin}</h3>
+            <p style={{ fontSize: 12.5, color: '#6B7280', margin: '0 0 14px' }}>{aksesUser.NamaAdmin} • {aksesUser.LevelAdmin} • {aksesUser.AsramaAdmin}</p>
+            {['Menu Utama', 'Master', 'Transaksi', 'Laporan', 'Utility'].map((kat) => {
+              const items = aksesList.filter((m) => m.Kategori === kat)
+              if (!items.length) return null
+              const labelKat = kat === 'Transaksi' ? 'CATATAN PELAJAR' : kat === 'Master' ? 'PENGATURAN' : kat.toUpperCase()
+              const semuaCentang = items.every((m) => !!m.Boleh)
+              return (
+                <div key={kat} style={{ marginBottom: 14 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F3F4F6', padding: '6px 10px', borderRadius: 6 }}>
+                    <b style={{ fontSize: 13 }}>{labelKat}</b>
+                    <label style={{ fontSize: 12, cursor: 'pointer' }}>
+                      <input type="checkbox" checked={semuaCentang} onChange={(e) => toggleKategori(kat, e.target.checked)} style={{ marginRight: 6 }} />
+                      Pilih Semua
+                    </label>
+                  </div>
+                  {items.map((m) => (
+                    <label key={m.IDMenu} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '7px 10px', fontSize: 13.5, cursor: 'pointer', opacity: m.IsAktif ? 1 : 0.6 }}>
+                      <input type="checkbox" checked={!!m.Boleh} onChange={(e) => toggleAkses(m.IDMenu, e.target.checked)} />
+                      <span style={{ flex: 1 }}>{m.NamaMenu}</span>
+                      {!m.IsAktif && <span style={{ fontSize: 11, color: '#9CA3AF' }}>(belum aktif)</span>}
+                    </label>
+                  ))}
+                </div>
+              )
+            })}
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 8 }}>
+              <button className="btn" onClick={() => setShowAkses(false)}>Batal</button>
+              <button className="btn btn-teal" onClick={simpanAkses} disabled={savingAkses}>{savingAkses ? 'Menyimpan...' : 'Simpan Akses'}</button>
             </div>
           </div>
         </div>
