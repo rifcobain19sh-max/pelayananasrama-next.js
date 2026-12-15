@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { getAdmin } from '@/lib/auth'
 import { BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
@@ -17,6 +18,7 @@ type Row = {
 }
 
 export default function Dashboard() {
+  const router = useRouter()
   const [list, setList] = useState<Row[]>([])
   const [loading, setLoading] = useState(true)
   const [todayStr, setTodayStr] = useState('')
@@ -28,7 +30,13 @@ export default function Dashboard() {
     // Kalau di render, Next.js anggap unstable dan build gagal.
     setTodayStr(new Date().toDateString())
     const a = getAdmin()
-    if (a) { setLevelAdmin(a.LevelAdmin); setAsramaAdmin(a.AsramaAdmin) }
+    if (!a) return
+    const lvl = (a.LevelAdmin || '').toUpperCase()
+    if (lvl === 'PIKET' || lvl === 'OPERATOR') {
+      router.replace('/pelanggaran/input')
+      return
+    }
+    setLevelAdmin(a.LevelAdmin); setAsramaAdmin(a.AsramaAdmin)
   }, [])
 
   useEffect(() => {
