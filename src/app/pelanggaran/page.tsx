@@ -350,6 +350,7 @@ export default function DaftarPelanggaran() {
 
       <div className="card form-card">
         <h3 style={{ margin: '0 0 14px' }}>Hasil: {tampilRows.length} data</h3>
+        <p style={{ fontSize: 11, color: '#999' }}>DEBUG rows={rows.length} tampil={tampilRows.length} | f.kelas=[{f.kelas}] f.tingkat=[{f.tingkat}] | contoh Kelas di data={rows.slice(0,3).map(r => r.Kelas).join(', ')}</p>
         {tampilRows.length === 0 ? <div className="empty">Tidak ada data sesuai filter.</div> : (
           <div className="table-wrap">
             <table className="table-admin">
