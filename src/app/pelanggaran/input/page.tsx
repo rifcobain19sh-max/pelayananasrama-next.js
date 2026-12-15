@@ -141,7 +141,7 @@ useEffect(() => {
 
   function tambahItem() {
     if (!kodeKasus) { setPesan({ type: 'error', text: 'Pilih dulu kasusnya.' }); return }
-    if (!deskripsi) { setPesan({ type: 'error', text: 'Pilih dulu deskripsi pelanggarannya.' }); return }
+    if (!deskripsi) { setPesan({ type: 'error', text: 'Pilih dulu deskripsi catatan pelajarnya.' }); return }
     const kasus = kasusList.find((k) => k.KodeKasus === kodeKasus)
     if (!kasus) return
     const duplikat = items.some((it) => it.KodeKasus === kodeKasus && it.DeskripsiKasus === deskripsi && it.CatatanPelanggaran === catatan)
@@ -238,7 +238,7 @@ function badgeLabel(item: Item) {
 
   return (
     <div>
-      <h1 className="page-title">Input Pelanggaran</h1>
+      <h1 className="page-title">Input Catatan Pelajar</h1>
 
       {pesan && <div className={pesan.type === 'success' ? 'alert alert-success' : 'alert alert-error'}>{pesan.text}</div>}
 
@@ -258,7 +258,7 @@ function badgeLabel(item: Item) {
             </div>
           </div>
           <div className="form-group">
-            <label>Tanggal Pelanggaran</label>
+            <label>Tanggal Catatan Pelajar</label>
             <input type="date" className="form-input" value={tanggalKasus}
               onChange={(e) => {
                 setTanggalKasus(e.target.value)
@@ -319,19 +319,19 @@ function badgeLabel(item: Item) {
 
       {/* CARD 2: KASUS */}
       <div className="card form-card">
-        <h3 style={{ margin: '0 0 14px' }}>2. Tambah Data Pelanggaran</h3>
+        <h3 style={{ margin: '0 0 14px' }}>2. Tambah Data Catatan Pelajar</h3>
         <div className="form-grid">
           <div className="form-group">
-            <label>Pilih Jenis Pelanggaran</label>
+            <label>Pilih Jenis Catatan Pelajar</label>
             <select className="form-select" value={kodeKasus} onChange={(e) => setKodeKasus(e.target.value)}>
-              <option value="">-- Pilih Jenis Pelanggaran --</option>
+              <option value="">-- Pilih Jenis Catatan Pelajar --</option>
               {kasusList.map((k) => (
                 <option key={k.KodeKasus} value={k.KodeKasus}>{k.KodeKasus} - {k.NamaKasus} ({k.TipeKasus})</option>
               ))}
             </select>
           </div>
           <div className="form-group">
-            <label>Deskripsi Pelanggaran</label>
+           <label>Deskripsi Catatan Pelajar</label>
             <select className="form-select" value={deskripsi} onChange={(e) => setDeskripsi(e.target.value)} disabled={!kodeKasus}>
               <option value="">-- Pilih Deskripsi --</option>
               {detailList.map((d) => (
@@ -341,9 +341,9 @@ function badgeLabel(item: Item) {
           </div>
         </div>
         <div className="form-group" style={{ marginTop: 12 }}>
-          <label>Catatan Pelanggaran</label>
-          <textarea className="form-input" value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={3} placeholder="Tulis detail kronologi pelanggaran di sini, misal: ketahuan membawa HP saat jam belajar, HP disita, sudah dinasehati..." />
-          <div style={{ fontSize: 12, color: '#6B7280', marginTop: 6 }}>Opsional, tapi disarankan diisi. Berlaku untuk 1 pelanggaran yang ditambahkan.</div>
+          <label>Catatan</label>
+          <textarea className="form-input" value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={3} placeholder="Tulis detail kronologi catatan pelajar di sini, misal: ketahuan membawa HP saat jam belajar, HP disita, sudah dinasehati..." />
+          <div style={{ fontSize: 12, color: '#6B7280', marginTop: 6 }}>Opsional, tapi disarankan diisi. Berlaku untuk 1 catatan pelajar yang ditambahkan.</div>
         </div>
         <button className="btn btn-teal" onClick={tambahItem}>+ Tambah ke Daftar</button>
       </div>
@@ -376,9 +376,9 @@ function badgeLabel(item: Item) {
 
       {/* CARD 3: DAFTAR */}
       <div className="card form-card">
-        <h3 style={{ margin: '0 0 14px' }}>3. Daftar Pelanggaran yang Akan Disimpan <span className="badge badge-teal" style={{ marginLeft: 8 }}>{items.length} kasus</span></h3>
+        <h3 style={{ margin: '0 0 14px' }}>3. Daftar Catatan Pelajar yang Akan Disimpan <span className="badge badge-teal" style={{ marginLeft: 8 }}>{items.length} kasus</span></h3>
         {items.length === 0 ? (
-          <div className="empty">Belum ada pelanggaran. Pilih Jenis Pelanggaran + deskripsi di atas, lalu klik Tambah.</div>
+          <div className="empty">Belum ada catatan pelajar. Pilih Jenis Catatan Pelajar + deskripsi di atas, lalu klik Tambah.</div>
         ) : (
           <div className="table-wrap">
             <table className="table-admin">
@@ -399,7 +399,7 @@ function badgeLabel(item: Item) {
           </div>
         )}
         <div style={{ marginTop: 18, display: 'flex', gap: 12 }}>
-          <button className="btn btn-teal" onClick={simpan} disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan Pelanggaran'}</button>
+          <button className="btn btn-teal" onClick={simpan} disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan Catatan Pelajar'}</button>
           <button className="btn btn-outline" onClick={() => { setItems([]); setSiswa(null); setId(''); setKodeKasus(''); setDeskripsi(''); setCatatan(''); setTersimpan([]); hapusFoto() }}>Reset</button>
         </div>
       </div>
@@ -408,7 +408,7 @@ function badgeLabel(item: Item) {
       {/* CARD 4: TERSIMPAN */}
       <div className="card form-card">
         <h3 style={{ margin: '0 0 14px' }}>
-          4. Data Pelanggaran Tersimpan
+          4. Data Catatan Pelajar Tersimpan
           <span className="badge badge-teal" style={{ marginLeft: 8 }}>
             {tersimpan.length} data
           </span>
@@ -422,7 +422,7 @@ function badgeLabel(item: Item) {
           <div className="empty">Memuat data tersimpan...</div>
         ) : tersimpan.length === 0 ? (
           <div className="empty">
-            Belum ada pelanggaran tersimpan untuk santri ini.
+            Belum ada catatan pelajar tersimpan untuk santri ini.
           </div>
         ) : (
           <div className="table-wrap">
@@ -432,7 +432,7 @@ function badgeLabel(item: Item) {
                   <th>NO TRANSAKSI</th>
                   <th>TANGGAL</th>
                   <th>PELAJAR</th>
-                  <th>NAMA PELANGGARAN</th>
+                  <th>NAMA CATATAN PELAJAR</th>
                   <th>DESKRIPSI</th>
                   <th>CATATAN</th>
                   <th>FOTO</th>

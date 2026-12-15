@@ -160,7 +160,7 @@ export default function DaftarPelanggaran() {
     const filterText = aktif.length ? aktif.join(' | ') : 'Semua data (tanpa filter)'
 
     const wb = new ExcelJS.Workbook()
-    const ws = wb.addWorksheet('Pelanggaran')
+    const ws = wb.addWorksheet('Catatan Pelajar')
     ws.columns = [
       { width: 24 }, { width: 13 }, { width: 13 }, { width: 26 }, { width: 16 },
       { width: 20 }, { width: 15 }, { width: 34 }, { width: 46 }, { width: 24 },
@@ -169,7 +169,7 @@ export default function DaftarPelanggaran() {
     ws.mergeCells('A1:J1')
     const c1 = ws.getCell('A1'); c1.value = 'APLIKASI PELAYANAN ASRAMA'; c1.font = { size: 16, bold: true, color: { argb: 'FF0F2A4A' } }
     ws.mergeCells('A2:J2')
-    const c2 = ws.getCell('A2'); c2.value = 'Daftar Pelanggaran Pelajar'; c2.font = { size: 12, bold: true, color: { argb: 'FF0F766E' } }
+    const c2 = ws.getCell('A2'); c2.value = 'Daftar Catatan Pelajar'; c2.font = { size: 12, bold: true, color: { argb: 'FF0F766E' } }
     ws.mergeCells('A3:J3')
     const c3 = ws.getCell('A3'); c3.value = `${filterText} | Diexport oleh: ${admin.NamaAdmin || '-'} | ${new Date().toLocaleString('id-ID')}`; c3.font = { size: 9, color: { argb: 'FF6B7280' } }
 
@@ -216,7 +216,7 @@ export default function DaftarPelanggaran() {
      ws.pageSetup = { orientation: 'landscape', fitToPage: true, paperSize: 9 }
 
     const buf = await wb.xlsx.writeBuffer()
-    saveAs(new Blob([buf]), `Daftar_Pelanggaran_${new Date().toISOString().slice(0, 10)}.xlsx`)
+    saveAs(new Blob([buf]), `Daftar_Catatan_Pelajar_${new Date().toISOString().slice(0, 10)}.xlsx`)
   }
 
   function exportPDF() {
@@ -241,7 +241,7 @@ export default function DaftarPelanggaran() {
     doc.setTextColor(255, 255, 255); doc.setFontSize(14); doc.setFont('helvetica', 'bold')
     doc.text('APLIKASI PELAYANAN ASRAMA', 14, 9)
     doc.setFontSize(10); doc.setFont('helvetica', 'normal')
-    doc.text('Daftar Pelanggaran Pelajar', 14, 16)
+    doc.text('Daftar Catatan Pelajar', 14, 16)
     doc.setTextColor(80, 80, 80); doc.setFontSize(8)
     doc.text(filterText, 14, 27)
     doc.text(`Diexport oleh: ${admin.NamaAdmin || '-'} | ${new Date().toLocaleString('id-ID')} | Total: ${total} data`, 14, 31)
@@ -274,11 +274,11 @@ export default function DaftarPelanggaran() {
     const y = (doc as any).lastAutoTable.finalY + 10
     doc.setTextColor(0, 0, 0); doc.setFontSize(9)
     doc.text('Mengetahui,', 14, y)
-    doc.text('Admin Pelanggaran,', 200, y)
+   doc.text('Admin Catatan Pelajar,', 200, y)
     doc.text('(...........................)', 14, y + 18)
     doc.text(`(${admin.NamaAdmin || ''})`, 200, y + 18)
 
-    doc.save(`Daftar_Pelanggaran_${new Date().toISOString().slice(0, 10)}.pdf`)
+    doc.save(`Daftar_Catatan_Pelajar_${new Date().toISOString().slice(0, 10)}.pdf`)
   }
 
   async function hapus(no: string) { if (!confirm(`Hapus ${no}?`)) return; await fetch(`${API}/api/pelanggaran/${encodeURIComponent(no)}`, { method: 'DELETE' }); load(admin, f) }
@@ -298,7 +298,7 @@ export default function DaftarPelanggaran() {
 
   return (
     <div>
-      <h1 className="page-title">Daftar Pelanggaran</h1>
+    <h1 className="page-title">Daftar Catatan Pelajar</h1>
       
       <div className="card form-card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
@@ -357,7 +357,7 @@ export default function DaftarPelanggaran() {
                   <th>NO TRANSAKSI</th>
                   <th>TANGGAL</th>
                   <th>PELAJAR</th>
-                  <th>NAMA PELANGGARAN</th>
+                  <th>NAMA CATATAN PELAJAR</th>
                   <th>DESKRIPSI</th>
                   <th>CATATAN</th>
                   <th>FOTO</th>
