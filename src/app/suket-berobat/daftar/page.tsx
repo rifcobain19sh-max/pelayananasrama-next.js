@@ -104,58 +104,59 @@ function cetak(x: Row) {
   const asramaUpper = (x.Asrama || '').toUpperCase();
   const keluhan = x.JenisSakit || x.KetSuket || '-';
   const waktuCetak = new Date().toLocaleTimeString('id-ID', { hour12: false });
+  const baseUrl = window.location.origin;
 
-  w.document.write(`<html><head><title>Suket ${x.NoSuket}</title><style>
-    body{font-family:'Times New Roman',Times,serif;font-size:14px;padding:30px 45px;max-width:700px;margin:auto;color:#000}
-    .center{text-align:center}
-    .bismillah{font-size:16px}
-    .yayasan{color:#006100;font-weight:bold;font-size:19px;line-height:1.2}
-    .asrama{color:#006100;font-weight:bold;font-size:16px}
-    .alamat{color:#006100;font-size:12px}
-    .garis{border-top:3px double #000;margin:8px 0 12px}
-    .judul{font-weight:bold;font-size:15px;text-decoration:underline}
-    table{width:100%;border-collapse:collapse}
-    td{padding:2px 0;vertical-align:top}
-    .label{width:180px}
-    .isi{padding-left:4px}
-    .paragraf{text-align:justify;margin:10px 0}
-    .ttd{margin-top:10px;display:flex;justify-content:space-between}
-    .ttd-kanan{text-align:left}
-    .waktu{font-size:11px;font-style:italic;margin-top:30px;text-align:right}
-    @media print{body{padding:0}}
-  </style></head><body>
-    <div class="center bismillah">بسم الله الرحمن الرحيم</div>
-    <div class="center yayasan">YAYASAN PESANTREN INDONESIA<br/>MA'HAD AL-ZAYTUN</div>
-    <div class="center asrama">ASRAMA ${asramaUpper}</div>
-    <div class="center alamat">Alamat : Blok Sandrem, Kel. Mejarjaya, Kec. Gantar, Indramayu, Indonesia, 45264<br/>Telp : (0234) 742814-22, Ext.2040, 742833, E-mail:mpa@al-zaytun.sch.id</div>
-    <div class="garis"></div>
-    <div class="center judul">SURAT HANTARAN BEROBAT SANTRI<br/>KE PERKHIDMATAN KESEHATAN AL-ZAYTUN</div>
-    <p class="center">No. ${x.NoSuket}</p>
-    <div class="center">السلام عليكم ورحمة الله وبركاته</div>
-    <p class="paragraf">Manajemen Asrama ${manajemen} menerangkan bahwa santri berikut :</p>
-    <table>
-      <tr><td class="label">Nama</td><td>: <span class="isi">${x.Nama}</span></td></tr>
-      <tr><td class="label">No.Induk</td><td>: <span class="isi">${x.Id}</span></td></tr>
-      <tr><td class="label">Kelas/Kamar</td><td>: <span class="isi">${x.Kelas} &nbsp;/${x.Kamar} ${x.Asrama}</span></td></tr>
-    </table>
-    <p class="paragraf">Yang bersangkutan telah melapor sakit ke Manajemen ${manajemen} sebagai berikut :</p>
-    <table>
-      <tr><td class="label">Keluhan</td><td>: <span class="isi">${keluhan}</span></td></tr>
-      <tr><td class="label">Sejak Tanggal</td><td>: <span class="isi">${fmtTgl(sejakVal)}</span></td></tr>
-      <tr><td class="label">Riwayat Penyakit</td><td>: <span class="isi">${x.Riwayat || '-'}</span></td></tr>
-      <tr><td class="label">Keterangan dari Orang Tua</td><td>: <span class="isi">${x.KetOrtu || '-'}</span></td></tr>
-    </table>
-    <p class="paragraf">Berdasarkan pengamatan dari Tim Usaha Kesehatan Asrama (UKA), yang bersangkutan memang benar adanya sesuai laporan. Selanjutnya dilakukan pemeriksaan lebih lanjut di Perkhidmatan Kesehatan Al-Zaytun.</p>
-    <p class="paragraf">Demikian hantaran ini dibuat agar pihak-pihak yang berkepentingan maklum adanya</p>
-    <p class="paragraf">Mendidik dan membangun semata-mata hanya untuk beribadah kepada Allah Swt.</p>
-    <div class="center">هذا والله يرعانا ويحفظنا والحمد لله رب العالمين</div>
-    <div class="ttd">
-      <div></div>
-      <div class="ttd-kanan">Al-Zaytun, ${fmtTgl(x.TglSuketDate)}<br/>Petugas UKA ${x.Asrama}<br/><br/><br/><br/><b>${petugas}</b></div>
-    </div>
-    <div class="waktu">Waktu Cetak : ${waktuCetak}</div>
-    <script>window.print()</script>
-  </body></html>`);
+  const html = '<html><head><title>Suket ' + x.NoSuket + '</title><style>'
+    + 'body{font-family:Times New Roman,Times,serif;font-size:14px;padding:30px 45px;max-width:700px;margin:auto;color:#000}'
+    + '.kop{display:flex;align-items:center;justify-content:space-between;gap:10px}'
+    + '.kop img{width:85px;height:85px;object-fit:contain}'
+    + '.kop-tengah{flex:1;text-align:center}'
+    + '.bismillah{font-size:16px}'
+    + '.yayasan{color:#006100;font-weight:bold;font-size:19px;line-height:1.2}'
+    + '.asrama{color:#006100;font-weight:bold;font-size:16px}'
+    + '.alamat{color:#006100;font-size:12px}'
+    + '.garis{border-top:3px double #000;margin:8px 0 12px}'
+    + '.judul{font-weight:bold;font-size:15px;text-decoration:underline}'
+    + '.center{text-align:center}'
+    + 'table{width:100%;border-collapse:collapse}'
+    + 'td{padding:2px 0;vertical-align:top}'
+    + '.label{width:180px}'
+    + '.paragraf{text-align:justify;margin:10px 0}'
+    + '.ttd{margin-top:10px;display:flex;justify-content:space-between}'
+    + '.waktu{font-size:11px;font-style:italic;margin-top:30px;text-align:right}'
+    + '</style></head><body>'
+    + '<div class="kop">'
+    + '<img src="' + baseUrl + '/logo-ypi.png" />'
+    + '<div class="kop-tengah">'
+    + '<div class="bismillah">بسم الله الرحمن الرحيم</div>'
+    + '<div class="yayasan">YAYASAN PESANTREN INDONESIA<br/>MA\'HAD AL-ZAYTUN</div>'
+    + '<div class="asrama">ASRAMA ' + asramaUpper + '</div>'
+    + '<div class="alamat">Alamat : Blok Sandrem, Kel. Mejarjaya, Kec. Gantar, Indramayu, Indonesia, 45264<br/>Telp : (0234) 742814-22, Ext.2040, 742833, E-mail:mpa@al-zaytun.sch.id</div>'
+    + '</div>'
+    + '<img src="' + baseUrl + '/logo-mahad.png" />'
+    + '</div>'
+    + '<div class="garis"></div>'
+    + '<div class="center judul">SURAT HANTARAN BEROBAT SANTRI<br/>KE PERKHIDMATAN KESEHATAN AL-ZAYTUN</div>'
+    + '<p class="center">No. ' + x.NoSuket + '</p>'
+    + '<div class="center">السلام عليكم ورحمة الله وبركاته</div>'
+    + '<p class="paragraf">Manajemen Asrama ' + manajemen + ' menerangkan bahwa santri berikut :</p>'
+    + '<table><tr><td class="label">Nama</td><td>: ' + x.Nama + '</td></tr>'
+    + '<tr><td class="label">No.Induk</td><td>: ' + x.Id + '</td></tr>'
+    + '<tr><td class="label">Kelas/Kamar</td><td>: ' + x.Kelas + ' /' + x.Kamar + ' ' + x.Asrama + '</td></tr></table>'
+    + '<p class="paragraf">Yang bersangkutan telah melapor sakit ke Manajemen ' + manajemen + ' sebagai berikut :</p>'
+    + '<table><tr><td class="label">Keluhan</td><td>: ' + keluhan + '</td></tr>'
+    + '<tr><td class="label">Sejak Tanggal</td><td>: ' + fmtTgl(sejakVal) + '</td></tr>'
+    + '<tr><td class="label">Riwayat Penyakit</td><td>: ' + (x.Riwayat || '-') + '</td></tr>'
+    + '<tr><td class="label">Keterangan dari Orang Tua</td><td>: ' + (x.KetOrtu || '-') + '</td></tr></table>'
+    + '<p class="paragraf">Berdasarkan pengamatan dari Tim Usaha Kesehatan Asrama (UKA), yang bersangkutan memang benar adanya sesuai laporan. Selanjutnya dilakukan pemeriksaan lebih lanjut di Perkhidmatan Kesehatan Al-Zaytun.</p>'
+    + '<p class="paragraf">Demikian hantaran ini dibuat agar pihak-pihak yang berkepentingan maklum adanya</p>'
+    + '<p class="paragraf">Mendidik dan membangun semata-mata hanya untuk beribadah kepada Allah Swt.</p>'
+    + '<div class="center">هذا والله يرعانا ويحفظنا والحمد لله رب العالمين</div>'
+    + '<div class="ttd"><div></div><div>Al-Zaytun, ' + fmtTgl(x.TglSuketDate) + '<br/>Petugas UKA ' + x.Asrama + '<br/><br/><br/><br/><b>' + petugas + '</b></div></div>'
+    + '<div class="waktu">Waktu Cetak : ' + waktuCetak + '</div>'
+    + '<script>setTimeout(()=>window.print(), 500)</script></body></html>';
+
+  w.document.write(html);
   w.document.close();
 }
 
