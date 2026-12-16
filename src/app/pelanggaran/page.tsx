@@ -21,8 +21,48 @@ function hariIni() {
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`; // 2026-12-16
 }
+function fmtDisplay(iso: string) {
+  if (!iso) return '';
+  const p = iso.split('-');
+  if (p.length !== 3) return iso;
+  return `${p[2]}/${p[1]}/${p[0]}`; // 2026-12-16 -> 16/12/2026
+}
 
-function tipeDariKode(kode: string) {  const [f, setF] = useState({ asrama: '', admin: '', tingkat: '', kelas: '', kamar: '', id: '', asal: '', tipe: '', tglAwal: '', tglAkhir: '' })
+function InputTanggal({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
+  const [teks, setTeks] = useState(fmtDisplay(value));
+
+  useEffect(() => { setTeks(fmtDisplay(value)); }, [value]);
+
+  function handle(v: string) {
+    const digits = v.replace(/\D/g, '').slice(0, 8);
+    let formatted = digits;
+    if (digits.length > 2) formatted = digits.slice(0, 2) + '/' + digits.slice(2);
+    if (digits.length > 4) formatted = digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
+    setTeks(formatted);
+
+    if (digits.length === 8) {
+      const dd = digits.slice(0, 2);
+      const mm = digits.slice(2, 4);
+      const yyyy = digits.slice(4, 8);
+      if (Number(dd) >= 1 && Number(dd) <= 31 && Number(mm) >= 1 && Number(mm) <= 12) {
+        onChange(`${yyyy}-${mm}-${dd}`);
+      }
+    }
+    if (digits.length === 0) onChange('');
+  }
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      placeholder="dd/mm/yyyy"
+      value={teks}
+      onChange={e => handle(e.target.value)}
+      className="form-input"
+    />
+  );
+}
+function tipeDariKode(kode: string) {
   if (kode.startsWith('KSR')) return 'Ringan'
   if (kode.startsWith('KSS')) return 'Sedang'
   if (kode.startsWith('KSB')) return 'Berat'
@@ -178,7 +218,7 @@ export default function DaftarPelanggaran() {
     if (f.admin) aktif.push(`Admin: ${f.admin}`)
     if (f.id) aktif.push(`ID: ${f.id}`)
     if (f.asal) aktif.push(`Asal: ${f.asal}`)
-    if (f.tglAwal || f.tglAkhir) aktif.push(`Tanggal: ${f.tglAwal || '-'} s/d ${f.tglAkhir || '-'}`)
+        if (f.tglAwal || f.tglAkhir) aktif.push(`Tanggal: ${fmtDisplay(f.tglAwal) || '-'} s/d ${fmtDisplay(f.tglAkhir) || '-'}`)
     const filterText = aktif.length ? aktif.join(' | ') : 'Semua data (tanpa filter)'
 
     const wb = new ExcelJS.Workbook()
@@ -255,7 +295,7 @@ export default function DaftarPelanggaran() {
     if (f.admin) aktif.push(`Admin: ${f.admin}`)
     if (f.id) aktif.push(`ID: ${f.id}`)
     if (f.asal) aktif.push(`Asal: ${f.asal}`)
-    if (f.tglAwal || f.tglAkhir) aktif.push(`Tanggal: ${f.tglAwal || '-'} s/d ${f.tglAkhir || '-'}`)
+        if (f.tglAwal || f.tglAkhir) aktif.push(`Tanggal: ${fmtDisplay(f.tglAwal) || '-'} s/d ${fmtDisplay(f.tglAkhir) || '-'}`)
     const filterText = aktif.length ? aktif.join(' | ') : 'Semua data (tanpa filter)'
 
     const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
@@ -331,8 +371,8 @@ export default function DaftarPelanggaran() {
         <div className="form-grid">
           {sel('Asrama', 'asrama', opt.asrama, !!lockedAsrama)}
           {sel('Tipe Kasus', 'tipe', opt.tipe)}
-          <div className="form-group"><label>Tanggal Awal</label><input type="date" className="form-input" value={f.tglAwal} onChange={(e) => set('tglAwal', e.target.value)} /></div>
-          <div className="form-group"><label>Tanggal Akhir</label><input type="date" className="form-input" value={f.tglAkhir} onChange={(e) => set('tglAkhir', e.target.value)} /></div>
+          <div className="form-group"><label>Tanggal Awal</label><InputTanggal value={f.tglAwal} onChange={(v) => set('tglAwal', v)} /></div>
+          <div className="form-group"><label>Tanggal Akhir</label><InputTanggal value={f.tglAkhir} onChange={(v) => set('tglAkhir', v)} /></div>
         </div>
 
         {showAdv && (
@@ -355,7 +395,7 @@ export default function DaftarPelanggaran() {
         {active.length > 0 && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
             {active.map(([k, v]) => (
-              <button key={k} onClick={() => { if (k === 'asrama' && lockedAsrama) return; set(k, '') }} style={{ fontSize: 12, border: '1px solid #CBD5E1', background: '#fff', padding: '4px 10px', borderRadius: 20, cursor: 'pointer' }}>{labelMap[k]}: <b>{v}</b> {k === 'asrama' && lockedAsrama ? '(Kunci)' : '✕'}</button>
+              <button key={k} onClick={() => { if (k === 'asrama' && lockedAsrama) return; set(k, '') }} style={{ fontSize: 12, border: '1px solid #CBD5E1', background: '#fff', padding: '4px 10px', borderRadius: 20, cursor: 'pointer' }}>{labelMap[k]}: <b>{b>{k === 'tglAwal' || k === 'tglAkhir' ? fmtDisplay(String(v)) : v}</b></b> {k === 'asrama' && lockedAsrama ? '(Kunci)' : '✕'}</button>
             ))}
           </div>
         )}
