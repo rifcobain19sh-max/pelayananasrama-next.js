@@ -27,10 +27,10 @@ export default function LoginPage() {
       const admin = data.admin || data
       setAdmin(admin)
       const lvl = (admin?.LevelAdmin || '').toUpperCase()
-      if (['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes(lvl)) {
-        router.replace('/')
-      } else {
+      if (lvl === 'KONTRIBUTOR') {
         router.replace('/pelanggaran/input')
+      } else {
+        router.replace('/')
       }
     } catch (err: any) {
       setError(err.message)

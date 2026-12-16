@@ -32,7 +32,7 @@ export default function Dashboard() {
     const a = getAdmin()
     if (!a) return
     const lvl = (a.LevelAdmin || '').toUpperCase()
-    if (lvl === 'PIKET' || lvl === 'OPERATOR') {
+    if (lvl === 'KONTRIBUTOR') {
       router.replace('/pelanggaran/input')
       return
     }

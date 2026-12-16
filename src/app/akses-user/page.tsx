@@ -7,12 +7,12 @@ const API = process.env.NEXT_PUBLIC_API_URL || ''
 
 type AdminRow = { KodeAdmin: string; NamaAdmin: string; LevelAdmin: string; AsramaAdmin: string }
 
-const LEVEL_OPTIONS = ['Creator', 'Supervisor', 'Administrator', 'Operator', 'Piket']
+const LEVEL_OPTIONS = ['Creator', 'Supervisor', 'Administrator', 'Operator', 'Piket', 'Kontributor']
 function getAllowedLevels(levelLogin: string) {
   const u = (levelLogin || '').toUpperCase();
   if (u === 'CREATOR') return LEVEL_OPTIONS;
-  if (u === 'SUPERVISOR') return LEVEL_OPTIONS.filter((l) => ['Administrator', 'Operator', 'Piket'].includes(l));
-  if (u === 'ADMINISTRATOR') return LEVEL_OPTIONS.filter((l) => ['Operator', 'Piket'].includes(l));
+  if (u === 'SUPERVISOR') return LEVEL_OPTIONS.filter((l) => ['Administrator', 'Operator', 'Piket', 'Kontributor'].includes(l));
+  if (u === 'ADMINISTRATOR') return LEVEL_OPTIONS.filter((l) => ['Operator', 'Piket', 'Kontributor'].includes(l));
   return [];
 }
 const ASRAMA_OPTIONS = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al Nur']

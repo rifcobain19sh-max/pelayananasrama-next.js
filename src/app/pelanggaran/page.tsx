@@ -123,7 +123,7 @@ export default function DaftarPelanggaran() {
   useEffect(() => {
     const a = getAdmin()
     const lvl = (a.LevelAdmin || '').toUpperCase()
-    if (a.LevelAdmin && !['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes(lvl)) {
+    if (lvl === 'KONTRIBUTOR') {
       window.location.replace('/pelanggaran/input')
       return
     }
