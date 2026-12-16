@@ -8,7 +8,6 @@ type Siswa = {
   Instansi: string; Tingkat: string; Kelas: string; Asal: string;
   WaliKamar?: string; WaliKelas?: string; url_foto?: string;
 };
-type DataSakit = { NoDataSakit: string; JenisSakit: string };
 
 function getTodayLocal() {
   const d = new Date();
@@ -17,9 +16,24 @@ function getTodayLocal() {
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
-function getJamNow() {
-  const d = new Date();
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+function toLocalInput(d: Date) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const h = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${day}T${h}:${min}`;
+}
+
+// "2026-12-16T15:09" -> "16 Desember 2026 15:09" persis kayak desktop dtpBerangkat
+function formatDesktopDateTime(v: string) {
+  if (!v) return '';
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return v;
+  const tgl = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+  const jam = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return `${tgl} ${jam}`;
 }
 
 function getAdmin() {
@@ -34,29 +48,42 @@ function getAdmin() {
   } catch { return { petugas: '', level: '', asramaAdmin: '' }; }
 }
 
-// Daftar Pejabat per Asrama, samain kayak desktop FormIzinBerobatMI
-// Jabatan otomatis ngikut Pejabat yang dipilih
-// Kalau nama di desktop beda, ganti di sini aja, jangan ubah kode lain
+function normalizeAsrama(s: string) {
+  const x = String(s || '').trim().toLowerCase();
+  if (x === 'persahabatan' || x === 'pn') return 'Persahabatan';
+  if (x === 'al madani' || x === 'md') return 'Al Madani';
+  if (x === 'al fajr' || x === 'fr') return 'Al Fajr';
+  if (x === 'al musthafa' || x === 'ma') return 'Al Musthafa';
+  if (x === 'al nur' || x === 'nr') return 'Al Nur';
+  return String(s || '').trim();
+}
+
+// Persis KondisiAwal() FormIzinBerobatMI - ngikut Asrama admin login
 const PEJABAT_PER_ASRAMA: Record<string, { nama: string; jabatan: string }[]> = {
   'Persahabatan': [
-    { nama: 'Kepala Asrama Persahabatan', jabatan: 'Kepala Asrama' },
-    { nama: 'Wali Asrama Persahabatan', jabatan: 'Wali Asrama' },
+    { nama: 'Khairul Amri Pratama, S.Pd.', jabatan: 'Mudabbir' },
+    { nama: 'Lista Adiya Fidriyana, S.Pd.', jabatan: 'Wakil Mudabbir' },
+    { nama: 'Achmad Irfan, S.Kom., MP.', jabatan: 'Sekretaris Mudabbir' },
   ],
   'Al Madani': [
-    { nama: 'Kepala Asrama Al Madani', jabatan: 'Kepala Asrama' },
-    { nama: 'Wali Asrama Al Madani', jabatan: 'Wali Asrama' },
-  ],
-  'Al Musthafa': [
-    { nama: 'Kepala Asrama Al Musthafa', jabatan: 'Kepala Asrama' },
-    { nama: 'Wali Asrama Al Musthafa', jabatan: 'Wali Asrama' },
+    { nama: 'Imam Muhajir Rahman, S.T.', jabatan: 'Mudabbir' },
+    { nama: 'Marzuki, S.Pd., M.Pd.', jabatan: 'Wakil Mudabbir' },
+    { nama: 'Budiyanto, S.Mn', jabatan: 'Sekretaris Mudabbir' },
   ],
   'Al Fajr': [
-    { nama: 'Kepala Asrama Al Fajr', jabatan: 'Kepala Asrama' },
-    { nama: 'Wali Asrama Al Fajr', jabatan: 'Wali Asrama' },
+    { nama: 'Iqbal Maulana, S.Pd.', jabatan: 'Mudabbir' },
+    { nama: 'Lega Siarnagama, S.Pd.', jabatan: 'Wakil Mudabbir' },
+    { nama: 'Giri Khusnul Harits, S.Mn.', jabatan: 'Sekretaris Mudabbir' },
+  ],
+  'Al Musthafa': [
+    { nama: 'Mardiana, S.Sos.', jabatan: 'Mudabbir' },
+    { nama: 'Nur Aliyah, S.Ag., M.Pd.', jabatan: 'Wakil Mudabbir' },
+    { nama: 'Beni Nugroho, S.E., M.Pd.', jabatan: 'Sekretaris Mudabbir' },
   ],
   'Al Nur': [
-    { nama: 'Kepala Asrama Al Nur', jabatan: 'Kepala Asrama' },
-    { nama: 'Wali Asrama Al Nur', jabatan: 'Wali Asrama' },
+    { nama: 'Ridaningsih, S.Ag., M.Pd.', jabatan: 'Mudabbir' },
+    { nama: 'Riza Syaifudin, S.E.', jabatan: 'Wakil Mudabbir' },
+    { nama: 'Nissa Nurhadidah Faried, S.H.', jabatan: 'Sekretaris Mudabbir' },
   ],
 };
 
@@ -64,30 +91,28 @@ export default function InputAjuanBerobat() {
   const [id, setId] = useState('');
   const [siswa, setSiswa] = useState<Siswa | null>(null);
   const [cariLoading, setCariLoading] = useState(false);
-  const [listSakit, setListSakit] = useState<DataSakit[]>([]);
-  const [noDataSakit, setNoDataSakit] = useState('');
-  const [jenisSakit, setJenisSakit] = useState('');
-  const [ket, setKet] = useState('');
-  const [tanggalBerangkat] = useState(getTodayLocal());
-  const [jamBerangkat, setJamBerangkat] = useState(getJamNow());
+  const [adminAsrama, setAdminAsrama] = useState('');
+
   const [tujuan, setTujuan] = useState('');
+  const [berangkat, setBerangkat] = useState('');
+  const [kembaliMode, setKembaliMode] = useState<'TENTUKAN' | 'REKOMENDASI'>('TENTUKAN');
+  const [kembali, setKembali] = useState('');
+  const [ketAjuan, setKetAjuan] = useState('');
+  const [pendamping, setPendamping] = useState('');
   const [pejabat, setPejabat] = useState('');
   const [jabatan, setJabatan] = useState('');
-  // Kembali ada 2 mode kayak desktop: KEMBALI = pulang hari ini isi jam, MENGINAP = belum kembali
-  const [kembaliMode, setKembaliMode] = useState<'KEMBALI' | 'MENGINAP'>('KEMBALI');
-  const [jamKembali, setJamKembali] = useState('');
+
   const [simpanLoading, setSimpanLoading] = useState(false);
   const [pesan, setPesan] = useState('');
 
-  useEffect(() => { loadDataSakit(); }, []);
-
-  async function loadDataSakit() {
-    try {
-      const r = await fetch(`${API}/api/data-sakit`);
-      const j = await r.json();
-      setListSakit(Array.isArray(j) ? j : []);
-    } catch { setListSakit([]); }
-  }
+  useEffect(() => {
+    const adm = getAdmin();
+    setAdminAsrama(adm.asramaAdmin || '');
+    const now = new Date();
+    const pulang = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+    setBerangkat(toLocalInput(now));
+    setKembali(toLocalInput(pulang));
+  }, []);
 
   async function cariSiswa() {
     if (!id.trim()) { setPesan('Isi NO INDUK dulu'); return; }
@@ -97,80 +122,94 @@ export default function InputAjuanBerobat() {
       const j = await r.json();
       if (!r.ok) { setPesan(j.error || 'Siswa tidak ditemukan'); return; }
       const adm = getAdmin();
-      if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin && j.Asrama && j.Asrama !== adm.asramaAdmin) {
+      if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin && j.Asrama && normalizeAsrama(j.Asrama) !== normalizeAsrama(adm.asramaAdmin)) {
         setPesan(`Anda tidak berhak menyimpan data santri dari asrama lain! Siswa ini Asrama ${j.Asrama}, login Anda Asrama ${adm.asramaAdmin}.`);
         return;
       }
       setSiswa(j);
-      // Reset Pejabat / Jabatan tiap ganti siswa, biar ngikut Asrama siswa baru
       setPejabat(''); setJabatan('');
     } catch { setPesan('Gagal cari siswa, cek koneksi API'); }
     finally { setCariLoading(false); }
   }
 
-  function pilihJenis(no: string) {
-    setNoDataSakit(no);
-    const found = listSakit.find(x => x.NoDataSakit === no);
-    setJenisSakit(found ? found.JenisSakit : '');
-  }
-
   function pilihPejabat(nama: string) {
     setPejabat(nama);
-    if (!siswa) return;
-    const list = PEJABAT_PER_ASRAMA[siswa.Asrama] || [];
+    const list = PEJABAT_PER_ASRAMA[normalizeAsrama(adminAsrama)] || PEJABAT_PER_ASRAMA[normalizeAsrama(siswa?.Asrama || '')] || [];
     const found = list.find(x => x.nama === nama);
     if (found) setJabatan(found.jabatan);
+    else setJabatan('');
   }
 
   async function simpan() {
     if (!siswa) { setPesan('Cari siswa dulu'); return; }
-    if (!noDataSakit) { setPesan('Pilih Jenis Sakit dulu'); return; }
-    if (!tujuan.trim()) { setPesan('Isi Tujuan Berobat dulu'); return; }
+    if (!tujuan.trim()) { setPesan('Isi Tujuan dulu'); return; }
+    if (!berangkat) { setPesan('Isi Berangkat dulu'); return; }
+    if (kembaliMode === 'TENTUKAN') {
+      if (!kembali) { setPesan('Isi Tanggal + Jam Kembali dulu, atau pilih Berdasarkan Rekomendasi Dokter'); return; }
+      const b = new Date(berangkat).getTime();
+      const k = new Date(kembali).getTime();
+      if (k === b) { setPesan('Tanggal dan jam kembali tidak boleh sama dengan berangkat!'); return; }
+      if (k < b) { setPesan('Tanggal/jam kembali tidak boleh lebih awal dari berangkat!'); return; }
+      if ((k - b) < 60 * 60 * 1000) { setPesan('Durasi minimal izin berobat adalah 1 jam!'); return; }
+    }
+    if (!ketAjuan.trim()) { setPesan('Isi Keperluan / Keterangan dulu'); return; }
+    if (!pendamping.trim()) { setPesan('Isi Pendamping dulu'); return; }
     if (!pejabat.trim()) { setPesan('Pilih Pejabat dulu'); return; }
     if (!jabatan.trim()) { setPesan('Isi Jabatan dulu'); return; }
-    if (kembaliMode === 'KEMBALI' && !jamKembali) { setPesan('Isi Jam Kembali dulu, atau ganti ke Menginap / Belum Kembali'); return; }
+
     const adm = getAdmin();
     if (!adm.petugas) { setPesan('Login tidak ditemukan, silakan login ulang. Petugas tidak boleh kosong.'); return; }
-    if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin && siswa.Asrama !== adm.asramaAdmin) {
+    if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin && normalizeAsrama(siswa.Asrama) !== normalizeAsrama(adm.asramaAdmin)) {
       setPesan('Anda tidak berhak menyimpan data santri dari asrama lain!'); return;
     }
+
+    const berangkatStr = formatDesktopDateTime(berangkat);
+    const kembaliStr = kembaliMode === 'TENTUKAN' ? formatDesktopDateTime(kembali) : 'Berdasarkan Rekomendasi Dokter';
+
     setSimpanLoading(true); setPesan('');
     try {
-      // Nomor NNN/UKA-Tingkat-Asrama/DDMMYY dihitung SP sp_SimpanIzinBerobat, frontend nggak bikin nomor
-      const r = await fetch(`${API}/api/izin-berobat/input`, {
+      const r = await fetch(`${API}/api/ajuan-berobat/input`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          tanggalBerangkat, jamBerangkat,
+          tanggal: getTodayLocal(),
           id: siswa.ID, nama: siswa.Nama, gender: siswa.Gender,
           tingkat: siswa.Tingkat, kelas: siswa.Kelas, asal: siswa.Asal,
           kamar: siswa.Kamar, asrama: siswa.Asrama, instansi: siswa.Instansi,
-          noDataSakit, jenisSakit,
-          tujuan: tujuan.trim(), pejabat: pejabat.trim(), jabatan: jabatan.trim(),
-          kembaliMode,
-          tanggalKembali: kembaliMode === 'KEMBALI' ? tanggalBerangkat : '',
-          jamKembali: kembaliMode === 'KEMBALI' ? jamKembali : '',
-          ket, waliKamar: siswa.WaliKamar || '', petugas: adm.petugas,
+          ketAjuan: ketAjuan.trim(),
+          tujuanAjuan: tujuan.trim(),
+          berangkat: berangkatStr,
+          kembali: kembaliStr,
+          pendamping: pendamping.trim(),
+          jabatan: jabatan.trim(),
+          pejabat: pejabat.trim(),
+          petugas: adm.petugas,
         }),
       });
       const j = await r.json();
       if (!r.ok) { setPesan(j.error || 'Gagal simpan'); return; }
-      setPesan(`Berhasil disimpan, No Ajuan: ${j.noAjuan || j.NoIzinBerobat || j.noEntry || '-'}`);
-      setKet(''); setNoDataSakit(''); setJenisSakit(''); setTujuan(''); setPejabat(''); setJabatan(''); setJamKembali(''); setKembaliMode('KEMBALI');
+      setPesan(`Berhasil disimpan, No Ajuan: ${j.noAjuan || '-'}`);
+      setTujuan(''); setKetAjuan(''); setPendamping(''); setPejabat(''); setJabatan('');
+      setKembaliMode('TENTUKAN');
+      const now = new Date();
+      setBerangkat(toLocalInput(now));
+      setKembali(toLocalInput(new Date(now.getTime() + 2 * 60 * 60 * 1000)));
     } catch { setPesan('Gagal simpan, cek koneksi API'); }
     finally { setSimpanLoading(false); }
   }
 
   function inputLagi() {
-    setId(''); setSiswa(null); setKet(''); setNoDataSakit(''); setJenisSakit(''); setTujuan(''); setPejabat(''); setJabatan(''); setJamKembali(''); setKembaliMode('KEMBALI'); setPesan('');
+    setId(''); setSiswa(null); setTujuan(''); setKetAjuan(''); setPendamping(''); setPejabat(''); setJabatan(''); setKembaliMode('TENTUKAN'); setPesan('');
+    const now = new Date();
+    setBerangkat(toLocalInput(now));
+    setKembali(toLocalInput(new Date(now.getTime() + 2 * 60 * 60 * 1000)));
   }
 
   const fotoUrl = siswa?.url_foto
     ? (siswa.url_foto.startsWith('http') ? siswa.url_foto : `${API}/${siswa.url_foto}`)
     : `${API}/api/pelanggaran/siswa/${siswa?.ID}/foto`;
 
-  const [ty, tm, td] = tanggalBerangkat.split('-');
-  const tanggalTampil = `${td}/${tm}/${ty}`;
-  const listPejabat = siswa ? (PEJABAT_PER_ASRAMA[siswa.Asrama] || []) : [];
+  const listPejabat = PEJABAT_PER_ASRAMA[normalizeAsrama(adminAsrama)] || PEJABAT_PER_ASRAMA[normalizeAsrama(siswa?.Asrama || '')] || [];
+  const tanggalTampil = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
 
   return (
     <div className="p-4 max-w-4xl mx-auto space-y-4">
@@ -193,9 +232,10 @@ export default function InputAjuanBerobat() {
             <div className="text-sm space-y-1">
               <p><b>NO INDUK:</b> {siswa.ID}</p>
               <p><b>Nama:</b> {siswa.Nama}</p>
+              <p><b>Gender:</b> {siswa.Gender}</p>
               <p><b>Kamar:</b> {siswa.Kamar} | <b>Asrama:</b> {siswa.Asrama}</p>
               <p><b>Tingkat:</b> {siswa.Tingkat} | <b>Kelas:</b> {siswa.Kelas}</p>
-              <p><b>Asal:</b> {siswa.Asal} | <b>Gender:</b> {siswa.Gender}</p>
+              <p><b>Asal / Koordinator:</b> {siswa.Asal} | <b>Instansi:</b> {siswa.Instansi}</p>
               <p><b>Wali Kamar:</b> {siswa.WaliKamar || '-'}</p>
             </div>
           </div>
@@ -205,58 +245,59 @@ export default function InputAjuanBerobat() {
       <div className="bg-white rounded shadow p-4 space-y-3">
         <h2 className="font-bold">2. Data Ajuan Berobat</h2>
         <div className="bg-gray-50 border rounded px-3 py-2 text-sm">
-          <b>Tanggal Berangkat:</b> {tanggalTampil} <span className="text-gray-500">(otomatis hari ini)</span><br />
+          <b>Tanggal Ajuan:</b> {tanggalTampil} <span className="text-gray-500">(otomatis hari ini)</span><br />
           <b>Nomor Ajuan:</b> <span className="text-gray-500">dibuat otomatis SP format NNN/UKA-Tingkat-Asrama/DDMMYY</span>
         </div>
+
         <div>
-          <label className="text-sm font-medium">Jenis Sakit (dari TBL_DATA_SAKIT)</label>
-          <select value={noDataSakit} onChange={e => pilihJenis(e.target.value)} className="w-full border rounded px-3 py-2">
-            <option value="">-- Pilih Jenis Sakit --</option>
-            {listSakit.map(x => <option key={x.NoDataSakit} value={x.NoDataSakit}>{x.NoDataSakit} - {x.JenisSakit}</option>)}
-          </select>
+          <label className="text-sm font-medium">Tujuan * wajib</label>
+          <input value={tujuan} onChange={e => setTujuan(e.target.value)} placeholder="misal RSUD / Puskesmas / Klinik" className="w-full border rounded px-3 py-2" />
         </div>
-        <div className="grid grid-cols-2 gap-3">
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-sm font-medium">Jam Berangkat</label>
-            <input type="time" value={jamBerangkat} onChange={e => setJamBerangkat(e.target.value)} className="w-full border rounded px-3 py-2" />
+            <label className="text-sm font-medium">Berangkat * wajib</label>
+            <input type="datetime-local" value={berangkat} onChange={e => setBerangkat(e.target.value)} className="w-full border rounded px-3 py-2" />
           </div>
           <div>
-            <label className="text-sm font-medium">Tujuan Berobat</label>
-            <input value={tujuan} onChange={e => setTujuan(e.target.value)} placeholder="misal RSUD / Puskesmas / Klinik" className="w-full border rounded px-3 py-2" />
+            <label className="text-sm font-medium">Kembali</label>
+            <div className="flex flex-col gap-1 text-sm mt-1">
+              <label className="flex gap-2 items-center"><input type="radio" checked={kembaliMode === 'TENTUKAN'} onChange={() => setKembaliMode('TENTUKAN')} /> Tentukan Tanggal dan Jam</label>
+              <label className="flex gap-2 items-center"><input type="radio" checked={kembaliMode === 'REKOMENDASI'} onChange={() => setKembaliMode('REKOMENDASI')} /> Berdasarkan Rekomendasi Dokter</label>
+            </div>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+
+        {kembaliMode === 'TENTUKAN' && (
           <div>
-            <label className="text-sm font-medium">Pejabat {siswa ? `(${siswa.Asrama})` : ''}</label>
+            <label className="text-sm font-medium">Atur Tanggal Kembali * wajib - minimal 1 jam setelah Berangkat</label>
+            <input type="datetime-local" value={kembali} onChange={e => setKembali(e.target.value)} className="w-full border rounded px-3 py-2" />
+          </div>
+        )}
+
+        <div>
+          <label className="text-sm font-medium">Keperluan / Keterangan * wajib</label>
+          <textarea value={ketAjuan} onChange={e => setKetAjuan(e.target.value)} rows={3} placeholder="Keluhan / keperluan berobat..."
+            className="w-full border rounded px-3 py-2" />
+        </div>
+
+        <div>
+          <label className="text-sm font-medium">Pendamping * wajib</label>
+          <input value={pendamping} onChange={e => setPendamping(e.target.value)} placeholder="Nama pendamping" className="w-full border rounded px-3 py-2" />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="text-sm font-medium">Pejabat - Penandatangan Rekomendasi * wajib {adminAsrama ? `(${normalizeAsrama(adminAsrama)})` : ''}</label>
             <select value={pejabat} onChange={e => pilihPejabat(e.target.value)} className="w-full border rounded px-3 py-2" disabled={!siswa}>
               <option value="">{siswa ? '-- Pilih Pejabat --' : 'Cari siswa dulu'}</option>
               {listPejabat.map(x => <option key={x.nama} value={x.nama}>{x.nama}</option>)}
             </select>
-            <p className="text-xs text-gray-500">Kalau nama pejabat di sini beda sama desktop, ganti di PEJABAT_PER_ASRAMA di atas file ini.</p>
           </div>
           <div>
-            <label className="text-sm font-medium">Jabatan (otomatis dari Pejabat)</label>
-            <input value={jabatan} onChange={e => setJabatan(e.target.value)} placeholder="otomatis terisi" className="w-full border rounded px-3 py-2" />
+            <label className="text-sm font-medium">Jabatan (otomatis dari Pejabat) * wajib</label>
+            <input value={jabatan} readOnly placeholder="otomatis terisi" className="w-full border rounded px-3 py-2 bg-gray-50" />
           </div>
-        </div>
-        <div>
-          <label className="text-sm font-medium">Kembali</label>
-          <div className="flex gap-4 text-sm mt-1">
-            <label className="flex gap-2 items-center"><input type="radio" checked={kembaliMode === 'KEMBALI'} onChange={() => setKembaliMode('KEMBALI')} /> Kembali Hari Ini</label>
-            <label className="flex gap-2 items-center"><input type="radio" checked={kembaliMode === 'MENGINAP'} onChange={() => setKembaliMode('MENGINAP')} /> Menginap / Belum Kembali</label>
-          </div>
-          {kembaliMode === 'KEMBALI' && (
-            <div className="mt-2">
-              <label className="text-sm font-medium">Jam Kembali</label>
-              <input type="time" value={jamKembali} onChange={e => setJamKembali(e.target.value)} className="w-full border rounded px-3 py-2" />
-            </div>
-          )}
-          {kembaliMode === 'MENGINAP' && <p className="text-xs text-gray-500 mt-1">Tanggal + Jam Kembali dikosongkan, diisi pas siswa beneran kembali.</p>}
-        </div>
-        <div>
-          <label className="text-sm font-medium">Keterangan / Keluhan</label>
-          <textarea value={ket} onChange={e => setKet(e.target.value)} rows={3} placeholder="Keluhan / keterangan tambahan..."
-            className="w-full border rounded px-3 py-2" />
         </div>
       </div>
 
