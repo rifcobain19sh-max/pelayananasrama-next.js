@@ -114,43 +114,108 @@ export default function DaftarKesehatanHarian() {
     } catch { setPesan('Gagal hapus, cek koneksi API'); }
   }
 
-  async function exportExcel() {
-    if (!rows.length) { setPesan('Tidak ada data untuk di-export'); return; }
-    try {
-      const ExcelJS = (await import('exceljs')).default;
-      const { saveAs } = await import('file-saver');
-      const wb = new ExcelJS.Workbook();
-      const ws = wb.addWorksheet('Kesehatan Harian');
-      ws.mergeCells('A1:L1');
-      ws.getCell('A1').value = 'DAFTAR KESEHATAN HARIAN - PELAYANAN ASRAMA';
-      ws.getCell('A1').font = { bold: true, size: 14 };
-      ws.mergeCells('A2:L2');
-      ws.getCell('A2').value = `Filter: Asrama=${asrama || 'Semua'} | Tingkat=${tingkat || 'Semua'} | Kelas=${kelas || 'Semua'} | Jenis=${jenisSakit || 'Semua'} | Tanggal=${dari || '-'} s/d ${sampai || '-'} | Cari=${search || '-'}`;
-      ws.getCell('A2').font = { size: 10, italic: true };
-      ws.mergeCells('A3:L3');
-      ws.getCell('A3').value = `Total: ${rows.length} data | Diexport: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })} oleh ${admin.petugas || '-'}`;
-      ws.getCell('A3').font = { size: 10 };
-      const header = ['No Entry', 'Tanggal', 'Nama', 'ID', 'Tingkat', 'Kelas', 'Kamar', 'Asrama', 'Jenis Sakit', 'Hari Ke-', 'Keterangan', 'Petugas'];
-      ws.addRow(header);
-      const hr = ws.getRow(4);
-      hr.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      hr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF006100' } };
-      rows.forEach(x => ws.addRow([x.NoEntrySiswaSakit, fmtTgl(x.TglSakitDate), x.Nama, x.Id, x.Tingkat, x.Kelas, x.Kamar, x.Asrama, x.JenisSakit, x.HariSakit, x.KetSiswaSakit, x.PetugasSiswaSakit]));
-      ws.columns.forEach(c => { c.width = 20; });
-      ws.getColumn(3).width = 35; ws.getColumn(11).width = 40;
-      const buf = await wb.xlsx.writeBuffer();
-      saveAs(new Blob([buf]), `Kesehatan-Harian-${new Date().toISOString().slice(0, 10)}.xlsx`);
-    } catch { setPesan('Gagal export Excel, cek exceljs / file-saver'); }
-  }
+async function exportExcel() {
+  if (!rows.length) { setPesan('Tidak ada data untuk di-export'); return; }
+  try {
+    const ExcelJS = (await import('exceljs')).default;
+    const { saveAs } = await import('file-saver');
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Kesehatan Harian');
+    const now = new Date();
+    const waktuCetak = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+    const tglExport = fmtTgl(now.toISOString().slice(0, 10));
 
-  function exportPDF() {
-    if (!rows.length) { setPesan('Tidak ada data untuk di-export'); return; }
-    const w = window.open('', '_blank');
-    if (!w) return;
-    const baris = rows.map(x => `<tr><td>${x.NoEntrySiswaSakit}</td><td>${fmtTgl(x.TglSakitDate)}</td><td>${x.Nama}</td><td>${x.Id}</td><td>${x.Tingkat} ${x.Kelas}</td><td>${x.Kamar} / ${x.Asrama}</td><td>${x.JenisSakit}</td><td>${x.HariSakit}</td><td>${x.KetSiswaSakit || ''}</td><td>${x.PetugasSiswaSakit || ''}</td></tr>`).join('');
-    w.document.write(`<html><head><title>Daftar Kesehatan Harian</title><style>table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #000;padding:4px}th{background:#006100;color:#fff}</style></head><body><h3>DAFTAR KESEHATAN HARIAN</h3><p>Total: ${rows.length} data | Filter: Asrama=${asrama || 'Semua'} | Tingkat=${tingkat || 'Semua'} | Jenis=${jenisSakit || 'Semua'}</p><table><thead><tr><th>No Entry</th><th>Tanggal</th><th>Nama</th><th>ID</th><th>Tingkat/Kelas</th><th>Kamar/Asrama</th><th>Jenis Sakit</th><th>Hari</th><th>Keterangan</th><th>Petugas</th></tr></thead><tbody>${baris}</tbody></table><script>window.print()</script></body></html>`);
-    w.document.close();
-  }
+    // Kop - samain kayak Suket
+    ws.mergeCells('A1:L1');
+    ws.getCell('A1').value = 'بسم الله الرحمن الرحيم';
+    ws.getCell('A1').alignment = { horizontal: 'center' };
+    ws.getCell('A1').font = { size: 12 };
+    ws.mergeCells('A2:L2');
+    ws.getCell('A2').value = 'YAYASAN PESANTREN INDONESIA - MA\'HAD AL-ZAYTUN';
+    ws.getCell('A2').alignment = { horizontal: 'center' };
+    ws.getCell('A2').font = { bold: true, size: 14, color: { argb: 'FF006100' } };
+    ws.mergeCells('A3:L3');
+    ws.getCell('A3').value = `ASRAMA ${(asrama || 'SEMUA').toUpperCase()}`;
+    ws.getCell('A3').alignment = { horizontal: 'center' };
+    ws.getCell('A3').font = { bold: true, size: 12, color: { argb: 'FF006100' } };
+    ws.mergeCells('A4:L4');
+    ws.getCell('A4').value = 'Alamat : Blok Sandrem, Kel. Mejarjaya, Kec. Gantar, Indramayu, Indonesia, 45264';
+    ws.getCell('A4').alignment = { horizontal: 'center' };
+    ws.getCell('A4').font = { size: 10, color: { argb: 'FF006100' } };
+    ws.mergeCells('A5:L5');
+    ws.getCell('A5').value = 'DAFTAR KESEHATAN HARIAN';
+    ws.getCell('A5').alignment = { horizontal: 'center' };
+    ws.getCell('A5').font = { bold: true, size: 13, underline: true };
+    ws.mergeCells('A6:L6');
+    ws.getCell('A6').value = `Filter: Asrama=${asrama || 'Semua'} | Tingkat=${tingkat || 'Semua'} | Kelas=${kelas || 'Semua'} | Jenis=${jenisSakit || 'Semua'} | Tanggal=${dari || '-'} s/d ${sampai || '-'} | Cari=${search || '-'}`;
+    ws.getCell('A6').font = { size: 10, italic: true };
+    ws.mergeCells('A7:L7');
+    ws.getCell('A7').value = `Total: ${rows.length} data | Diexport: ${tglExport} oleh ${admin.petugas || '-'}`;
+    ws.getCell('A7').font = { size: 10 };
+
+    const header = ['No Entry', 'Tanggal', 'Nama', 'ID', 'Tingkat', 'Kelas', 'Kamar', 'Asrama', 'Jenis Sakit', 'Hari Ke-', 'Keterangan', 'Petugas'];
+    ws.addRow(header);
+    const hr = ws.getRow(8);
+    hr.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    hr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF006100' } };
+    hr.alignment = { horizontal: 'center', vertical: 'middle' };
+    rows.forEach(x => ws.addRow([x.NoEntrySiswaSakit, fmtTgl(x.TglSakitDate), x.Nama, x.Id, x.Tingkat, x.Kelas, x.Kamar, x.Asrama, x.JenisSakit, 'Hari ke-' + x.HariSakit, x.KetSiswaSakit || '', x.PetugasSiswaSakit || '']));
+    ws.columns.forEach(c => { c.width = 20; });
+    ws.getColumn(3).width = 35; ws.getColumn(11).width = 40;
+    ws.eachRow((row) => { row.eachCell((cell) => { cell.border = { top: { style: 'thin' }, bottom: { style: 'thin' }, left: { style: 'thin' }, right: { style: 'thin' } }; }); });
+
+    // Tanda tangan kanan - samain kayak Suket
+    const last = ws.rowCount + 2;
+    ws.mergeCells(`J${last}:L${last}`);
+    ws.getCell(`J${last}`).value = `Al-Zaytun, ${tglExport}`;
+    ws.mergeCells(`J${last + 1}:L${last + 1}`);
+    ws.getCell(`J${last + 1}`).value = `Petugas UKA ${asrama || ''}`;
+    ws.mergeCells(`J${last + 5}:L${last + 5}`);
+    ws.getCell(`J${last + 5}`).value = admin.petugas || '-';
+    ws.getCell(`J${last + 5}`).font = { bold: true };
+    ws.mergeCells(`J${last + 6}:L${last + 6}`);
+    ws.getCell(`J${last + 6}`).value = `Waktu Cetak : ${waktuCetak}`;
+    ws.getCell(`J${last + 6}`).font = { size: 10, italic: true };
+
+    const buf = await wb.xlsx.writeBuffer();
+    saveAs(new Blob([buf]), `Kesehatan-Harian-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  } catch { setPesan('Gagal export Excel, cek exceljs / file-saver'); }
+}
+
+function exportPDF() {
+  if (!rows.length) { setPesan('Tidak ada data untuk di-export'); return; }
+  const w = window.open('', '_blank');
+  if (!w) return;
+  const baseUrl = window.location.origin;
+  const now = new Date();
+  const waktuCetak = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+  const tglExport = fmtTgl(now.toISOString().slice(0, 10));
+  const baris = rows.map(x => `<tr><td>${x.NoEntrySiswaSakit}</td><td>${fmtTgl(x.TglSakitDate)}</td><td>${x.Nama}</td><td>${x.Id}</td><td>${x.Tingkat} ${x.Kelas}</td><td>${x.Kamar} / ${x.Asrama}</td><td>${x.JenisSakit}</td><td>Hari ke-${x.HariSakit}</td><td>${x.KetSiswaSakit || ''}</td><td>${x.PetugasSiswaSakit || ''}</td></tr>`).join('');
+  const html = '<html><head><title>Daftar Kesehatan Harian</title><style>'
+    + 'body{font-family:Times New Roman,Times,serif;font-size:12px;padding:20px;max-width:1000px;margin:auto}'
+    + '.kop{display:flex;align-items:center;justify-content:space-between;gap:10px}'
+    + '.kop img{width:75px;height:75px;object-fit:contain}'
+    + '.kop-tengah{flex:1;text-align:center}'
+    + '.yayasan{color:#006100;font-weight:bold;font-size:17px}'
+    + '.asrama{color:#006100;font-weight:bold;font-size:14px}'
+    + '.alamat{color:#006100;font-size:11px}'
+    + '.garis{border-top:3px double #000;margin:8px 0 12px}'
+    + '.center{text-align:center}'
+    + '.judul{font-weight:bold;font-size:14px;text-decoration:underline}'
+    + 'table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #000;padding:4px}th{background:#006100;color:#fff}'
+    + '.ttd{margin-top:20px;text-align:right}.ttd-kanan{display:inline-block;text-align:left;min-width:230px}'
+    + '.waktu{font-size:11px;font-style:italic;margin-top:10px;text-align:right}'
+    + '</style></head><body>'
+    + '<div class="kop"><img src="' + baseUrl + '/logo-ypi.png" /><div class="kop-tengah"><div>بسم الله الرحمن الرحيم</div><div class="yayasan">YAYASAN PESANTREN INDONESIA<br/>MA\'HAD AL-ZAYTUN</div><div class="asrama">ASRAMA ' + (asrama || 'SEMUA').toUpperCase() + '</div><div class="alamat">Alamat : Blok Sandrem, Kel. Mejarjaya, Kec. Gantar, Indramayu, Indonesia, 45264</div></div><img src="' + baseUrl + '/logo-mahad.png" /></div>'
+    + '<div class="garis"></div><div class="center judul">DAFTAR KESEHATAN HARIAN</div>'
+    + '<p>Total: ' + rows.length + ' data | Filter: Asrama=' + (asrama || 'Semua') + ' | Tingkat=' + (tingkat || 'Semua') + ' | Jenis=' + (jenisSakit || 'Semua') + '</p>'
+    + '<table><thead><tr><th>No Entry</th><th>Tanggal</th><th>Nama</th><th>ID</th><th>Tingkat/Kelas</th><th>Kamar/Asrama</th><th>Jenis Sakit</th><th>Hari</th><th>Keterangan</th><th>Petugas</th></tr></thead><tbody>' + baris + '</tbody></table>'
+    + '<div class="ttd"><div class="ttd-kanan">Al-Zaytun, ' + tglExport + '<br/>Petugas UKA ' + (asrama || '') + '<br/><br/><br/><br/><b>' + (admin.petugas || '-') + '</b></div></div>'
+    + '<div class="waktu">Waktu Cetak : ' + waktuCetak + '</div>'
+    + '<script>setTimeout(()=>window.print(), 500)</script></body></html>';
+  w.document.write(html);
+  w.document.close();
+}
 
   const asramaTerkunci = admin.level && admin.level !== 'CREATOR' && !!admin.asramaAdmin;
 
