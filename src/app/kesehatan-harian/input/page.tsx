@@ -135,8 +135,8 @@ export default function InputKesehatanHarian() {
       <div className="bg-white rounded shadow p-4 space-y-3">
         <h2 className="font-bold">1. Cari Pelajar</h2>
         <div className="flex gap-2">
-          <input value={id} onChange={e => setId(e.target.value.toUpperCase())} onKeyDown={e => e.key === 'Enter' && cariSiswa()}
-            placeholder="Ketik NO INDUK, misal D20250068" className="flex-1 border rounded px-3 py-2 uppercase" />
+          <input value={id} onChange={e => setId(e.target.value.toLowerCase())} onKeyDown={e => e.key === 'Enter' && cariSiswa()}
+  placeholder="Ketik no induk, misal d20250068" className="flex-1 border rounded px-3 py-2 lowercase" />
           <button onClick={cariSiswa} disabled={cariLoading} className="bg-blue-600 text-white px-4 py-2 rounded">
             {cariLoading ? 'Mencari...' : 'Cari'}
           </button>
