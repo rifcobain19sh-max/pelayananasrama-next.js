@@ -78,7 +78,7 @@ function InputTanggal({ value, onChange }: { value: string; onChange: (iso: stri
 
   useEffect(() => { setTeks(fmtDisplay(value)); }, [value]);
 
-  function handle(v: string) {
+  function handleTeks(v: string) {
     const digits = v.replace(/\D/g, '').slice(0, 8);
     let formatted = digits;
     if (digits.length > 2) formatted = digits.slice(0, 2) + '/' + digits.slice(2);
@@ -97,14 +97,26 @@ function InputTanggal({ value, onChange }: { value: string; onChange: (iso: stri
   }
 
   return (
-    <input
-      type="text"
-      inputMode="numeric"
-      placeholder="dd/mm/yyyy"
-      value={teks}
-      onChange={e => handle(e.target.value)}
-      className="w-full border rounded px-3 py-2"
-    />
+    <div className="relative">
+      <input
+        type="text"
+        inputMode="numeric"
+        placeholder="dd/mm/yyyy"
+        value={teks}
+        onChange={e => handleTeks(e.target.value)}
+        className="w-full border rounded px-3 py-2 pr-10"
+      />
+      <span className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-base">📅</span>
+      <input
+        type="date"
+        value={value}
+        onChange={e => {
+          onChange(e.target.value);
+          setTeks(fmtDisplay(e.target.value));
+        }}
+        className="absolute right-0 top-0 h-full w-10 opacity-0 cursor-pointer"
+      />
+    </div>
   );
 }
 // DB: "17 Desember 2026 15:00" <-> input datetime-local: "2026-12-17T15:00"
