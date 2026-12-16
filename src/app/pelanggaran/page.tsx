@@ -395,7 +395,7 @@ export default function DaftarPelanggaran() {
         {active.length > 0 && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
             {active.map(([k, v]) => (
-              <button key={k} onClick={() => { if (k === 'asrama' && lockedAsrama) return; set(k, '') }} style={{ fontSize: 12, border: '1px solid #CBD5E1', background: '#fff', padding: '4px 10px', borderRadius: 20, cursor: 'pointer' }}>{labelMap[k]}: <b>{b>{k === 'tglAwal' || k === 'tglAkhir' ? fmtDisplay(String(v)) : v}</b></b> {k === 'asrama' && lockedAsrama ? '(Kunci)' : '✕'}</button>
+              <button key={k} onClick={() => { if (k === 'asrama' && lockedAsrama) return; set(k, '') }} style={{ fontSize: 12, border: '1px solid #CBD5E1', background: '#fff', padding: '4px 10px', borderRadius: 20, cursor: 'pointer' }}>{labelMap[k]}: <b>{k === 'tglAwal' || k === 'tglAkhir' ? fmtDisplay(String(v)) : v}</b> {k === 'asrama' && lockedAsrama ? '(Kunci)' : '✕'}</button>
             ))}
           </div>
         )}
