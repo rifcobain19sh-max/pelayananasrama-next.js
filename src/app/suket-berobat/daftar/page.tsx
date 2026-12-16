@@ -50,13 +50,12 @@ function fmtDisplay(iso: string) {
   return `${p[2]}/${p[1]}/${p[0]}`; // 2026-12-16 -> 16/12/2026
 }
 
-function InputTanggal({ value, onChange, label }: { value: string; onChange: (iso: string) => void; label: string }) {
+function InputTanggal({ label, value, onChange }: { label?: string; value: string; onChange: (iso: string) => void }) {
   const [teks, setTeks] = useState(fmtDisplay(value));
 
-  // Kalau value berubah dari luar (misal klik Reset), tampilan ikut ke-update
   useEffect(() => { setTeks(fmtDisplay(value)); }, [value]);
 
-  function handle(v: string) {
+  function handleTeks(v: string) {
     const digits = v.replace(/\D/g, '').slice(0, 8);
     let formatted = digits;
     if (digits.length > 2) formatted = digits.slice(0, 2) + '/' + digits.slice(2);
@@ -75,14 +74,29 @@ function InputTanggal({ value, onChange, label }: { value: string; onChange: (is
   }
 
   return (
-    <input
-      type="text"
-      inputMode="numeric"
-      placeholder="dd/mm/yyyy"
-      value={teks}
-      onChange={e => handle(e.target.value)}
-      className="w-full border rounded px-3 py-2"
-    />
+    <div>
+      {label && <label className="text-sm font-medium">{label}</label>}
+      <div className="relative">
+      <input
+        type="text"
+        inputMode="numeric"
+        placeholder="dd/mm/yyyy"
+        value={teks}
+        onChange={e => handleTeks(e.target.value)}
+        className="w-full border rounded px-3 py-2 pr-10"
+      />
+      <span className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-base">📅</span>
+      <input
+        type="date"
+        value={value}
+        onChange={e => {
+          onChange(e.target.value);
+          setTeks(fmtDisplay(e.target.value));
+        }}
+        className="absolute right-0 top-0 h-full w-10 opacity-0 cursor-pointer"
+      />
+      </div>
+    </div>
   );
 }
 export default function DaftarSuketBerobat() {
