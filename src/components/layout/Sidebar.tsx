@@ -71,6 +71,7 @@ export default function Sidebar() {
       section: LABEL_KATEGORI[kat] || kat,
       items: apiMenus
         .filter((m) => m.Kategori === kat)
+        .sort((a, b) => (a.Urutan || 0) - (b.Urutan || 0))
         .map((m) => ({ href: m.Route, label: m.NamaMenu, icon: ikonMenu(m.KodeMenu) })),
     }))
     .filter((group) => group.items.length > 0)
