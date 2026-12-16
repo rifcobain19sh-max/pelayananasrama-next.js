@@ -36,7 +36,55 @@ function fmtTgl(iso: string) {
   if (!bln || bln < 1 || bln > 12) return iso;
   return parseInt(p[2], 10) + ' ' + bulan[bln - 1] + ' ' + p[0];
 }
+function hariIni() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`; // 2026-12-16
+}
+function fmtDisplay(iso: string) {
+  if (!iso) return '';
+  const p = iso.split('-');
+  if (p.length !== 3) return iso;
+  return `${p[2]}/${p[1]}/${p[0]}`; // 2026-12-16 -> 16/12/2026
+}
 
+function InputTanggal({ value, onChange, label }: { value: string; onChange: (iso: string) => void; label: string }) {
+  const [teks, setTeks] = useState(fmtDisplay(value));
+
+  // Kalau value berubah dari luar (misal klik Reset), tampilan ikut ke-update
+  useEffect(() => { setTeks(fmtDisplay(value)); }, [value]);
+
+  function handle(v: string) {
+    const digits = v.replace(/\D/g, '').slice(0, 8);
+    let formatted = digits;
+    if (digits.length > 2) formatted = digits.slice(0, 2) + '/' + digits.slice(2);
+    if (digits.length > 4) formatted = digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
+    setTeks(formatted);
+
+    if (digits.length === 8) {
+      const dd = digits.slice(0, 2);
+      const mm = digits.slice(2, 4);
+      const yyyy = digits.slice(4, 8);
+      if (Number(dd) >= 1 && Number(dd) <= 31 && Number(mm) >= 1 && Number(mm) <= 12) {
+        onChange(`${yyyy}-${mm}-${dd}`);
+      }
+    }
+    if (digits.length === 0) onChange('');
+  }
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      placeholder="dd/mm/yyyy"
+      value={teks}
+      onChange={e => handle(e.target.value)}
+      className="w-full border rounded px-3 py-2"
+    />
+  );
+}
 export default function DaftarSuketBerobat() {
   const [admin, setAdmin] = useState({ petugas: '', level: '', asramaAdmin: '' });
   const [rows, setRows] = useState<Row[]>([]);
@@ -45,8 +93,8 @@ export default function DaftarSuketBerobat() {
   const [asrama, setAsrama] = useState('');
   const [tingkat, setTingkat] = useState('');
   const [kelas, setKelas] = useState('');
-  const [dari, setDari] = useState('');
-  const [sampai, setSampai] = useState('');
+  const [dari, setDari] = useState(hariIni());
+  const [sampai, setSampai] = useState(hariIni());
   const [search, setSearch] = useState('');
   const [detail, setDetail] = useState<Row | null>(null);
   const [hapusTarget, setHapusTarget] = useState<Row | null>(null);
@@ -80,7 +128,7 @@ export default function DaftarSuketBerobat() {
   function cari() { loadData(); }
   function resetFilter() {
     const adm = getAdmin();
-    setTingkat(''); setKelas(''); setDari(''); setSampai(''); setSearch('');
+    setTingkat(''); setKelas(''); setDari(hariIni()); setSampai(hariIni()); setSearch('');
     if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin) setAsrama(adm.asramaAdmin);
     else setAsrama('');
     setTimeout(loadData, 50);
@@ -232,11 +280,11 @@ const waktuCetak = String(now.getHours()).padStart(2, '0') + ':' + String(now.ge
         </div>
         <div>
           <label className="text-sm font-medium">Dari Tanggal</label>
-          <input type="date" value={dari} onChange={e => setDari(e.target.value)} className="w-full border rounded px-3 py-2" />
+          <InputTanggal label="Dari Tanggal" value={dari} onChange={setDari} />
         </div>
         <div>
           <label className="text-sm font-medium">Sampai Tanggal</label>
-          <input type="date" value={sampai} onChange={e => setSampai(e.target.value)} className="w-full border rounded px-3 py-2" />
+          <InputTanggal label="Sampai Tanggal" value={sampai} onChange={setSampai} />
         </div>
         <div className="md:col-span-2">
           <label className="text-sm font-medium">Cari Nama / ID / No Suket</label>
