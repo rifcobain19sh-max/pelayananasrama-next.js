@@ -182,6 +182,17 @@ async function exportExcel() {
   } catch { setPesan('Gagal export Excel, cek exceljs / file-saver'); }
 }
 
+// Helper di atas exportPDF()
+async function getBase64(url: string) {
+  const r = await fetch(url);
+  const b = await r.blob();
+  return new Promise<string>((resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result as string);
+    reader.readAsDataURL(b);
+  });
+}
+
 async function exportPDF() {
   if (!rows.length) { setPesan('Tidak ada data untuk di-export'); return; }
   try {
@@ -196,10 +207,9 @@ async function exportPDF() {
     const pageWidth = doc.internal.pageSize.getWidth(); // 297mm
 
     // Kop
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(11);
-    doc.setTextColor(0, 0, 0);
-    doc.text('بسم الله الرحمن الرحيم', pageWidth / 2, 12, { align: 'center' });
+    const bismillahImg = await getBase64(`${window.location.origin}/bismillah.png`);
+    const imgW = 55;
+    doc.addImage(bismillahImg, 'PNG', (pageWidth - imgW) / 2, 4, imgW, 9);
     doc.setTextColor(0, 97, 0);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(14);
