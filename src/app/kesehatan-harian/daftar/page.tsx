@@ -44,6 +44,47 @@ function hariIni() {
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`; // 2026-12-16
 }
+function fmtDisplay(iso: string) {
+  if (!iso) return '';
+  const p = iso.split('-');
+  if (p.length !== 3) return iso;
+  return `${p[2]}/${p[1]}/${p[0]}`; // 2026-12-16 -> 16/12/2026
+}
+
+function InputTanggal({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
+  const [teks, setTeks] = useState(fmtDisplay(value));
+
+  useEffect(() => { setTeks(fmtDisplay(value)); }, [value]);
+
+  function handle(v: string) {
+    const digits = v.replace(/\D/g, '').slice(0, 8);
+    let formatted = digits;
+    if (digits.length > 2) formatted = digits.slice(0, 2) + '/' + digits.slice(2);
+    if (digits.length > 4) formatted = digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
+    setTeks(formatted);
+
+    if (digits.length === 8) {
+      const dd = digits.slice(0, 2);
+      const mm = digits.slice(2, 4);
+      const yyyy = digits.slice(4, 8);
+      if (Number(dd) >= 1 && Number(dd) <= 31 && Number(mm) >= 1 && Number(mm) <= 12) {
+        onChange(`${yyyy}-${mm}-${dd}`);
+      }
+    }
+    if (digits.length === 0) onChange('');
+  }
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      placeholder="dd/mm/yyyy"
+      value={teks}
+      onChange={e => handle(e.target.value)}
+      className="w-full border rounded px-3 py-2"
+    />
+  );
+}
 export default function DaftarKesehatanHarian() {
   const [admin, setAdmin] = useState({ petugas: '', level: '', asramaAdmin: '' });
   const [rows, setRows] = useState<Row[]>([]);
@@ -153,7 +194,7 @@ async function exportExcel() {
     ws.getCell('A5').alignment = { horizontal: 'center' };
     ws.getCell('A5').font = { bold: true, size: 13, underline: true };
     ws.mergeCells('A6:L6');
-    ws.getCell('A6').value = `Filter: Asrama=${asrama || 'Semua'} | Tingkat=${tingkat || 'Semua'} | Kelas=${kelas || 'Semua'} | Jenis=${jenisSakit || 'Semua'} | Tanggal=${dari || '-'} s/d ${sampai || '-'} | Cari=${search || '-'}`;
+       ws.getCell('A6').value = `Filter: Asrama=${asrama || 'Semua'} | Tingkat=${tingkat || 'Semua'} | Kelas=${kelas || 'Semua'} | Jenis=${jenisSakit || 'Semua'} | Tanggal=${fmtDisplay(dari) || '-'} s/d ${fmtDisplay(sampai) || '-'} | Cari=${search || '-'}`;
     ws.getCell('A6').font = { size: 10, italic: true };
     ws.mergeCells('A7:L7');
     ws.getCell('A7').value = `Total: ${rows.length} data | Diexport: ${tglExport} oleh ${admin.petugas || '-'}`;
@@ -305,11 +346,11 @@ async function exportPDF() {
         </div>
         <div>
           <label className="text-sm font-medium">Dari Tanggal</label>
-          <input type="date" value={dari} onChange={e => setDari(e.target.value)} className="w-full border rounded px-3 py-2" />
+          <InputTanggal value={dari} onChange={setDari} />
         </div>
         <div>
           <label className="text-sm font-medium">Sampai Tanggal</label>
-          <input type="date" value={sampai} onChange={e => setSampai(e.target.value)} className="w-full border rounded px-3 py-2" />
+          <InputTanggal value={sampai} onChange={setSampai} />
         </div>
         <div className="md:col-span-2">
           <label className="text-sm font-medium">Cari Nama / ID / No Entry</label>
