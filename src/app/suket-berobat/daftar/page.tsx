@@ -28,9 +28,13 @@ function getAdmin() {
 
 function fmtTgl(iso: string) {
   if (!iso) return '-';
-  const d = new Date(iso + 'T00:00:00');
-  if (isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+  const tanggal = String(iso).slice(0, 10); // ambil YYYY-MM-DD aja, buang jam + Z-nya
+  const p = tanggal.split('-');
+  if (p.length !== 3) return iso;
+  const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const bln = parseInt(p[1], 10);
+  if (!bln || bln < 1 || bln > 12) return iso;
+  return parseInt(p[2], 10) + ' ' + bulan[bln - 1] + ' ' + p[0];
 }
 
 export default function DaftarSuketBerobat() {
@@ -103,7 +107,8 @@ function cetak(x: Row) {
   const manajemen = x.Asrama === 'Persahabatan' ? '130 Persahabatan' : (x.Asrama || '-');
   const asramaUpper = (x.Asrama || '').toUpperCase();
   const keluhan = x.JenisSakit || x.KetSuket || '-';
-  const waktuCetak = new Date().toLocaleTimeString('id-ID', { hour12: false });
+ const now = new Date();
+const waktuCetak = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
   const baseUrl = window.location.origin;
 
   const html = '<html><head><title>Suket ' + x.NoSuket + '</title><style>'
@@ -122,7 +127,8 @@ function cetak(x: Row) {
     + 'td{padding:2px 0;vertical-align:top}'
     + '.label{width:180px}'
     + '.paragraf{text-align:justify;margin:10px 0}'
-    + '.ttd{margin-top:10px;display:flex;justify-content:space-between}'
+  + '.ttd{margin-top:20px;text-align:right}'
+  + '.ttd-kanan{display:inline-block;text-align:left;min-width:230px}'
     + '.waktu{font-size:11px;font-style:italic;margin-top:30px;text-align:right}'
     + '</style></head><body>'
     + '<div class="kop">'
@@ -152,7 +158,7 @@ function cetak(x: Row) {
     + '<p class="paragraf">Demikian hantaran ini dibuat agar pihak-pihak yang berkepentingan maklum adanya</p>'
     + '<p class="paragraf">Mendidik dan membangun semata-mata hanya untuk beribadah kepada Allah Swt.</p>'
     + '<div class="center">هذا والله يرعانا ويحفظنا والحمد لله رب العالمين</div>'
-    + '<div class="ttd"><div></div><div>Al-Zaytun, ' + fmtTgl(x.TglSuketDate) + '<br/>Petugas UKA ' + x.Asrama + '<br/><br/><br/><br/><b>' + petugas + '</b></div></div>'
+   + '<div class="ttd"><div class="ttd-kanan">Al-Zaytun, ' + fmtTgl(x.TglSuketDate) + '<br/>Petugas UKA ' + x.Asrama + '<br/><br/><br/><br/><b>' + petugas + '</b></div></div>'
     + '<div class="waktu">Waktu Cetak : ' + waktuCetak + '</div>'
     + '<script>setTimeout(()=>window.print(), 500)</script></body></html>';
 
