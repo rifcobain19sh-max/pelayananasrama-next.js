@@ -1,0 +1,257 @@
+'use client';
+import { useEffect, useState } from 'react';
+
+const API = 'https://api.pelayananasrama.my.id';
+
+type Row = {
+  IdSuket: number; NoSuket: string; TglSuketDate: string;
+  Id: string; Nama: string; Gender: string; Tingkat: string; Kelas: string; Asal: string;
+  Kamar: string; Asrama: string; Instansi: string; NoDataSakit: string; JenisSakit: string;
+  KetSuket: string; Riwayat: string; KetOrtu: string; Sejak: string; SejakDate?: string;
+  WaliKamar: string; Petugas?: string; PetugasSuket?: string;
+};
+
+const LIST_ASRAMA = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al Nur'];
+const LIST_TINGKAT = ['Kelas 01', 'Kelas 02', 'Kelas 03', 'Kelas 04', 'Kelas 05', 'Kelas 06', 'Kelas 07', 'Kelas 08', 'Kelas 09', 'Kelas 10', 'Kelas 11', 'Kelas 12'];
+
+function getAdmin() {
+  try {
+    const raw = localStorage.getItem('admin') || localStorage.getItem('user') || '{}';
+    const a = JSON.parse(raw);
+    return {
+      petugas: a.NamaAdmin || a.namaAdmin || '',
+      level: String(a.LevelAdmin || a.levelAdmin || '').toUpperCase(),
+      asramaAdmin: a.AsramaAdmin || a.asramaAdmin || '',
+    };
+  } catch { return { petugas: '', level: '', asramaAdmin: '' }; }
+}
+
+function fmtTgl(iso: string) {
+  if (!iso) return '-';
+  const d = new Date(iso + 'T00:00:00');
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
+export default function DaftarSuketBerobat() {
+  const [admin, setAdmin] = useState({ petugas: '', level: '', asramaAdmin: '' });
+  const [rows, setRows] = useState<Row[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [pesan, setPesan] = useState('');
+  const [asrama, setAsrama] = useState('');
+  const [tingkat, setTingkat] = useState('');
+  const [kelas, setKelas] = useState('');
+  const [dari, setDari] = useState('');
+  const [sampai, setSampai] = useState('');
+  const [search, setSearch] = useState('');
+  const [detail, setDetail] = useState<Row | null>(null);
+  const [hapusTarget, setHapusTarget] = useState<Row | null>(null);
+
+  useEffect(() => {
+    const adm = getAdmin();
+    setAdmin(adm);
+    if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin) setAsrama(adm.asramaAdmin);
+  }, []);
+
+  useEffect(() => { loadData(); }, [asrama, tingkat, kelas, dari, sampai]);
+
+  async function loadData() {
+    setLoading(true);
+    try {
+      const q = new URLSearchParams();
+      if (asrama) q.set('asrama', asrama);
+      if (tingkat) q.set('tingkat', tingkat);
+      if (kelas.trim()) q.set('kelas', kelas.trim());
+      if (dari) q.set('dari', dari);
+      if (sampai) q.set('sampai', sampai);
+      if (search.trim()) q.set('search', search.trim());
+      const r = await fetch(`${API}/api/suket/filter?${q.toString()}`);
+      const j = await r.json();
+      if (!r.ok) { setPesan(j.error || 'Gagal load data'); setRows([]); return; }
+      setRows(Array.isArray(j) ? j : []);
+    } catch { setPesan('Gagal load data, cek koneksi API'); setRows([]); }
+    finally { setLoading(false); }
+  }
+
+  function cari() { loadData(); }
+  function resetFilter() {
+    const adm = getAdmin();
+    setTingkat(''); setKelas(''); setDari(''); setSampai(''); setSearch('');
+    if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin) setAsrama(adm.asramaAdmin);
+    else setAsrama('');
+    setTimeout(loadData, 50);
+  }
+
+  async function hapus() {
+    if (!hapusTarget) return;
+    const adm = getAdmin();
+    if (!adm.petugas) { setPesan('Login tidak ditemukan, silakan login ulang.'); return; }
+    try {
+      const r = await fetch(`${API}/api/suket/${encodeURIComponent(hapusTarget.NoSuket)}?petugas=${encodeURIComponent(adm.petugas)}`, { method: 'DELETE' });
+      const j = await r.json();
+      if (!r.ok) { setPesan(j.error || 'Gagal hapus'); return; }
+      setPesan(`Berhasil hapus ${hapusTarget.NoSuket}, tercatat di log.`);
+      setHapusTarget(null); loadData();
+    } catch { setPesan('Gagal hapus, cek koneksi API'); }
+  }
+
+  function cetak(x: Row) {
+    const w = window.open('', '_blank');
+    if (!w) return;
+    const petugas = x.Petugas || x.PetugasSuket || '-';
+    const sejakVal = x.SejakDate || x.Sejak || '-';
+    w.document.write(`<html><head><title>Suket ${x.NoSuket}</title><style>body{font-family:Arial;font-size:13px;padding:30px;max-width:650px;margin:auto}h3{text-align:center}table{width:100%;border-collapse:collapse}td{padding:4px;vertical-align:top}.ttd{margin-top:40px;display:flex;justify-content:space-between}</style></head><body><h3>SURAT KETERANGAN SAKIT</h3><p style="text-align:center">No: ${x.NoSuket}</p><p>Yang bertanda tangan di bawah ini menerangkan bahwa:</p><table><tr><td width="140">Nama</td><td>: ${x.Nama}</td></tr><tr><td>NO INDUK</td><td>: ${x.Id}</td></tr><tr><td>Tingkat / Kelas</td><td>: ${x.Tingkat} / ${x.Kelas}</td></tr><tr><td>Kamar / Asrama</td><td>: ${x.Kamar} / ${x.Asrama}</td></tr><tr><td>Jenis Sakit</td><td>: ${x.JenisSakit}</td></tr><tr><td>Sejak</td><td>: ${fmtTgl(sejakVal)}</td></tr><tr><td>Keterangan Suket</td><td>: ${x.KetSuket}</td></tr><tr><td>Riwayat</td><td>: ${x.Riwayat}</td></tr><tr><td>Keterangan Orang Tua</td><td>: ${x.KetOrtu}</td></tr></table><p>Demikian surat keterangan ini dibuat untuk dipergunakan sebagaimana mestinya.</p><div class="ttd"><div>Petugas<br/><br/><br/>${petugas}</div><div>${x.Asrama}, ${fmtTgl(x.TglSuketDate)}<br/>Pelayanan Asrama</div></div><script>window.print()</script></body></html>`);
+    w.document.close();
+  }
+
+  async function exportExcel() {
+    if (!rows.length) { setPesan('Tidak ada data untuk di-export'); return; }
+    try {
+      const ExcelJS = (await import('exceljs')).default;
+      const { saveAs } = await import('file-saver');
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Suket Berobat');
+      ws.mergeCells('A1:L1');
+      ws.getCell('A1').value = 'DAFTAR SUKET BEROBAT - PELAYANAN ASRAMA';
+      ws.getCell('A1').font = { bold: true, size: 14 };
+      ws.mergeCells('A2:L2');
+      ws.getCell('A2').value = `Filter: Asrama=${asrama || 'Semua'} | Tingkat=${tingkat || 'Semua'} | Kelas=${kelas || 'Semua'} | Tanggal=${dari || '-'} s/d ${sampai || '-'} | Cari=${search || '-'}`;
+      ws.getCell('A2').font = { size: 10, italic: true };
+      ws.mergeCells('A3:L3');
+      ws.getCell('A3').value = `Total: ${rows.length} data | Diexport: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })} oleh ${admin.petugas || '-'}`;
+      ws.getCell('A3').font = { size: 10 };
+      ws.addRow(['No Suket', 'Tanggal Suket', 'Nama', 'ID', 'Tingkat', 'Kelas', 'Kamar', 'Asrama', 'Jenis Sakit', 'Sejak', 'Keterangan Suket', 'Petugas']);
+      const hr = ws.getRow(4);
+      hr.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      hr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF006100' } };
+      rows.forEach(x => ws.addRow([x.NoSuket, fmtTgl(x.TglSuketDate), x.Nama, x.Id, x.Tingkat, x.Kelas, x.Kamar, x.Asrama, x.JenisSakit, fmtTgl(x.SejakDate || x.Sejak), x.KetSuket, x.Petugas || x.PetugasSuket || '']));
+      ws.columns.forEach(c => { c.width = 20; });
+      ws.getColumn(3).width = 35; ws.getColumn(11).width = 40;
+      const buf = await wb.xlsx.writeBuffer();
+      saveAs(new Blob([buf]), `Suket-Berobat-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    } catch { setPesan('Gagal export Excel, cek exceljs / file-saver'); }
+  }
+
+  function exportPDF() {
+    if (!rows.length) { setPesan('Tidak ada data untuk di-export'); return; }
+    const w = window.open('', '_blank');
+    if (!w) return;
+    const baris = rows.map(x => `<tr><td>${x.NoSuket}</td><td>${fmtTgl(x.TglSuketDate)}</td><td>${x.Nama}</td><td>${x.Id}</td><td>${x.Tingkat} ${x.Kelas}</td><td>${x.Kamar} / ${x.Asrama}</td><td>${x.JenisSakit}</td><td>${fmtTgl(x.SejakDate || x.Sejak)}</td><td>${x.KetSuket}</td><td>${x.Petugas || x.PetugasSuket || ''}</td></tr>`).join('');
+    w.document.write(`<html><head><title>Daftar Suket Berobat</title><style>table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #000;padding:4px}th{background:#006100;color:#fff}</style></head><body><h3>DAFTAR SUKET BEROBAT</h3><p>Total: ${rows.length} data | Filter: Asrama=${asrama || 'Semua'} | Tingkat=${tingkat || 'Semua'} | Kelas=${kelas || 'Semua'}</p><table><thead><tr><th>No Suket</th><th>Tanggal</th><th>Nama</th><th>ID</th><th>Tingkat/Kelas</th><th>Kamar/Asrama</th><th>Jenis Sakit</th><th>Sejak</th><th>Keterangan</th><th>Petugas</th></tr></thead><tbody>${baris}</tbody></table><script>window.print()</script></body></html>`);
+    w.document.close();
+  }
+
+  const asramaTerkunci = admin.level && admin.level !== 'CREATOR' && !!admin.asramaAdmin;
+
+  return (
+    <div className="p-4 max-w-7xl mx-auto space-y-4">
+      <h1 className="text-xl font-bold">Daftar Suket Berobat</h1>
+      {pesan && <div className="bg-yellow-100 border border-yellow-400 p-3 rounded text-sm">{pesan}</div>}
+
+      <div className="bg-white rounded shadow p-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div>
+          <label className="text-sm font-medium">Asrama</label>
+          <select value={asrama} onChange={e => setAsrama(e.target.value)} disabled={!!asramaTerkunci} className="w-full border rounded px-3 py-2 disabled:bg-gray-100">
+            <option value="">Semua Asrama</option>
+            {LIST_ASRAMA.map(x => <option key={x} value={x}>{x}</option>)}
+          </select>
+          {asramaTerkunci && <p className="text-xs text-gray-500">Dikunci Asrama {admin.asramaAdmin}</p>}
+        </div>
+        <div>
+          <label className="text-sm font-medium">Tingkat</label>
+          <select value={tingkat} onChange={e => setTingkat(e.target.value)} className="w-full border rounded px-3 py-2">
+            <option value="">Semua Tingkat</option>
+            {LIST_TINGKAT.map(x => <option key={x} value={x}>{x}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="text-sm font-medium">Kelas</label>
+          <input value={kelas} onChange={e => setKelas(e.target.value)} placeholder="misal X.A / 8-B-05" className="w-full border rounded px-3 py-2" />
+        </div>
+        <div>
+          <label className="text-sm font-medium">Dari Tanggal</label>
+          <input type="date" value={dari} onChange={e => setDari(e.target.value)} className="w-full border rounded px-3 py-2" />
+        </div>
+        <div>
+          <label className="text-sm font-medium">Sampai Tanggal</label>
+          <input type="date" value={sampai} onChange={e => setSampai(e.target.value)} className="w-full border rounded px-3 py-2" />
+        </div>
+        <div className="md:col-span-2">
+          <label className="text-sm font-medium">Cari Nama / ID / No Suket</label>
+          <div className="flex gap-2">
+            <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && cari()} placeholder="Ketik nama / ID / No Suket" className="flex-1 border rounded px-3 py-2" />
+            <button onClick={cari} className="bg-blue-600 text-white px-4 py-2 rounded">Cari</button>
+            <button onClick={resetFilter} className="bg-gray-200 px-4 py-2 rounded">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex gap-2">
+        <button onClick={exportExcel} className="bg-green-700 text-white px-4 py-2 rounded text-sm">Export Excel</button>
+        <button onClick={exportPDF} className="bg-red-700 text-white px-4 py-2 rounded text-sm">Export PDF</button>
+        <span className="text-sm self-center">Total: {rows.length} data</span>
+      </div>
+
+      <div className="bg-white rounded shadow overflow-x-auto">
+        <table className="w-full text-sm min-w-">
+          <thead className="bg-green-800 text-white">
+            <tr><th className="px-3 py-2 text-left">No Suket</th><th className="px-3 py-2 text-left">Tanggal Suket</th><th className="px-3 py-2 text-left">Nama / ID</th><th className="px-3 py-2 text-left">Tingkat / Kelas</th><th className="px-3 py-2 text-left">Kamar / Asrama</th><th className="px-3 py-2 text-left">Jenis Sakit</th><th className="px-3 py-2 text-left">Sejak</th><th className="px-3 py-2 text-left">Petugas</th><th className="px-3 py-2 text-left">Aksi</th></tr>
+          </thead>
+          <tbody>
+            {loading && <tr><td colSpan={9} className="px-3 py-4 text-center">Memuat...</td></tr>}
+            {!loading && !rows.length && <tr><td colSpan={9} className="px-3 py-4 text-center">Tidak ada data</td></tr>}
+            {rows.map(x => (
+              <tr key={x.IdSuket} className="border-t">
+                <td className="px-3 py-2 font-mono text-xs">{x.NoSuket}</td>
+                <td className="px-3 py-2">{fmtTgl(x.TglSuketDate)}</td>
+                <td className="px-3 py-2"><b>{x.Nama}</b><br /><span className="text-xs text-gray-500">{x.Id}</span></td>
+                <td className="px-3 py-2">{x.Tingkat}<br />{x.Kelas}</td>
+                <td className="px-3 py-2">{x.Kamar}<br />{x.Asrama}</td>
+                <td className="px-3 py-2">{x.JenisSakit}</td>
+                <td className="px-3 py-2">{fmtTgl(x.SejakDate || x.Sejak)}</td>
+                <td className="px-3 py-2">{x.Petugas || x.PetugasSuket}</td>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  <button onClick={() => setDetail(x)} className="bg-blue-600 text-white px-2 py-1 rounded text-xs mr-1">Detail</button>
+                  <button onClick={() => cetak(x)} className="bg-green-600 text-white px-2 py-1 rounded text-xs mr-1">Cetak</button>
+                  <button onClick={() => setHapusTarget(x)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Hapus</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {detail && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setDetail(null)}>
+          <div className="bg-white rounded shadow max-w-2xl w-full p-4 space-y-2 text-sm max-h- overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <h2 className="font-bold text-lg">Detail Suket - {detail.NoSuket}</h2>
+            <p><b>Tanggal Suket:</b> {fmtTgl(detail.TglSuketDate)}</p>
+            <p><b>Nama:</b> {detail.Nama} ({detail.Id}) - {detail.Gender}</p>
+            <p><b>Tingkat:</b> {detail.Tingkat} | <b>Kelas:</b> {detail.Kelas} | <b>Kamar:</b> {detail.Kamar} | <b>Asrama:</b> {detail.Asrama}</p>
+            <p><b>Asal:</b> {detail.Asal} | <b>Instansi:</b> {detail.Instansi}</p>
+            <p><b>Jenis Sakit:</b> {detail.JenisSakit} ({detail.NoDataSakit})</p>
+            <p><b>Sejak:</b> {fmtTgl(detail.SejakDate || detail.Sejak)}</p>
+            <p><b>Keterangan Suket:</b> {detail.KetSuket}</p>
+            <p><b>Riwayat:</b> {detail.Riwayat}</p>
+            <p><b>Keterangan Orang Tua:</b> {detail.KetOrtu}</p>
+            <p><b>Wali Kamar:</b> {detail.WaliKamar || '-'} | <b>Petugas:</b> {detail.Petugas || detail.PetugasSuket || '-'}</p>
+            <button onClick={() => setDetail(null)} className="w-full bg-gray-200 py-2 rounded">Tutup</button>
+          </div>
+        </div>
+      )}
+
+      {hapusTarget && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setHapusTarget(null)}>
+          <div className="bg-white rounded shadow max-w-md w-full p-4 space-y-3" onClick={e => e.stopPropagation()}>
+            <h2 className="font-bold">Hapus Data?</h2>
+            <p className="text-sm">Yakin hapus <b>{hapusTarget.NoSuket}</b> - {hapusTarget.Nama}? Data akan tercatat di log hapus.</p>
+            <div className="flex gap-2">
+              <button onClick={hapus} className="flex-1 bg-red-600 text-white py-2 rounded">Ya, Hapus</button>
+              <button onClick={() => setHapusTarget(null)} className="flex-1 bg-gray-200 py-2 rounded">Batal</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
