@@ -189,7 +189,62 @@ export default function DaftarAjuanBerobat() {
   function cetak(x: Row) {
     const w = window.open('', '_blank');
     if (!w) return;
-    w.document.write(`<html><head><title>Surat Ajuan Berobat ${x.NoAjuanBerobat}</title><style>body{font-family:Arial;font-size:13px;padding:30px;max-width:650px;margin:auto}h3{text-align:center}table{width:100%;border-collapse:collapse}td{padding:4px;vertical-align:top}.ttd{margin-top:40px;display:flex;justify-content:space-between}</style></head><body><h3>SURAT AJUAN BEROBAT</h3><p style="text-align:center">No: ${x.NoAjuanBerobat}</p><p>Yang bertanda tangan di bawah ini, ${x.Pejabat} (${x.Jabatan}), memberikan izin berobat kepada:</p><table><tr><td width="140">Nama</td><td>: ${x.Nama}</td></tr><tr><td>NO INDUK</td><td>: ${x.Id}</td></tr><tr><td>Tingkat / Kelas</td><td>: ${x.Tingkat} / ${x.Kelas}</td></tr><tr><td>Kamar / Asrama</td><td>: ${x.Kamar} / ${x.Asrama}</td></tr><tr><td>Keperluan</td><td>: ${x.KetAjuan}</td></tr><tr><td>Tujuan</td><td>: ${x.TujuanAjuan}</td></tr><tr><td>Pendamping</td><td>: ${x.Pendamping}</td></tr><tr><td>Berangkat</td><td>: ${x.Berangkat}</td></tr><tr><td>Kembali</td><td>: ${x.Kembali}</td></tr><tr><td>Tgl Ajuan</td><td>: ${x.TglAjuan} ${x.JamAjuan}</td></tr></table><p>Demikian surat ini dibuat untuk dipergunakan sebagaimana mestinya.</p><div class="ttd"><div>Petugas<br/><br/><br/>${x.PetugasAjuan}</div><div>${x.Asrama}, ${x.TglAjuan}<br/>${x.Jabatan}<br/><br/><br/>${x.Pejabat}</div></div><script>window.print()</script></body></html>`);
+    const jamTitik = (s: string) => (s || '').replace(/:/g, '.');
+    const berangkatSurat = jamTitik(x.Berangkat);
+    const kembaliSurat = jamTitik(x.Kembali);
+    const tglSurat = fmtTgl(x.TglAjuan);
+    const kelasSurat = x.Kelas ? `${x.Tingkat} (${x.Kelas})` : x.Tingkat;
+    const kamarSurat = `${x.Kamar} ${x.Asrama}`;
+    const kopAsrama = x.Asrama === 'Persahabatan' ? 'MANAJEMEN ASRAMA 130 PERSAHABATAN' : `MANAJEMEN ASRAMA ${x.Asrama.toUpperCase()}`;
+    const jabatanSurat = x.Jabatan || 'Wakil Mudabbir';
+    w.document.write(`<html><head><title>Surat Ajuan Berobat ${x.NoAjuanBerobat}</title><style>
+      @page{size:A4;margin:15mm} *{box-sizing:border-box}
+      body{font-family:'Times New Roman',Times,serif;font-size:14px;line-height:1.45;color:#000;margin:0;padding:32px 38px;max-width:720px;margin:auto}
+      .bismillah{text-align:center;font-size:20px;margin-bottom:6px}
+      .kop{text-align:center;line-height:1.3}
+      .kop h2{margin:0;font-size:17px;letter-spacing:.3px}
+      .kop h3{margin:0;font-size:15px}
+      .kop p{margin:2px 0 0;font-size:14px}
+      .nomor{text-align:center;margin:14px 0 18px}
+      table{width:100%;border-collapse:collapse}
+      td{padding:2px 0;vertical-align:top}
+      td.lbl{width:110px}
+      td.titik{width:14px}
+      .isi{margin-top:6px}
+      .ttd{margin-top:22px}
+      .ttd .tgl{margin-bottom:2px}
+      .ttd .nama{margin-top:55px}
+      .lampiran{margin-top:22px;font-size:13px}
+      .lampiran ol{margin:4px 0 0;padding-left:18px}
+      .footer{margin-top:28px;border-top:1px solid #000;padding-top:6px;display:flex;justify-content:space-between;font-size:12px;font-style:italic}
+      @media print{body{padding:0}}
+    </style></head><body>
+      <div class="bismillah">بسم الله الرحمن الرحيم</div>
+      <div class="kop"><h2>YAYASAN PESANTREN INDONESIA MA'HAD AL-ZAYTUN</h2><h3>${kopAsrama}</h3><p>No : ${x.NoAjuanBerobat}</p></div>
+      <table class="isi">
+        <tr><td class="lbl">Kepada</td><td class="titik">:</td><td>Y.A.B. Syaykh Al-Zaytun</td></tr>
+        <tr><td class="lbl">Perihal</td><td class="titik">:</td><td>Izin berobat keluar Kampus Al-Zaytun bagi Santri</td></tr>
+        <tr><td class="lbl">No. Induk</td><td class="titik">:</td><td>${x.Id}</td></tr>
+        <tr><td class="lbl">Nama</td><td class="titik">:</td><td>${x.Nama}</td></tr>
+        <tr><td>&nbsp;</td><td></td><td></td></tr>
+        <tr><td class="lbl">Kelas</td><td class="titik">:</td><td>${kelasSurat}</td></tr>
+        <tr><td class="lbl">Kamar</td><td class="titik">:</td><td>${kamarSurat}</td></tr>
+        <tr><td class="lbl">Koordinator</td><td class="titik">:</td><td>${x.Asal}</td></tr>
+        <tr><td class="lbl">Keperluan</td><td class="titik">:</td><td>${x.KetAjuan}</td></tr>
+        <tr><td>&nbsp;</td><td></td><td></td></tr>
+        <tr><td class="lbl">Tujuan</td><td class="titik">:</td><td>${x.TujuanAjuan}</td></tr>
+        <tr><td class="lbl">Berangkat</td><td class="titik">:</td><td>${berangkatSurat}</td></tr>
+        <tr><td class="lbl">Kembali</td><td class="titik">:</td><td>${kembaliSurat}</td></tr>
+        <tr><td class="lbl">Pendamping</td><td class="titik">:</td><td>${x.Pendamping}</td></tr>
+      </table>
+      <div class="ttd">
+        <div>Al-Zaytun, ${tglSurat}</div>
+        <div>${jabatanSurat}</div>
+        <div class="nama">${x.Pejabat}</div>
+      </div>
+      <div class="lampiran">Lampiran :<ol><li>Surat pengantar / keterangan dari Perkhidmatan Kesihatan.</li><li>Pengajuan izin berobat dari Orang Tua/Wali Santri disertai potocopy KTP</li><li>Surat Kuasa dari Orang Tua/Wali Santri disertai potocopy KTP</li></ol></div>
+      <div class="footer"><span>Admin : ${x.PetugasAjuan}</span><span>Waktu : ${jamTitik(x.JamAjuan)}</span></div>
+      <script>window.print()</script></body></html>`);
     w.document.close();
   }
 
