@@ -200,22 +200,85 @@ export default function DaftarAjuanBerobat() {
       const { saveAs } = await import('file-saver');
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet('Ajuan Berobat');
-      ws.mergeCells('A1:L1');
-      ws.getCell('A1').value = 'DAFTAR AJUAN BEROBAT - PELAYANAN ASRAMA';
-      ws.getCell('A1').font = { bold: true, size: 14 };
-      ws.mergeCells('A2:L2');
-      ws.getCell('A2').value = `Filter: Asrama=${asrama || 'Semua'} | Tingkat=${tingkat || 'Semua'} | Kelas=${kelas || 'Semua'} | Tanggal=${dari || '-'} s/d ${sampai || '-'} | Cari=${search || '-'}`;
-      ws.getCell('A2').font = { size: 10, italic: true };
-      ws.mergeCells('A3:L3');
-      ws.getCell('A3').value = `Total: ${rows.length} data | Diexport: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })} oleh ${admin.petugas || '-'}`;
-      ws.getCell('A3').font = { size: 10 };
-      ws.addRow(['No Ajuan', 'Tanggal Ajuan', 'Nama', 'ID', 'Tingkat', 'Kelas', 'Kamar', 'Asrama', 'Keperluan', 'Tujuan', 'Berangkat', 'Kembali', 'Pendamping', 'Pejabat', 'Petugas']);
-      const hr = ws.getRow(4);
-      hr.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      hr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF006100' } };
-      rows.forEach(x => ws.addRow([x.NoAjuanBerobat, `${x.TglAjuan} ${x.JamAjuan}`, x.Nama, x.Id, x.Tingkat, x.Kelas, x.Kamar, x.Asrama, x.KetAjuan, x.TujuanAjuan, x.Berangkat, x.Kembali, x.Pendamping, x.Pejabat, x.PetugasAjuan]));
-      ws.columns.forEach(c => { c.width = 20; });
-      ws.getColumn(3).width = 35;
+      const thin = { style: 'thin' as const, color: { argb: 'FF9E9E9E' } };
+      const border = { top: thin, left: thin, bottom: thin, right: thin };
+
+      ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true };
+      ws.views = [{ state: 'frozen', ySplit: 5 }];
+
+      const tglExport = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+      const filterTxt = `Asrama: ${asrama || 'Semua'}  |  Tingkat: ${tingkat || 'Semua'}  |  Kelas: ${kelas || 'Semua'}  |  Tanggal: ${dari ? fmtTgl(dari) : '-'} s/d ${sampai ? fmtTgl(sampai) : '-'}  |  Cari: ${search || '-'}`;
+
+      ws.mergeCells('A1:K1');
+      ws.getCell('A1').value = 'PELAYANAN ASRAMA';
+      ws.getCell('A1').font = { bold: true, size: 16, color: { argb: 'FF006100' } };
+      ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(1).height = 24;
+
+      ws.mergeCells('A2:K2');
+      ws.getCell('A2').value = 'DAFTAR AJUAN BEROBAT';
+      ws.getCell('A2').font = { bold: true, size: 13 };
+      ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(2).height = 20;
+
+      ws.mergeCells('A3:K3');
+      ws.getCell('A3').value = filterTxt;
+      ws.getCell('A3').font = { size: 10, italic: true, color: { argb: 'FF444444' } };
+      ws.getCell('A3').alignment = { horizontal: 'center', wrapText: true, vertical: 'middle' };
+      ws.getRow(3).height = 16;
+
+      ws.mergeCells('A4:K4');
+      ws.getCell('A4').value = `Total: ${rows.length} data   |   Diexport: ${tglExport}   |   Petugas: ${admin.petugas || '-'}`;
+      ws.getCell('A4').font = { size: 10 };
+      ws.getCell('A4').alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(4).height = 16;
+
+      const headers = ['No Ajuan', 'Tgl Ajuan', 'Nama', 'ID', 'Tingkat / Kelas', 'Kamar / Asrama', 'Keperluan', 'Tujuan', 'Berangkat', 'Kembali', 'Petugas'];
+      ws.addRow(headers);
+      const hr = ws.getRow(5);
+      hr.height = 22;
+      hr.eachCell((c) => {
+        c.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF006100' } };
+        c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        c.border = border;
+      });
+
+      rows.forEach((x, i) => {
+        const r = ws.addRow([x.NoAjuanBerobat, `${x.TglAjuan} ${x.JamAjuan}`, x.Nama, x.Id, `${x.Tingkat} / ${x.Kelas}`, `${x.Kamar} / ${x.Asrama}`, x.KetAjuan, x.TujuanAjuan, x.Berangkat, x.Kembali, x.PetugasAjuan]);
+        r.height = 28;
+        r.eachCell((c) => {
+          c.font = { size: 10 };
+          c.alignment = { vertical: 'middle', wrapText: true };
+          c.border = border;
+          if (i % 2 === 1) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } };
+        });
+        r.getCell(1).alignment = { vertical: 'middle', wrapText: true };
+        r.getCell(3).font = { size: 10, bold: true };
+      });
+
+      ws.columns = [
+        { width: 24 }, { width: 20 }, { width: 30 }, { width: 14 },
+        { width: 18 }, { width: 20 }, { width: 30 }, { width: 30 },
+        { width: 24 }, { width: 24 }, { width: 20 },
+      ];
+      ws.autoFilter = { from: 'A5', to: 'K5' };
+
+      const footRow = ws.rowCount + 2;
+      ws.mergeCells(`A${footRow}:K${footRow}`);
+      ws.getCell(`A${footRow}`).value = `Total data: ${rows.length} ajuan`;
+      ws.getCell(`A${footRow}`).font = { bold: true, size: 11 };
+      ws.mergeCells(`A${footRow + 2}:C${footRow + 2}`);
+      ws.getCell(`A${footRow + 2}`).value = 'Mengetahui,';
+      ws.mergeCells(`H${footRow + 2}:K${footRow + 2}`);
+      ws.getCell(`H${footRow + 2}`).value = `Haurgeulis, ${tglExport}`;
+      ws.mergeCells(`H${footRow + 3}:K${footRow + 3}`);
+      ws.getCell(`H${footRow + 3}`).value = 'Petugas,';
+      ws.mergeCells(`A${footRow + 6}:C${footRow + 6}`);
+      ws.getCell(`A${footRow + 6}`).value = '( Kepala Asrama )';
+      ws.mergeCells(`H${footRow + 6}:K${footRow + 6}`);
+      ws.getCell(`H${footRow + 6}`).value = `( ${admin.petugas || '........................'} )`;
+
       const buf = await wb.xlsx.writeBuffer();
       saveAs(new Blob([buf]), `Ajuan-Berobat-${new Date().toISOString().slice(0, 10)}.xlsx`);
     } catch { setPesan('Gagal export Excel, cek exceljs / file-saver'); }
@@ -225,8 +288,35 @@ export default function DaftarAjuanBerobat() {
     if (!rows.length) { setPesan('Tidak ada data untuk di-export'); return; }
     const w = window.open('', '_blank');
     if (!w) return;
-    const baris = rows.map(x => `<tr><td>${x.NoAjuanBerobat}</td><td>${x.TglAjuan}</td><td>${x.Nama}</td><td>${x.Id}</td><td>${x.Tingkat} ${x.Kelas}</td><td>${x.Kamar} / ${x.Asrama}</td><td>${x.KetAjuan}</td><td>${x.TujuanAjuan}</td><td>${x.Berangkat}</td><td>${x.Kembali}</td><td>${x.PetugasAjuan}</td></tr>`).join('');
-    w.document.write(`<html><head><title>Daftar Ajuan Berobat</title><style>table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #000;padding:4px}th{background:#006100;color:#fff}</style></head><body><h3>DAFTAR AJUAN BEROBAT</h3><p>Total: ${rows.length} data | Filter: Asrama=${asrama || 'Semua'} | Tingkat=${tingkat || 'Semua'} | Kelas=${kelas || 'Semua'}</p><table><thead><tr><th>No Ajuan</th><th>Tanggal</th><th>Nama</th><th>ID</th><th>Tingkat/Kelas</th><th>Kamar/Asrama</th><th>Keperluan</th><th>Tujuan</th><th>Berangkat</th><th>Kembali</th><th>Petugas</th></tr></thead><tbody>${baris}</tbody></table><script>window.print()</script></body></html>`);
+    const tglExport = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+    const baris = rows.map((x, i) => `<tr class="${i % 2 ? 'zebra' : ''}"><td class="no">${i + 1}</td><td>${x.NoAjuanBerobat}</td><td>${x.TglAjuan}</td><td><b>${x.Nama}</b><br/><span class="kecil">${x.Id}</span></td><td>${x.Tingkat} / ${x.Kelas}</td><td>${x.Kamar} / ${x.Asrama}</td><td>${x.KetAjuan}</td><td>${x.TujuanAjuan}</td><td>${x.Berangkat}</td><td>${x.Kembali}</td><td>${x.PetugasAjuan}</td></tr>`).join('');
+    w.document.write(`<html><head><title>Daftar Ajuan Berobat</title><style>
+      @page{size:A4 landscape;margin:12mm} *{box-sizing:border-box}
+      body{font-family:Arial,sans-serif;font-size:10px;color:#111;margin:0;padding:14px}
+      .kop{text-align:center;border-bottom:3px double #006100;padding-bottom:8px;margin-bottom:10px}
+      .kop h1{margin:0;font-size:18px;color:#006100;letter-spacing:1px}
+      .kop h2{margin:2px 0 0;font-size:14px}
+      .info{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:10px}
+      .info td{padding:3px 6px;background:#f2f7f2;border:1px solid #cfe3cf}
+      table.data{border-collapse:collapse;width:100%}
+      table.data th{background:#006100;color:#fff;padding:6px 4px;text-align:left;font-size:10px}
+      table.data td{border:1px solid #999;padding:5px 4px;vertical-align:top}
+      tr.zebra td{background:#f2f2f2}
+      .no,.kecil{text-align:center}.kecil{color:#555}
+      .total{margin-top:8px;font-weight:bold}
+      .ttd{margin-top:26px;display:flex;justify-content:space-between}
+      .ttd div{text-align:center;width:220px}
+      .ttd .nama{margin-top:55px;font-weight:bold}
+      .footer{margin-top:14px;font-size:9px;color:#555;border-top:1px solid #ccc;padding-top:6px;display:flex;justify-content:space-between}
+      @media print{body{padding:0}}
+    </style></head><body>
+      <div class="kop"><h1>PELAYANAN ASRAMA</h1><h2>DAFTAR AJUAN BEROBAT</h2></div>
+      <table class="info"><tr><td><b>Filter:</b> Asrama = ${asrama || 'Semua'} &nbsp;|&nbsp; Tingkat = ${tingkat || 'Semua'} &nbsp;|&nbsp; Kelas = ${kelas || 'Semua'} &nbsp;|&nbsp; Tanggal = ${dari ? fmtTgl(dari) : '-'} s/d ${sampai ? fmtTgl(sampai) : '-'} &nbsp;|&nbsp; Cari = ${search || '-'}</td><td style="text-align:right"><b>Total: ${rows.length} data</b></td></tr></table>
+      <table class="data"><thead><tr><th style="width:28px">No</th><th>No Ajuan</th><th>Tgl Ajuan</th><th>Nama / ID</th><th>Tingkat / Kelas</th><th>Kamar / Asrama</th><th>Keperluan</th><th>Tujuan</th><th>Berangkat</th><th>Kembali</th><th>Petugas</th></tr></thead><tbody>${baris}</tbody></table>
+      <div class="total">Total data: ${rows.length} ajuan</div>
+      <div class="ttd"><div>Mengetahui,<br/>Kepala Asrama<div class="nama">( ______________________ )</div></div><div>Haurgeulis, ${tglExport}<br/>Petugas,<div class="nama">( ${admin.petugas || '______________________'} )</div></div></div>
+      <div class="footer"><span>Dicetak dari Aplikasi Pelayanan Asrama</span><span>Diexport: ${tglExport} oleh ${admin.petugas || '-'}</span></div>
+      <script>window.print()</script></body></html>`);
     w.document.close();
   }
 
@@ -281,10 +371,20 @@ export default function DaftarAjuanBerobat() {
         <span className="text-sm self-center">Total: {rows.length} data</span>
       </div>
 
-      <div className="bg-white rounded shadow overflow-x-auto">
-        <table className="w-full text-sm min-w-">
+      <div className="bg-white rounded shadow overflow-auto max-h-">
+        <table className="w-full text-sm min-w- border-collapse">
           <thead className="bg-green-800 text-white">
-            <tr><th className="px-3 py-2 text-left">No Ajuan</th><th className="px-3 py-2 text-left">Berangkat</th><th className="px-3 py-2 text-left">Nama / ID</th><th className="px-3 py-2 text-left">Tingkat / Kelas</th><th className="px-3 py-2 text-left">Kamar / Asrama</th><th className="px-3 py-2 text-left">Keperluan</th><th className="px-3 py-2 text-left">Tujuan</th><th className="px-3 py-2 text-left">Kembali</th><th className="px-3 py-2 text-left">Aksi</th></tr>
+            <tr>
+              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">No Ajuan</th>
+              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Berangkat</th>
+              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Nama / ID</th>
+              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Tingkat / Kelas</th>
+              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Kamar / Asrama</th>
+              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Keperluan</th>
+              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Tujuan</th>
+              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Kembali</th>
+              <th className="px-3 py-2 text-left sticky top-0 right-0 z-20 bg-green-800 w-">Aksi</th>
+            </tr>
           </thead>
           <tbody>
             {loading && <tr><td colSpan={9} className="px-3 py-4 text-center">Memuat...</td></tr>}
@@ -299,11 +399,13 @@ export default function DaftarAjuanBerobat() {
                 <td className="px-3 py-2">{x.KetAjuan}</td>
                 <td className="px-3 py-2">{x.TujuanAjuan}</td>
                 <td className="px-3 py-2">{x.Kembali}</td>
-                <td className="px-3 py-2 whitespace-nowrap">
-                  <button onClick={() => setDetail(x)} className="bg-blue-600 text-white px-2 py-1 rounded text-xs mr-1">Detail</button>
-                  <button onClick={() => bukaEdit(x)} className="bg-yellow-500 text-white px-2 py-1 rounded text-xs mr-1">Edit</button>
-                  <button onClick={() => cetak(x)} className="bg-green-600 text-white px-2 py-1 rounded text-xs mr-1">Cetak</button>
-                  <button onClick={() => setHapusTarget(x)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Hapus</button>
+                <td className="px-3 py-2 whitespace-nowrap sticky right-0 z-10 bg-white shadow-[-4px_0_8px_rgba(0,0,0,0.08)]">
+                  <div className="flex gap-1">
+                    <button onClick={() => setDetail(x)} className="bg-blue-600 text-white px-2 py-1 rounded text-xs">Detail</button>
+                    <button onClick={() => bukaEdit(x)} className="bg-yellow-500 text-white px-2 py-1 rounded text-xs">Edit</button>
+                    <button onClick={() => cetak(x)} className="bg-green-600 text-white px-2 py-1 rounded text-xs">Cetak</button>
+                    <button onClick={() => setHapusTarget(x)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Hapus</button>
+                  </div>
                 </td>
               </tr>
             ))}
