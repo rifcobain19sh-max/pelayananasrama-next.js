@@ -195,7 +195,7 @@ export default function DaftarSuketBerobat() {
       <div className="bg-white rounded shadow overflow-x-auto">
         <table className="w-full text-sm min-w-">
           <thead className="bg-green-800 text-white">
-            <tr><th className="px-3 py-2 text-left">No Suket</th><th className="px-3 py-2 text-left">Tanggal Suket</th><th className="px-3 py-2 text-left">Nama / ID</th><th className="px-3 py-2 text-left">Tingkat / Kelas</th><th className="px-3 py-2 text-left">Kamar / Asrama</th><th className="px-3 py-2 text-left">Jenis Sakit</th><th className="px-3 py-2 text-left">Sejak</th><th className="px-3 py-2 text-left">Petugas</th><th className="px-3 py-2 text-left">Aksi</th></tr>
+            <tr><th className="px-3 py-2 text-left">No Suket</th><th className="px-3 py-2 text-left">Tanggal Suket</th><th className="px-3 py-2 text-left">Nama / ID</th><th className="px-3 py-2 text-left">Tingkat / Kelas</th><th className="px-3 py-2 text-left">Kamar / Asrama</th><th className="px-3 py-2 text-left">Jenis Sakit</th><th className="px-3 py-2 text-left">Sejak</th><th className="px-3 py-2 text-left">Petugas</th><th className="px-3 py-2 text-left sticky right-0 bg-green-800 z-10 shadow-[-2px_0_5px_rgba(0,0,0,0.2)]">Aksi</th></tr>
           </thead>
           <tbody>
             {loading && <tr><td colSpan={9} className="px-3 py-4 text-center">Memuat...</td></tr>}
@@ -210,7 +210,7 @@ export default function DaftarSuketBerobat() {
                 <td className="px-3 py-2">{x.JenisSakit}</td>
                 <td className="px-3 py-2">{fmtTgl(x.SejakDate || x.Sejak)}</td>
                 <td className="px-3 py-2">{x.Petugas || x.PetugasSuket}</td>
-                <td className="px-3 py-2 whitespace-nowrap">
+                <td className="px-3 py-2 whitespace-nowrap sticky right-0 bg-white z-10 shadow-[-2px_0_5px_rgba(0,0,0,0.1)]">
                   <button onClick={() => setDetail(x)} className="bg-blue-600 text-white px-2 py-1 rounded text-xs mr-1">Detail</button>
                   <button onClick={() => cetak(x)} className="bg-green-600 text-white px-2 py-1 rounded text-xs mr-1">Cetak</button>
                   <button onClick={() => setHapusTarget(x)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Hapus</button>
