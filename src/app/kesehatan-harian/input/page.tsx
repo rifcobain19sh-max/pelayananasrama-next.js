@@ -10,6 +10,27 @@ type Siswa = {
 };
 type DataSakit = { NoDataSakit: string; JenisSakit: string };
 
+function getTodayLocal() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+// Kode Asrama sesuai data asli: Al Madani = MD, Persahabatan = PN
+// Kalau Al Musthafa / Al Fajr / Al Nur kodenya beda di DB, sesuaikan di sini aja
+function kodeAsrama(asrama: string) {
+  const map: Record<string, string> = {
+    'Persahabatan': 'PN',
+    'Al Madani': 'MD',
+    'Al Musthafa': 'MS',
+    'Al Fajr': 'FJ',
+    'Al Nur': 'NR',
+  };
+  return map[asrama] || asrama.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
+}
+
 export default function InputKesehatanHarian() {
   const [id, setId] = useState('');
   const [siswa, setSiswa] = useState<Siswa | null>(null);
@@ -18,12 +39,10 @@ export default function InputKesehatanHarian() {
   const [noDataSakit, setNoDataSakit] = useState('');
   const [jenisSakit, setJenisSakit] = useState('');
   const [ket, setKet] = useState('');
-  const [hariSakit, setHariSakit] = useState(1);
-  const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
+  const [tanggal] = useState(getTodayLocal());
   const [simpanLoading, setSimpanLoading] = useState(false);
   const [pesan, setPesan] = useState('');
 
-  // Form tambah jenis sakit baru
   const [newKode, setNewKode] = useState('');
   const [newJenis, setNewJenis] = useState('');
 
@@ -76,28 +95,45 @@ export default function InputKesehatanHarian() {
       const adminRaw = localStorage.getItem('admin') || localStorage.getItem('user') || '{}';
       let petugas = '';
       try { const a = JSON.parse(adminRaw); petugas = a.NamaAdmin || a.namaAdmin || a.KodeAdmin || ''; } catch {}
+
+      // Format buat SP: TanggalKode = DDMMYY, Tgl = dd/mm/yyyy, Jam = HH:mm WIB
+      const [y, m, d] = tanggal.split('-');
+      const tanggalKode = `${d}${m}${y.slice(2)}`;
+      const tglDisplay = `${d}/${m}/${y}`;
+      const jamNow = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+      const prefixGabungan = `Sick-${siswa.Instansi}-${kodeAsrama(siswa.Asrama)}`;
+
       const r = await fetch(`${API}/api/siswa-sakit/input`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          tanggal, id: siswa.ID, nama: siswa.Nama, gender: siswa.Gender,
+          tanggal, tgl: tglDisplay, jam: jamNow,
+          id: siswa.ID, nama: siswa.Nama, gender: siswa.Gender,
           tingkat: siswa.Tingkat, kelas: siswa.Kelas, asal: siswa.Asal,
           kamar: siswa.Kamar, asrama: siswa.Asrama, instansi: siswa.Instansi,
           noDataSakit, jenisSakit, ketSiswaSakit: ket,
           waliKamar: siswa.WaliKamar || '', petugas,
-          hariSakit: Number(hariSakit) || 1,
+          prefixGabungan, tanggalKode,
+          // hariSakit sengaja nggak dikirim, biar SP yang ngitung otomatis dari kemarin
         }),
       });
       const j = await r.json();
       if (!r.ok) { setPesan(j.error || 'Gagal simpan'); return; }
-      setPesan(`Berhasil disimpan, No Entry: ${j.noEntry}`);
-      setKet(''); setHariSakit(1); setNoDataSakit(''); setJenisSakit('');
+      setPesan(`Berhasil disimpan, No Entry: ${j.noEntry || j.NoEntry || '-'}`);
+      setKet(''); setNoDataSakit(''); setJenisSakit('');
     } catch { setPesan('Gagal simpan, cek koneksi API'); }
     finally { setSimpanLoading(false); }
+  }
+
+  function inputLagi() {
+    setId(''); setSiswa(null); setKet(''); setNoDataSakit(''); setJenisSakit(''); setPesan('');
   }
 
   const fotoUrl = siswa?.url_foto
     ? (siswa.url_foto.startsWith('http') ? siswa.url_foto : `${API}/${siswa.url_foto}`)
     : `${API}/api/pelanggaran/siswa/${siswa?.ID}/foto`;
+
+  const [ty, tm, td] = tanggal.split('-');
+  const tanggalTampil = `${td}/${tm}/${ty}`;
 
   return (
     <div className="p-4 max-w-4xl mx-auto space-y-4">
@@ -115,8 +151,8 @@ export default function InputKesehatanHarian() {
           </button>
         </div>
         {siswa && (
-          <div className="bg-red-50 border border-red-300 rounded p-3 flex gap-4">
-            <img src={fotoUrl} alt={siswa.Nama} className="w-24 h-32 object-cover rounded border bg-white"
+          <div className="bg-red-50 border border-red-300 rounded p-3 flex flex-col sm:flex-row gap-4">
+            <img src={fotoUrl} alt={siswa.Nama} className="w-40 h-52 sm:w-24 sm:h-32 object-cover rounded border bg-white mx-auto sm:mx-0"
               onError={e => { (e.target as HTMLImageElement).src = '/Icon_no_Foto.png'; }} />
             <div className="text-sm space-y-1">
               <p><b>NO INDUK:</b> {siswa.ID}</p>
@@ -133,9 +169,9 @@ export default function InputKesehatanHarian() {
       {/* CARD 2 - DATA SAKIT */}
       <div className="bg-white rounded shadow p-4 space-y-3">
         <h2 className="font-bold">2. Data Sakit</h2>
-        <div>
-          <label className="text-sm font-medium">Tanggal Sakit</label>
-          <input type="date" value={tanggal} onChange={e => setTanggal(e.target.value)} className="w-full border rounded px-3 py-2" />
+        <div className="bg-gray-50 border rounded px-3 py-2 text-sm">
+          <b>Tanggal Sakit:</b> {tanggalTampil} <span className="text-gray-500">(otomatis hari ini, dari sistem)</span><br />
+          <b>Hari Sakit ke-:</b> <span className="text-gray-500">dihitung otomatis oleh SP dari data kemarin</span>
         </div>
         <div>
           <label className="text-sm font-medium">Jenis Sakit (dari TBL_DATA_SAKIT)</label>
@@ -160,10 +196,6 @@ export default function InputKesehatanHarian() {
           <textarea value={ket} onChange={e => setKet(e.target.value)} rows={3} placeholder="Keluhan / keterangan tambahan..."
             className="w-full border rounded px-3 py-2" />
         </div>
-        <div>
-          <label className="text-sm font-medium">Hari Sakit ke-</label>
-          <input type="number" min={1} value={hariSakit} onChange={e => setHariSakit(Number(e.target.value))} className="w-full border rounded px-3 py-2" />
-        </div>
       </div>
 
       {/* CARD 3 - SIMPAN */}
@@ -171,6 +203,11 @@ export default function InputKesehatanHarian() {
         className="w-full bg-red-600 text-white font-bold py-3 rounded disabled:bg-gray-400">
         {simpanLoading ? 'Menyimpan...' : 'SIMPAN KESEHATAN HARIAN'}
       </button>
+      {siswa && (
+        <button onClick={inputLagi} className="w-full bg-gray-200 font-bold py-2 rounded text-sm">
+          Input Siswa Lain
+        </button>
+      )}
     </div>
   );
 }
