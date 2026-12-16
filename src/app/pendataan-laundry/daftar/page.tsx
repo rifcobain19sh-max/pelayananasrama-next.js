@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { getAdmin } from "@/lib/auth";
 
+const API = process.env.NEXT_PUBLIC_API_URL || "https://api.pelayananasrama.my.id";
+
 type LaundryRow = {
   NoTransaksi: string;
   TglTransaksi: string;
@@ -84,7 +86,7 @@ export default function DaftarPendataanLaundry() {
   // Kamar ikut Tingkat, kalau Tingkat kosong tampilkan semua kamar
   useEffect(() => {
     const q = tingkat ? `?tingkat=${tingkat}` : "";
-    fetch(`/api/laundry/kamar${q}`)
+        fetch(`${API}/api/laundry/kamar${q}`)
       .then((r) => r.json())
       .then((j) => {
         const arr = (j.data || j || []).map((x: any) => x.KamarMI ?? x.kamar ?? x);
@@ -110,7 +112,7 @@ export default function DaftarPendataanLaundry() {
         page: String(p),
         pageSize: String(pageSize),
       });
-      const res = await fetch(`/api/laundry/daftar?${qs.toString()}`);
+            const res = await fetch(`${API}/api/laundry/daftar?${qs.toString()}`);
       const j = await res.json();
       if (!res.ok) throw new Error(j.message || j.error || "Gagal load daftar.");
       setList(j.data || []);
@@ -145,7 +147,7 @@ export default function DaftarPendataanLaundry() {
     setDetailData(null);
     setDetailLoading(true);
     try {
-      const res = await fetch(`/api/laundry/detail?noTransaksi=${encodeURIComponent(no)}`);
+          const res = await fetch(`${API}/api/laundry/detail?noTransaksi=${encodeURIComponent(no)}`);
       const j = await res.json();
       if (!res.ok) throw new Error(j.message || "Gagal load detail.");
       setDetailData(j.data || j);
@@ -168,7 +170,7 @@ export default function DaftarPendataanLaundry() {
     }
     setHapusSaving(true);
     try {
-      const res = await fetch("/api/laundry/hapus", {
+            const res = await fetch(`${API}/api/laundry/hapus`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ NoTransaksi: hapusNo, Alasan: hapusAlasan.trim(), NamaAdmin: namaAdmin }),
