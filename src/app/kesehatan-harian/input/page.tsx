@@ -43,8 +43,6 @@ export default function InputKesehatanHarian() {
   const [simpanLoading, setSimpanLoading] = useState(false);
   const [pesan, setPesan] = useState('');
 
-  const [newKode, setNewKode] = useState('');
-  const [newJenis, setNewJenis] = useState('');
 
   useEffect(() => { loadDataSakit(); }, []);
 
@@ -74,18 +72,6 @@ export default function InputKesehatanHarian() {
     setJenisSakit(found ? found.JenisSakit : '');
   }
 
-  async function tambahJenisSakit() {
-    if (!newKode.trim() || !newJenis.trim()) { setPesan('Kode + Jenis Sakit wajib diisi'); return; }
-    try {
-      const r = await fetch(`${API}/api/data-sakit`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ NoDataSakit: newKode.trim(), JenisSakit: newJenis.trim() }),
-      });
-      const j = await r.json();
-      if (!r.ok) { setPesan(j.error || 'Gagal tambah jenis sakit'); return; }
-      setNewKode(''); setNewJenis(''); await loadDataSakit(); setPesan('Jenis Sakit baru berhasil ditambah');
-    } catch { setPesan('Gagal tambah jenis sakit'); }
-  }
 
   async function simpan() {
     if (!siswa) { setPesan('Cari siswa dulu'); return; }
@@ -180,17 +166,7 @@ export default function InputKesehatanHarian() {
             {listSakit.map(x => <option key={x.NoDataSakit} value={x.NoDataSakit}>{x.NoDataSakit} - {x.JenisSakit}</option>)}
           </select>
         </div>
-        <div className="flex gap-2 items-end">
-          <div className="flex-1">
-            <label className="text-sm">Kode Baru</label>
-            <input value={newKode} onChange={e => setNewKode(e.target.value.toUpperCase())} placeholder="S010" className="w-full border rounded px-3 py-2 uppercase" />
-          </div>
-          <div className="flex-[2]">
-            <label className="text-sm">Jenis Sakit Baru</label>
-            <input value={newJenis} onChange={e => setNewJenis(e.target.value)} placeholder="Misal: Sakit Gigi" className="w-full border rounded px-3 py-2" />
-          </div>
-          <button onClick={tambahJenisSakit} className="bg-green-600 text-white px-3 py-2 rounded text-sm">+ Tambah</button>
-        </div>
+
         <div>
           <label className="text-sm font-medium">Keterangan Sakit</label>
           <textarea value={ket} onChange={e => setKet(e.target.value)} rows={3} placeholder="Keluhan / keterangan tambahan..."
