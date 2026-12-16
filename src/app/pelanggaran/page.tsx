@@ -14,7 +14,15 @@ type Row = {
   CatatanPelanggaran?: string; FotoPelanggaran?: string | null; url_foto?: string | null
 }
 
-function tipeDariKode(kode: string) {
+function hariIni() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`; // 2026-12-16
+}
+
+function tipeDariKode(kode: string) {  const [f, setF] = useState({ asrama: '', admin: '', tingkat: '', kelas: '', kamar: '', id: '', asal: '', tipe: '', tglAwal: '', tglAkhir: '' })
   if (kode.startsWith('KSR')) return 'Ringan'
   if (kode.startsWith('KSS')) return 'Sedang'
   if (kode.startsWith('KSB')) return 'Berat'
@@ -56,7 +64,7 @@ function getAdmin() {
 
 export default function DaftarPelanggaran() {
   const [admin, setAdmin] = useState<any>({ LevelAdmin: '', AsramaAdmin: '' })
-  const [f, setF] = useState({ asrama: '', admin: '', tingkat: '', kelas: '', kamar: '', id: '', asal: '', tipe: '', tglAwal: '', tglAkhir: '' })
+   const [f, setF] = useState({ asrama: '', admin: '', tingkat: '', kelas: '', kamar: '', id: '', asal: '', tipe: '', tglAwal: hariIni(), tglAkhir: hariIni() })
   const [opt, setOpt] = useState<any>({ asrama: [], admin: [], tingkat: [], kelas: [], kamar: [], asal: [], tipe: [] })
   const [rows, setRows] = useState<Row[]>([])
   const tampilRows = rows.filter((r) => {
@@ -138,7 +146,7 @@ export default function DaftarPelanggaran() {
           return
         }
         setAdmin(a)
-        const initF = { asrama: '', admin: '', tingkat: '', kelas: '', kamar: '', id: '', asal: '', tipe: '', tglAwal: '', tglAkhir: '' }
+               const initF = { asrama: '', admin: '', tingkat: '', kelas: '', kamar: '', id: '', asal: '', tipe: '', tglAwal: hariIni(), tglAkhir: hariIni() }
         if ((a.LevelAdmin || '').toUpperCase() !== 'CREATOR' && a.AsramaAdmin) initF.asrama = a.AsramaAdmin
         setF(initF)
         loadOptions(initF.asrama, '', a)
@@ -152,7 +160,7 @@ export default function DaftarPelanggaran() {
   useEffect(() => { if (admin.AsramaAdmin || admin.LevelAdmin) loadOptions(f.asrama, f.tingkat, admin) }, [f.asrama, f.tingkat])
 
   function reset() {
-    const nf = { asrama: lockedAsrama || '', admin: '', tingkat: '', kelas: '', kamar: '', id: '', asal: '', tipe: '', tglAwal: '', tglAkhir: '' }
+    const nf = { asrama: lockedAsrama || '', admin: '', tingkat: '', kelas: '', kamar: '', id: '', asal: '', tipe: '', tglAwal: hariIni(), tglAkhir: hariIni() }
     setF(nf); setShowAdv(false); setTimeout(() => load(admin, nf), 50)
   }
 
