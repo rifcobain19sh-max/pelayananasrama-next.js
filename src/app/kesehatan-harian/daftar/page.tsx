@@ -29,9 +29,13 @@ function getAdmin() {
 
 function fmtTgl(iso: string) {
   if (!iso) return '-';
-  const d = new Date(iso + 'T00:00:00');
-  if (isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+  const tanggal = String(iso).slice(0, 10);
+  const p = tanggal.split('-');
+  if (p.length !== 3) return iso;
+  const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const bln = parseInt(p[1], 10);
+  if (!bln || bln < 1 || bln > 12) return iso;
+  return parseInt(p[2], 10) + ' ' + bulan[bln - 1] + ' ' + p[0];
 }
 
 export default function DaftarKesehatanHarian() {
@@ -207,9 +211,9 @@ export default function DaftarKesehatanHarian() {
       </div>
 
       <div className="bg-white rounded shadow overflow-x-auto">
-        <table className="w-full text-sm min-w-">
+       <table className="w-full text-sm min-w-">
           <thead className="bg-green-800 text-white">
-            <tr><th className="px-3 py-2 text-left">No Entry</th><th className="px-3 py-2 text-left">Tanggal</th><th className="px-3 py-2 text-left">Nama / ID</th><th className="px-3 py-2 text-left">Tingkat / Kelas</th><th className="px-3 py-2 text-left">Kamar / Asrama</th><th className="px-3 py-2 text-left">Jenis Sakit</th><th className="px-3 py-2 text-left">Hari</th><th className="px-3 py-2 text-left">Petugas</th><th className="px-3 py-2 text-left">Aksi</th></tr>
+            <tr><th className="px-3 py-2 text-left">No Entry</th><th className="px-3 py-2 text-left">Tanggal</th><th className="px-3 py-2 text-left">Nama / ID</th><th className="px-3 py-2 text-left">Tingkat / Kelas</th><th className="px-3 py-2 text-left">Kamar / Asrama</th><th className="px-3 py-2 text-left">Jenis Sakit</th><th className="px-3 py-2 text-left">Hari</th><th className="px-3 py-2 text-left">Petugas</th><th className="px-3 py-2 text-left sticky right-0 bg-green-800 z-10 shadow-[-2px_0_5px_rgba(0,0,0,0.2)]">Aksi</th></tr>
           </thead>
           <tbody>
             {loading && <tr><td colSpan={9} className="px-3 py-4 text-center">Memuat...</td></tr>}
@@ -224,7 +228,7 @@ export default function DaftarKesehatanHarian() {
                 <td className="px-3 py-2">{x.JenisSakit}</td>
                 <td className="px-3 py-2">Hari ke-{x.HariSakit}</td>
                 <td className="px-3 py-2">{x.PetugasSiswaSakit}</td>
-                <td className="px-3 py-2 whitespace-nowrap">
+                <td className="px-3 py-2 whitespace-nowrap sticky right-0 bg-white z-10 shadow-[-2px_0_5px_rgba(0,0,0,0.1)]">
                   <button onClick={() => setDetail(x)} className="bg-blue-600 text-white px-2 py-1 rounded text-xs mr-1">Detail</button>
                   <button onClick={() => setHapusTarget(x)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Hapus</button>
                 </td>
