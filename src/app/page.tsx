@@ -29,14 +29,26 @@ export default function Dashboard() {
     // FIX: new Date() harus di dalam useEffect, jangan di render.
     // Kalau di render, Next.js anggap unstable dan build gagal.
     setTodayStr(new Date().toDateString())
-    const a = getAdmin()
+    const a: any = getAdmin()
     if (!a) return
-    const lvl = (a.LevelAdmin || '').toUpperCase()
-    if (lvl === 'KONTRIBUTOR') {
-      router.replace('/pelanggaran/input')
+    const kodeAdmin = a.KodeAdmin || a.kodeAdmin || ''
+    if (!kodeAdmin) {
+      setLevelAdmin(a.LevelAdmin); setAsramaAdmin(a.AsramaAdmin)
       return
     }
-    setLevelAdmin(a.LevelAdmin); setAsramaAdmin(a.AsramaAdmin)
+    // Guard DB-driven: kalau nggak punya WEB_DASHBOARD, lempar ke menu pertama yang dia punya
+    fetch(`${API}/api/menu?kodeAdmin=${encodeURIComponent(kodeAdmin)}`)
+      .then((r) => r.json())
+      .then((menus) => {
+        const codes = Array.isArray(menus) ? menus.map((m: any) => m.KodeMenu) : []
+        if (!codes.includes('WEB_DASHBOARD')) {
+          const first = Array.isArray(menus) && menus[0] ? menus[0].Route : '/pelanggaran/input'
+          router.replace(first)
+          return
+        }
+        setLevelAdmin(a.LevelAdmin); setAsramaAdmin(a.AsramaAdmin)
+      })
+      .catch(() => { setLevelAdmin(a.LevelAdmin); setAsramaAdmin(a.AsramaAdmin) })
   }, [])
 
   useEffect(() => {

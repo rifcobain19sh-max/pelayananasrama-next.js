@@ -122,17 +122,31 @@ export default function DaftarPelanggaran() {
 
   useEffect(() => {
     const a = getAdmin()
-    const lvl = (a.LevelAdmin || '').toUpperCase()
-    if (lvl === 'KONTRIBUTOR' || lvl === 'OPERATOR' || lvl === 'PIKET') {
+    const kodeAdmin = (a as any).KodeAdmin || ''
+    if (!kodeAdmin) {
       window.location.replace('/pelanggaran/input')
       return
     }
-    setAdmin(a)
-    const initF = { asrama: '', admin: '', tingkat: '', kelas: '', kamar: '', id: '', asal: '', tipe: '', tglAwal: '', tglAkhir: '' }
-    if ((a.LevelAdmin || '').toUpperCase() !== 'CREATOR' && a.AsramaAdmin) initF.asrama = a.AsramaAdmin
-    setF(initF)
-    loadOptions(initF.asrama, '', a)
-    load(a, initF)
+    // Guard DB-driven: cek TRX_KESISWAAN_DAFTAR dari /api/menu
+    fetch(`${API}/api/menu?kodeAdmin=${encodeURIComponent(kodeAdmin)}`)
+      .then((r) => r.json())
+      .then((menus) => {
+        const codes = Array.isArray(menus) ? menus.map((m: any) => m.KodeMenu) : []
+        if (!codes.includes('TRX_KESISWAAN_DAFTAR')) {
+          const first = Array.isArray(menus) && menus[0] ? menus[0].Route : '/pelanggaran/input'
+          window.location.replace(first)
+          return
+        }
+        setAdmin(a)
+        const initF = { asrama: '', admin: '', tingkat: '', kelas: '', kamar: '', id: '', asal: '', tipe: '', tglAwal: '', tglAkhir: '' }
+        if ((a.LevelAdmin || '').toUpperCase() !== 'CREATOR' && a.AsramaAdmin) initF.asrama = a.AsramaAdmin
+        setF(initF)
+        loadOptions(initF.asrama, '', a)
+        load(a, initF)
+      })
+      .catch(() => {
+        window.location.replace('/pelanggaran/input')
+      })
   }, [])
 
   useEffect(() => { if (admin.AsramaAdmin || admin.LevelAdmin) loadOptions(f.asrama, f.tingkat, admin) }, [f.asrama, f.tingkat])

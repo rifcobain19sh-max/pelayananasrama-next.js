@@ -26,10 +26,22 @@ export default function LoginPage() {
       if (!res.ok) throw new Error(data.error || 'Login gagal')
       const admin = data.admin || data
       setAdmin(admin)
-      const lvl = (admin?.LevelAdmin || '').toUpperCase()
-      if (lvl === 'KONTRIBUTOR') {
-        router.replace('/pelanggaran/input')
-      } else {
+      // Guard DB-driven: cek menu dari /api/menu, bukan dari LevelAdmin
+      const kodeAdmin = admin?.KodeAdmin || admin?.kodeAdmin || ''
+      try {
+        const menuRes = await fetch(`${API}/api/menu?kodeAdmin=${encodeURIComponent(kodeAdmin)}`)
+        const menus = await menuRes.json()
+        const codes = Array.isArray(menus) ? menus.map((m: any) => m.KodeMenu) : []
+        if (codes.includes('WEB_DASHBOARD')) {
+          router.replace('/')
+        } else if (codes.includes('TRX_KESISWAAN_INPUT')) {
+          router.replace('/pelanggaran/input')
+        } else if (menus[0]?.Route) {
+          router.replace(menus[0].Route)
+        } else {
+          router.replace('/pelanggaran/input')
+        }
+      } catch {
         router.replace('/')
       }
     } catch (err: any) {
