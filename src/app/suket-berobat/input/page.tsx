@@ -18,16 +18,15 @@ function getTodayLocal() {
   return `${y}-${m}-${day}`;
 }
 
+import { getAdmin as getAdminLib } from '@/lib/auth';
+
 function getAdmin() {
-  try {
-    const raw = localStorage.getItem('admin') || localStorage.getItem('user') || '{}';
-    const a = JSON.parse(raw);
-    return {
-      petugas: a.NamaAdmin || a.namaAdmin || '',
-      level: String(a.LevelAdmin || a.levelAdmin || '').toUpperCase(),
-      asramaAdmin: a.AsramaAdmin || a.asramaAdmin || '',
-    };
-  } catch { return { petugas: '', level: '', asramaAdmin: '' }; }
+  const a: any = getAdminLib();
+  return {
+    petugas: a?.NamaAdmin || a?.namaAdmin || a?.Nama || '',
+    level: String(a?.LevelAdmin || a?.levelAdmin || '').toUpperCase(),
+    asramaAdmin: a?.AsramaAdmin || a?.asramaAdmin || '',
+  };
 }
 
 export default function InputSuketBerobat() {
