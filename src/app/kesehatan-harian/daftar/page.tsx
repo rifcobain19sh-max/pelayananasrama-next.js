@@ -37,7 +37,13 @@ function fmtTgl(iso: string) {
   if (!bln || bln < 1 || bln > 12) return iso;
   return parseInt(p[2], 10) + ' ' + bulan[bln - 1] + ' ' + p[0];
 }
-
+function hariIni() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`; // 2026-12-16
+}
 export default function DaftarKesehatanHarian() {
   const [admin, setAdmin] = useState({ petugas: '', level: '', asramaAdmin: '' });
   const [rows, setRows] = useState<Row[]>([]);
@@ -47,8 +53,8 @@ export default function DaftarKesehatanHarian() {
   const [tingkat, setTingkat] = useState('');
   const [kelas, setKelas] = useState('');
   const [jenisSakit, setJenisSakit] = useState('');
-  const [dari, setDari] = useState('');
-  const [sampai, setSampai] = useState('');
+  const [dari, setDari] = useState(hariIni());
+  const [sampai, setSampai] = useState(hariIni());
   const [search, setSearch] = useState('');
   const [listSakit, setListSakit] = useState<DataSakit[]>([]);
   const [detail, setDetail] = useState<Row | null>(null);
@@ -94,7 +100,7 @@ export default function DaftarKesehatanHarian() {
   function cari() { loadData(); }
   function resetFilter() {
     const adm = getAdmin();
-    setTingkat(''); setKelas(''); setJenisSakit(''); setDari(''); setSampai(''); setSearch('');
+    setTingkat(''); setKelas(''); setJenisSakit(''); setDari(hariIni()); setSampai(hariIni()); setSearch('');
     if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin) setAsrama(adm.asramaAdmin);
     else setAsrama('');
     setTimeout(loadData, 50);
