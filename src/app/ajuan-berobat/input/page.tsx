@@ -37,15 +37,65 @@ function formatDesktopDateTime(v: string) {
 }
 
 function getAdmin() {
+  const kosong = { petugas: '', level: '', asramaAdmin: '' };
   try {
-    const raw = localStorage.getItem('admin') || localStorage.getItem('user') || '{}';
-    const a = JSON.parse(raw);
-    return {
-      petugas: a.NamaAdmin || a.namaAdmin || '',
-      level: String(a.LevelAdmin || a.levelAdmin || '').toUpperCase(),
-      asramaAdmin: a.AsramaAdmin || a.asramaAdmin || '',
+    const pick = (o: any) => {
+      if (!o || typeof o !== 'object') return null;
+      const petugas = o.NamaAdmin || o.namaAdmin || o.Nama || o.nama || o.NamaUser || o.namaUser || o.Name || o.name || o.Petugas || o.petugas || '';
+      const level = String(o.LevelAdmin || o.levelAdmin || o.Level || o.level || o.Role || o.role || '');
+      const asramaAdmin = o.AsramaAdmin || o.asramaAdmin || o.Asrama || o.asrama || '';
+      if (petugas || level || asramaAdmin) return { petugas, level: level.toUpperCase(), asramaAdmin };
+      return null;
     };
-  } catch { return { petugas: '', level: '', asramaAdmin: '' }; }
+
+    // 1. Kunci yang umum
+    const keys = ['admin', 'user', 'userLogin', 'login', 'auth', 'session', 'currentUser', 'profile', 'adminLogin'];
+    for (const k of keys) {
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        const found = pick(parsed?.admin || parsed?.user || parsed?.data || parsed);
+        if (found) return found;
+      } catch {}
+    }
+
+    // 2. Sapu semua kunci yang ada di localStorage
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        const found = pick(parsed?.admin || parsed?.user || parsed?.data || parsed);
+        if (found) return found;
+      } catch {}
+    }
+
+    // 3. Kalau disimpan terpisah kayak NamaAdmin / LevelAdmin / AsramaAdmin
+    const petugasLangsung = localStorage.getItem('NamaAdmin') || localStorage.getItem('namaAdmin') || localStorage.getItem('Nama') || localStorage.getItem('nama') || '';
+    if (petugasLangsung) {
+      return {
+        petugas: petugasLangsung,
+        level: String(localStorage.getItem('LevelAdmin') || localStorage.getItem('levelAdmin') || '').toUpperCase(),
+        asramaAdmin: localStorage.getItem('AsramaAdmin') || localStorage.getItem('asramaAdmin') || '',
+      };
+    }
+
+    // 4. Jaga-jaga kalau login disimpan di sessionStorage
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (!k) continue;
+      try {
+        const parsed = JSON.parse(sessionStorage.getItem(k) || '');
+        const found = pick(parsed?.admin || parsed?.user || parsed?.data || parsed);
+        if (found) return found;
+      } catch {}
+    }
+
+    return kosong;
+  } catch { return kosong; }
 }
 
 function normalizeAsrama(s: string) {
