@@ -1,0 +1,268 @@
+'use client';
+import { useEffect, useState } from 'react';
+
+const API = 'https://api.pelayananasrama.my.id';
+
+type Row = {
+  IdSiswaSakit: number; TglSakitDate: string; NoEntrySiswaSakit: string; NoUrut: number;
+  Id: string; Nama: string; Gender: string; Tingkat: string; Kelas: string; Asal: string;
+  Kamar: string; Asrama: string; Instansi: string; NoDataSakit: string; JenisSakit: string;
+  TglSiswaSakit: string; JamSiswaSakit: string; KetSiswaSakit: string;
+  WaliKamar: string; PetugasSiswaSakit: string; HariSakit: number;
+};
+type DataSakit = { NoDataSakit: string; JenisSakit: string };
+
+const LIST_ASRAMA = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al Nur'];
+const LIST_TINGKAT = ['Kelas 01', 'Kelas 02', 'Kelas 03', 'Kelas 04', 'Kelas 05', 'Kelas 06', 'Kelas 07', 'Kelas 08', 'Kelas 09', 'Kelas 10', 'Kelas 11', 'Kelas 12'];
+
+function getAdmin() {
+  try {
+    const raw = localStorage.getItem('admin') || localStorage.getItem('user') || '{}';
+    const a = JSON.parse(raw);
+    return {
+      petugas: a.NamaAdmin || a.namaAdmin || '',
+      level: String(a.LevelAdmin || a.levelAdmin || '').toUpperCase(),
+      asramaAdmin: a.AsramaAdmin || a.asramaAdmin || '',
+    };
+  } catch { return { petugas: '', level: '', asramaAdmin: '' }; }
+}
+
+function fmtTgl(iso: string) {
+  if (!iso) return '-';
+  const d = new Date(iso + 'T00:00:00');
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
+export default function DaftarKesehatanHarian() {
+  const [admin, setAdmin] = useState({ petugas: '', level: '', asramaAdmin: '' });
+  const [rows, setRows] = useState<Row[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [pesan, setPesan] = useState('');
+  const [asrama, setAsrama] = useState('');
+  const [tingkat, setTingkat] = useState('');
+  const [kelas, setKelas] = useState('');
+  const [jenisSakit, setJenisSakit] = useState('');
+  const [dari, setDari] = useState('');
+  const [sampai, setSampai] = useState('');
+  const [search, setSearch] = useState('');
+  const [listSakit, setListSakit] = useState<DataSakit[]>([]);
+  const [detail, setDetail] = useState<Row | null>(null);
+  const [hapusTarget, setHapusTarget] = useState<Row | null>(null);
+
+  useEffect(() => {
+    const adm = getAdmin();
+    setAdmin(adm);
+    // Non-Creator dikunci Asrama-nya, samain kayak Daftar Catatan Pelajar
+    if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin) setAsrama(adm.asramaAdmin);
+    loadDataSakit();
+  }, []);
+
+  useEffect(() => { loadData(); }, [asrama, tingkat, kelas, jenisSakit, dari, sampai]);
+
+  async function loadDataSakit() {
+    try {
+      const r = await fetch(`${API}/api/data-sakit`);
+      const j = await r.json();
+      setListSakit(Array.isArray(j) ? j : []);
+    } catch { setListSakit([]); }
+  }
+
+  async function loadData() {
+    setLoading(true);
+    try {
+      const q = new URLSearchParams();
+      if (asrama) q.set('asrama', asrama);
+      if (tingkat) q.set('tingkat', tingkat);
+      if (kelas.trim()) q.set('kelas', kelas.trim());
+      if (jenisSakit) q.set('jenisSakit', jenisSakit);
+      if (dari) q.set('dari', dari);
+      if (sampai) q.set('sampai', sampai);
+      if (search.trim()) q.set('search', search.trim());
+      const r = await fetch(`${API}/api/siswa-sakit/filter?${q.toString()}`);
+      const j = await r.json();
+      if (!r.ok) { setPesan(j.error || 'Gagal load data'); setRows([]); return; }
+      setRows(Array.isArray(j) ? j : []);
+    } catch { setPesan('Gagal load data, cek koneksi API'); setRows([]); }
+    finally { setLoading(false); }
+  }
+
+  function cari() { loadData(); }
+  function resetFilter() {
+    const adm = getAdmin();
+    setTingkat(''); setKelas(''); setJenisSakit(''); setDari(''); setSampai(''); setSearch('');
+    if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin) setAsrama(adm.asramaAdmin);
+    else setAsrama('');
+    setTimeout(loadData, 50);
+  }
+
+  async function hapus() {
+    if (!hapusTarget) return;
+    const adm = getAdmin();
+    if (!adm.petugas) { setPesan('Login tidak ditemukan, silakan login ulang.'); return; }
+    try {
+      const r = await fetch(`${API}/api/siswa-sakit/${encodeURIComponent(hapusTarget.NoEntrySiswaSakit)}?petugas=${encodeURIComponent(adm.petugas)}`, { method: 'DELETE' });
+      const j = await r.json();
+      if (!r.ok) { setPesan(j.error || 'Gagal hapus'); return; }
+      setPesan(`Berhasil hapus ${hapusTarget.NoEntrySiswaSakit}, tercatat di log.`);
+      setHapusTarget(null);
+      loadData();
+    } catch { setPesan('Gagal hapus, cek koneksi API'); }
+  }
+
+  async function exportExcel() {
+    if (!rows.length) { setPesan('Tidak ada data untuk di-export'); return; }
+    try {
+      const ExcelJS = (await import('exceljs')).default;
+      const { saveAs } = await import('file-saver');
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Kesehatan Harian');
+      ws.mergeCells('A1:L1');
+      ws.getCell('A1').value = 'DAFTAR KESEHATAN HARIAN - PELAYANAN ASRAMA';
+      ws.getCell('A1').font = { bold: true, size: 14 };
+      ws.mergeCells('A2:L2');
+      ws.getCell('A2').value = `Filter: Asrama=${asrama || 'Semua'} | Tingkat=${tingkat || 'Semua'} | Kelas=${kelas || 'Semua'} | Jenis=${jenisSakit || 'Semua'} | Tanggal=${dari || '-'} s/d ${sampai || '-'} | Cari=${search || '-'}`;
+      ws.getCell('A2').font = { size: 10, italic: true };
+      ws.mergeCells('A3:L3');
+      ws.getCell('A3').value = `Total: ${rows.length} data | Diexport: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })} oleh ${admin.petugas || '-'}`;
+      ws.getCell('A3').font = { size: 10 };
+      const header = ['No Entry', 'Tanggal', 'Nama', 'ID', 'Tingkat', 'Kelas', 'Kamar', 'Asrama', 'Jenis Sakit', 'Hari Ke-', 'Keterangan', 'Petugas'];
+      ws.addRow(header);
+      const hr = ws.getRow(4);
+      hr.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      hr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF006100' } };
+      rows.forEach(x => ws.addRow([x.NoEntrySiswaSakit, fmtTgl(x.TglSakitDate), x.Nama, x.Id, x.Tingkat, x.Kelas, x.Kamar, x.Asrama, x.JenisSakit, x.HariSakit, x.KetSiswaSakit, x.PetugasSiswaSakit]));
+      ws.columns.forEach(c => { c.width = 20; });
+      ws.getColumn(3).width = 35; ws.getColumn(11).width = 40;
+      const buf = await wb.xlsx.writeBuffer();
+      saveAs(new Blob([buf]), `Kesehatan-Harian-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    } catch { setPesan('Gagal export Excel, cek exceljs / file-saver'); }
+  }
+
+  function exportPDF() {
+    if (!rows.length) { setPesan('Tidak ada data untuk di-export'); return; }
+    const w = window.open('', '_blank');
+    if (!w) return;
+    const baris = rows.map(x => `<tr><td>${x.NoEntrySiswaSakit}</td><td>${fmtTgl(x.TglSakitDate)}</td><td>${x.Nama}</td><td>${x.Id}</td><td>${x.Tingkat} ${x.Kelas}</td><td>${x.Kamar} / ${x.Asrama}</td><td>${x.JenisSakit}</td><td>${x.HariSakit}</td><td>${x.KetSiswaSakit || ''}</td><td>${x.PetugasSiswaSakit || ''}</td></tr>`).join('');
+    w.document.write(`<html><head><title>Daftar Kesehatan Harian</title><style>table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #000;padding:4px}th{background:#006100;color:#fff}</style></head><body><h3>DAFTAR KESEHATAN HARIAN</h3><p>Total: ${rows.length} data | Filter: Asrama=${asrama || 'Semua'} | Tingkat=${tingkat || 'Semua'} | Jenis=${jenisSakit || 'Semua'}</p><table><thead><tr><th>No Entry</th><th>Tanggal</th><th>Nama</th><th>ID</th><th>Tingkat/Kelas</th><th>Kamar/Asrama</th><th>Jenis Sakit</th><th>Hari</th><th>Keterangan</th><th>Petugas</th></tr></thead><tbody>${baris}</tbody></table><script>window.print()</script></body></html>`);
+    w.document.close();
+  }
+
+  const asramaTerkunci = admin.level && admin.level !== 'CREATOR' && !!admin.asramaAdmin;
+
+  return (
+    <div className="p-4 max-w-7xl mx-auto space-y-4">
+      <h1 className="text-xl font-bold">Daftar Kesehatan Harian</h1>
+      {pesan && <div className="bg-yellow-100 border border-yellow-400 p-3 rounded text-sm">{pesan}</div>}
+
+      <div className="bg-white rounded shadow p-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div>
+          <label className="text-sm font-medium">Asrama</label>
+          <select value={asrama} onChange={e => setAsrama(e.target.value)} disabled={!!asramaTerkunci} className="w-full border rounded px-3 py-2 disabled:bg-gray-100">
+            <option value="">Semua Asrama</option>
+            {LIST_ASRAMA.map(x => <option key={x} value={x}>{x}</option>)}
+          </select>
+          {asramaTerkunci && <p className="text-xs text-gray-500">Dikunci Asrama {admin.asramaAdmin}</p>}
+        </div>
+        <div>
+          <label className="text-sm font-medium">Tingkat</label>
+          <select value={tingkat} onChange={e => setTingkat(e.target.value)} className="w-full border rounded px-3 py-2">
+            <option value="">Semua Tingkat</option>
+            {LIST_TINGKAT.map(x => <option key={x} value={x}>{x}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="text-sm font-medium">Kelas</label>
+          <input value={kelas} onChange={e => setKelas(e.target.value)} placeholder="misal X.A / 8-B-05" className="w-full border rounded px-3 py-2" />
+        </div>
+        <div>
+          <label className="text-sm font-medium">Jenis Sakit</label>
+          <select value={jenisSakit} onChange={e => setJenisSakit(e.target.value)} className="w-full border rounded px-3 py-2">
+            <option value="">Semua Jenis</option>
+            {listSakit.map(x => <option key={x.NoDataSakit} value={x.JenisSakit}>{x.JenisSakit}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="text-sm font-medium">Dari Tanggal</label>
+          <input type="date" value={dari} onChange={e => setDari(e.target.value)} className="w-full border rounded px-3 py-2" />
+        </div>
+        <div>
+          <label className="text-sm font-medium">Sampai Tanggal</label>
+          <input type="date" value={sampai} onChange={e => setSampai(e.target.value)} className="w-full border rounded px-3 py-2" />
+        </div>
+        <div className="md:col-span-2">
+          <label className="text-sm font-medium">Cari Nama / ID / No Entry</label>
+          <div className="flex gap-2">
+            <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && cari()} placeholder="Ketik nama / ID / No Entry" className="flex-1 border rounded px-3 py-2" />
+            <button onClick={cari} className="bg-blue-600 text-white px-4 py-2 rounded">Cari</button>
+            <button onClick={resetFilter} className="bg-gray-200 px-4 py-2 rounded">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex gap-2">
+        <button onClick={exportExcel} className="bg-green-700 text-white px-4 py-2 rounded text-sm">Export Excel</button>
+        <button onClick={exportPDF} className="bg-red-700 text-white px-4 py-2 rounded text-sm">Export PDF</button>
+        <span className="text-sm self-center">Total: {rows.length} data</span>
+      </div>
+
+      <div className="bg-white rounded shadow overflow-x-auto">
+        <table className="w-full text-sm min-w-">
+          <thead className="bg-green-800 text-white">
+            <tr><th className="px-3 py-2 text-left">No Entry</th><th className="px-3 py-2 text-left">Tanggal</th><th className="px-3 py-2 text-left">Nama / ID</th><th className="px-3 py-2 text-left">Tingkat / Kelas</th><th className="px-3 py-2 text-left">Kamar / Asrama</th><th className="px-3 py-2 text-left">Jenis Sakit</th><th className="px-3 py-2 text-left">Hari</th><th className="px-3 py-2 text-left">Petugas</th><th className="px-3 py-2 text-left">Aksi</th></tr>
+          </thead>
+          <tbody>
+            {loading && <tr><td colSpan={9} className="px-3 py-4 text-center">Memuat...</td></tr>}
+            {!loading && !rows.length && <tr><td colSpan={9} className="px-3 py-4 text-center">Tidak ada data</td></tr>}
+            {rows.map(x => (
+              <tr key={x.IdSiswaSakit} className="border-t">
+                <td className="px-3 py-2 font-mono text-xs">{x.NoEntrySiswaSakit}</td>
+                <td className="px-3 py-2">{fmtTgl(x.TglSakitDate)}</td>
+                <td className="px-3 py-2"><b>{x.Nama}</b><br /><span className="text-xs text-gray-500">{x.Id}</span></td>
+                <td className="px-3 py-2">{x.Tingkat}<br />{x.Kelas}</td>
+                <td className="px-3 py-2">{x.Kamar}<br />{x.Asrama}</td>
+                <td className="px-3 py-2">{x.JenisSakit}</td>
+                <td className="px-3 py-2">Hari ke-{x.HariSakit}</td>
+                <td className="px-3 py-2">{x.PetugasSiswaSakit}</td>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  <button onClick={() => setDetail(x)} className="bg-blue-600 text-white px-2 py-1 rounded text-xs mr-1">Detail</button>
+                  <button onClick={() => setHapusTarget(x)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Hapus</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {detail && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setDetail(null)}>
+          <div className="bg-white rounded shadow max-w-2xl w-full p-4 space-y-2 text-sm max-h- overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <h2 className="font-bold text-lg">Detail Kesehatan - {detail.NoEntrySiswaSakit}</h2>
+            <p><b>Tanggal:</b> {fmtTgl(detail.TglSakitDate)} {detail.JamSiswaSakit}</p>
+            <p><b>Nama:</b> {detail.Nama} ({detail.Id}) - {detail.Gender}</p>
+            <p><b>Tingkat:</b> {detail.Tingkat} | <b>Kelas:</b> {detail.Kelas} | <b>Kamar:</b> {detail.Kamar} | <b>Asrama:</b> {detail.Asrama}</p>
+            <p><b>Asal:</b> {detail.Asal} | <b>Instansi:</b> {detail.Instansi}</p>
+            <p><b>Jenis Sakit:</b> {detail.JenisSakit} ({detail.NoDataSakit})</p>
+            <p><b>Hari Sakit ke-:</b> {detail.HariSakit} | <b>No Urut:</b> {detail.NoUrut}</p>
+            <p><b>Keterangan:</b> {detail.KetSiswaSakit || '-'}</p>
+            <p><b>Wali Kamar:</b> {detail.WaliKamar || '-'} | <b>Petugas:</b> {detail.PetugasSiswaSakit}</p>
+            <button onClick={() => setDetail(null)} className="w-full bg-gray-200 py-2 rounded">Tutup</button>
+          </div>
+        </div>
+      )}
+
+      {hapusTarget && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setHapusTarget(null)}>
+          <div className="bg-white rounded shadow max-w-md w-full p-4 space-y-3" onClick={e => e.stopPropagation()}>
+            <h2 className="font-bold">Hapus Data?</h2>
+            <p className="text-sm">Yakin hapus <b>{hapusTarget.NoEntrySiswaSakit}</b> - {hapusTarget.Nama}? Data akan tercatat di log hapus.</p>
+            <div className="flex gap-2">
+              <button onClick={hapus} className="flex-1 bg-red-600 text-white py-2 rounded">Ya, Hapus</button>
+              <button onClick={() => setHapusTarget(null)} className="flex-1 bg-gray-200 py-2 rounded">Batal</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
