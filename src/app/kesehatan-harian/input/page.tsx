@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-
+import { getAdmin as getAdminLib } from '@/lib/auth';
 const API = 'https://api.pelayananasrama.my.id';
 
 type Siswa = {
@@ -30,15 +30,13 @@ function kodeAsrama(asrama: string) {
 }
 
 function getAdmin() {
-  try {
-    const raw = localStorage.getItem('admin') || localStorage.getItem('user') || '{}';
-    const a = JSON.parse(raw);
-    return {
-      petugas: a.NamaAdmin || a.namaAdmin || '',
-      level: String(a.LevelAdmin || a.levelAdmin || '').toUpperCase(),
-      asramaAdmin: a.AsramaAdmin || a.asramaAdmin || '',
-    };
-  } catch { return { petugas: '', level: '', asramaAdmin: '' }; }
+  const a: any = getAdminLib();
+  if (!a) return { petugas: '', level: '', asramaAdmin: '' };
+  return {
+    petugas: a.NamaAdmin || a.namaAdmin || a.Nama || a.nama || '',
+    level: String(a.LevelAdmin || a.levelAdmin || '').toUpperCase(),
+    asramaAdmin: a.AsramaAdmin || a.asramaAdmin || '',
+  };
 }
 
 export default function InputKesehatanHarian() {
