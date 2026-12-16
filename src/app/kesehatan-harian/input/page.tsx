@@ -18,17 +18,27 @@ function getTodayLocal() {
   return `${y}-${m}-${day}`;
 }
 
-// Kode Asrama sesuai data asli: Al Madani = MD, Persahabatan = PN
-// Kalau Al Musthafa / Al Fajr / Al Nur kodenya beda di DB, sesuaikan di sini aja
 function kodeAsrama(asrama: string) {
   const map: Record<string, string> = {
     'Persahabatan': 'PN',
     'Al Madani': 'MD',
-    'Al Musthafa': 'MS',
-    'Al Fajr': 'FJ',
+    'Al Musthafa': 'MA',
+    'Al Fajr': 'FR',
     'Al Nur': 'NR',
   };
-  return map[asrama] || asrama.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
+  return map[asrama] || '';
+}
+
+function getAdmin() {
+  try {
+    const raw = localStorage.getItem('admin') || localStorage.getItem('user') || '{}';
+    const a = JSON.parse(raw);
+    return {
+      petugas: a.NamaAdmin || a.namaAdmin || '',
+      level: String(a.LevelAdmin || a.levelAdmin || '').toUpperCase(),
+      asramaAdmin: a.AsramaAdmin || a.asramaAdmin || '',
+    };
+  } catch { return { petugas: '', level: '', asramaAdmin: '' }; }
 }
 
 export default function InputKesehatanHarian() {
@@ -42,7 +52,6 @@ export default function InputKesehatanHarian() {
   const [tanggal] = useState(getTodayLocal());
   const [simpanLoading, setSimpanLoading] = useState(false);
   const [pesan, setPesan] = useState('');
-
 
   useEffect(() => { loadDataSakit(); }, []);
 
@@ -61,6 +70,12 @@ export default function InputKesehatanHarian() {
       const r = await fetch(`${API}/api/pelanggaran/siswa/${id.trim()}`);
       const j = await r.json();
       if (!r.ok) { setPesan(j.error || 'Siswa tidak ditemukan'); return; }
+      // Cek Asrama, samain kayak desktop: non-Creator nggak boleh ambil Asrama lain
+      const adm = getAdmin();
+      if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin && j.Asrama && j.Asrama !== adm.asramaAdmin) {
+        setPesan(`Anda tidak berhak menyimpan data santri dari asrama lain! Siswa ini Asrama ${j.Asrama}, login Anda Asrama ${adm.asramaAdmin}.`);
+        return;
+      }
       setSiswa(j);
     } catch { setPesan('Gagal cari siswa, cek koneksi API'); }
     finally { setCariLoading(false); }
@@ -72,34 +87,27 @@ export default function InputKesehatanHarian() {
     setJenisSakit(found ? found.JenisSakit : '');
   }
 
-
   async function simpan() {
     if (!siswa) { setPesan('Cari siswa dulu'); return; }
     if (!noDataSakit) { setPesan('Pilih Jenis Sakit dulu'); return; }
+    const adm = getAdmin();
+    if (!adm.petugas) { setPesan('Login tidak ditemukan, silakan login ulang. Petugas tidak boleh kosong.'); return; }
+    if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin && siswa.Asrama !== adm.asramaAdmin) {
+      setPesan('Anda tidak berhak menyimpan data santri dari asrama lain!');
+      return;
+    }
     setSimpanLoading(true); setPesan('');
     try {
-      const adminRaw = localStorage.getItem('admin') || localStorage.getItem('user') || '{}';
-      let petugas = '';
-      try { const a = JSON.parse(adminRaw); petugas = a.NamaAdmin || a.namaAdmin || a.KodeAdmin || ''; } catch {}
-
-      // Format buat SP: TanggalKode = DDMMYY, Tgl = dd/mm/yyyy, Jam = HH:mm WIB
-      const [y, m, d] = tanggal.split('-');
-      const tanggalKode = `${d}${m}${y.slice(2)}`;
-      const tglDisplay = `${d}/${m}/${y}`;
-      const jamNow = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
-      const prefixGabungan = `Sick-${siswa.Instansi}-${kodeAsrama(siswa.Asrama)}`;
-
+      // Backend yang ngitung prefix + nomor via sp_SimpanKeluhanKesehatan, frontend cuma kirim data mentah
       const r = await fetch(`${API}/api/siswa-sakit/input`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          tanggal, tgl: tglDisplay, jam: jamNow,
+          tanggal,
           id: siswa.ID, nama: siswa.Nama, gender: siswa.Gender,
           tingkat: siswa.Tingkat, kelas: siswa.Kelas, asal: siswa.Asal,
           kamar: siswa.Kamar, asrama: siswa.Asrama, instansi: siswa.Instansi,
           noDataSakit, jenisSakit, ketSiswaSakit: ket,
-          waliKamar: siswa.WaliKamar || '', petugas,
-          prefixGabungan, tanggalKode,
-          // hariSakit sengaja nggak dikirim, biar SP yang ngitung otomatis dari kemarin
+          waliKamar: siswa.WaliKamar || '', petugas: adm.petugas,
         }),
       });
       const j = await r.json();
@@ -126,7 +134,6 @@ export default function InputKesehatanHarian() {
       <h1 className="text-xl font-bold">Input Kesehatan Harian</h1>
       {pesan && <div className="bg-yellow-100 border border-yellow-400 p-3 rounded text-sm">{pesan}</div>}
 
-      {/* CARD 1 - CARI SANTRI */}
       <div className="bg-white rounded shadow p-4 space-y-3">
         <h2 className="font-bold">1. Cari Pelajar</h2>
         <div className="flex gap-2">
@@ -152,7 +159,6 @@ export default function InputKesehatanHarian() {
         )}
       </div>
 
-      {/* CARD 2 - DATA SAKIT */}
       <div className="bg-white rounded shadow p-4 space-y-3">
         <h2 className="font-bold">2. Data Sakit</h2>
         <div className="bg-gray-50 border rounded px-3 py-2 text-sm">
@@ -166,7 +172,6 @@ export default function InputKesehatanHarian() {
             {listSakit.map(x => <option key={x.NoDataSakit} value={x.NoDataSakit}>{x.NoDataSakit} - {x.JenisSakit}</option>)}
           </select>
         </div>
-
         <div>
           <label className="text-sm font-medium">Keterangan Sakit</label>
           <textarea value={ket} onChange={e => setKet(e.target.value)} rows={3} placeholder="Keluhan / keterangan tambahan..."
@@ -174,7 +179,6 @@ export default function InputKesehatanHarian() {
         </div>
       </div>
 
-      {/* CARD 3 - SIMPAN */}
       <button onClick={simpan} disabled={simpanLoading || !siswa}
         className="w-full bg-red-600 text-white font-bold py-3 rounded disabled:bg-gray-400">
         {simpanLoading ? 'Menyimpan...' : 'SIMPAN KESEHATAN HARIAN'}
