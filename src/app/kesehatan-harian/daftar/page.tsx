@@ -208,8 +208,10 @@ async function exportPDF() {
 
     // Kop
     const bismillahImg = await getBase64(`${window.location.origin}/bismillah.png`);
-    const imgW = 55;
-    doc.addImage(bismillahImg, 'PNG', (pageWidth - imgW) / 2, 4, imgW, 9);
+     const imgProps = doc.getImageProperties(bismillahImg);
+    const imgW = 28;
+    const imgH = (imgProps.height * imgW) / imgProps.width;
+    doc.addImage(bismillahImg, 'PNG', (pageWidth - imgW) / 2, 3, imgW, imgH);
     doc.setTextColor(0, 97, 0);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(14);
