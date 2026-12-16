@@ -25,54 +25,52 @@ const LABEL_KATEGORI: Record<string, string> = {
   'Utility': 'UTILITY',
 }
 
-function ikonMenu(kode: string) {
-  if (kode === 'WEB_DASHBOARD') return '⌂'
-  if (kode === 'MASTER_ADMIN') return '◉'
-  if (kode.includes('INPUT')) return '+'
-  if (kode.includes('DAFTAR')) return '▦'
+function ikonMenu(m: Menu) {
+  if (m.KodeMenu === 'WEB_DASHBOARD') return '⌂'
+  if (m.KodeMenu === 'MASTER_ADMIN') return '◉'
+  if (m.KodeMenu.includes('DAFTAR')) return '▦'
+  if (m.Route.includes('/input')) return '+'
   return '•'
 }
 
 export default function Sidebar() {
   const pathname = usePathname()
-  const [levelAdmin, setLevelAdmin] = useState<string | null>(null)
   const [apiMenus, setApiMenus] = useState<Menu[]>([])
 
   useEffect(() => {
     const load = () => {
       const a: any = getAdmin()
-      if (a) {
-        setLevelAdmin(a.LevelAdmin || '')
-        const kodeAdmin = a.KodeAdmin || a.kodeAdmin || ''
-        if (kodeAdmin) {
-          fetch(`${API}/api/menu?kodeAdmin=${encodeURIComponent(kodeAdmin)}`)
-            .then((r) => r.json())
-            .then((data) => { if (Array.isArray(data)) setApiMenus(data) })
-            .catch(() => {})
-        }
-      } else {
-        setLevelAdmin('')
+      if (!a) {
         setApiMenus([])
+        return
       }
+      const kodeAdmin = a.KodeAdmin || a.kodeAdmin || ''
+      if (!kodeAdmin) return
+      // no-store = jangan pakai hasil API lama yang cuma 7 item
+      fetch(`${API}/api/menu?kodeAdmin=${encodeURIComponent(kodeAdmin)}`, { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((data) => { if (Array.isArray(data)) setApiMenus(data) })
+        .catch(() => {})
     }
     load()
     window.addEventListener('admin-changed', load)
+    window.addEventListener('focus', load)
     window.addEventListener('storage', load)
     return () => {
       window.removeEventListener('admin-changed', load)
+      window.removeEventListener('focus', load)
       window.removeEventListener('storage', load)
     }
   }, [pathname])
 
-  // Belum login -> jangan tampilkan menu sama sekali
-  // Menu sekarang dari backend, bukan dari cek LevelAdmin di frontend
-  const menus = !levelAdmin ? [] : URUTAN_KATEGORI
+  // JANGAN digate pakai levelAdmin lagi. Selama apiMenus ada, tampilkan.
+  // Menu sekarang 100% dari backend, bukan dari cek LevelAdmin di frontend.
+  const menus = URUTAN_KATEGORI
     .map((kat) => ({
       section: LABEL_KATEGORI[kat] || kat,
       items: apiMenus
         .filter((m) => m.Kategori === kat)
-        .sort((a, b) => (a.Urutan || 0) - (b.Urutan || 0))
-        .map((m) => ({ href: m.Route, label: m.NamaMenu, icon: ikonMenu(m.KodeMenu) })),
+        .sort((a, b) => (a.Urutan || 0) - (b.Urutan || 0)),
     }))
     .filter((group) => group.items.length > 0)
 
@@ -82,21 +80,21 @@ export default function Sidebar() {
         <div className="brand-badge">◈</div>
         <div>
           Aplikasi Pelayanan Asrama
-                  </div>
+        </div>
       </div>
 
       {menus.length === 0 ? null : (
         menus.map((group) => (
           <div key={group.section}>
             <div className="nav-section">{group.section}</div>
-            {group.items.map((item) => (
+            {group.items.map((m) => (
               <Link
-                key={item.href}
-                href={item.href}
-                className={`nav-link ${pathname === item.href ? 'active' : ''}`}
+                key={m.IDMenu}
+                href={m.Route}
+                className={`nav-link ${pathname === m.Route ? 'active' : ''}`}
               >
-                <span className="nav-icon">{item.icon}</span>
-                {item.label}
+                <span className="nav-icon">{ikonMenu(m)}</span>
+                {m.NamaMenu}
               </Link>
             ))}
           </div>
