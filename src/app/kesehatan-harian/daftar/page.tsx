@@ -182,55 +182,73 @@ async function exportExcel() {
   } catch { setPesan('Gagal export Excel, cek exceljs / file-saver'); }
 }
 
-function exportPDF() {
+async function exportPDF() {
   if (!rows.length) { setPesan('Tidak ada data untuk di-export'); return; }
-  const w = window.open('', '_blank');
-  if (!w) return;
-  const baseUrl = window.location.origin;
-  const now = new Date();
-  const waktuCetak = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
-  const tglExport = fmtTgl(now.toISOString().slice(0, 10));
-  const baris = rows.map((x, i) => `<tr><td class="center">${i + 1}</td><td class="mono">${x.NoEntrySiswaSakit}</td><td>${fmtTgl(x.TglSakitDate)}</td><td><b>${x.Nama}</b><br/><span class="kecil">${x.Id}</span></td><td>${x.Tingkat}<br/>${x.Kelas}</td><td>${x.Kamar}<br/>${x.Asrama}</td><td><span class="badge">${x.JenisSakit}</span></td><td class="center">Hari ke-${x.HariSakit}</td><td>${x.KetSiswaSakit || '-'}</td><td>${x.PetugasSiswaSakit || ''}</td></tr>`).join('');
-  const html = '<html><head><title>Daftar Kesehatan Harian</title><style>'
-    + '@page{size:A4 landscape;margin:14mm}'
-    + 'body{font-family:Times New Roman,Times,serif;font-size:12px;padding:0;max-width:1100px;margin:auto;color:#1a1a1a}'
-    + '.kop{display:flex;align-items:center;justify-content:space-between;gap:12px}'
-    + '.kop img{width:72px;height:72px;object-fit:contain}'
-    + '.kop-tengah{flex:1;text-align:center}'
-    + '.yayasan{color:#006100;font-weight:bold;font-size:18px;line-height:1.2}'
-    + '.asrama{color:#006100;font-weight:bold;font-size:14px;letter-spacing:1px}'
-    + '.alamat{color:#006100;font-size:11px}'
-    + '.garis{border-top:3px double #006100;margin:10px 0 14px}'
-    + '.center{text-align:center}'
-    + '.judul{font-weight:bold;font-size:16px;letter-spacing:1px;color:#006100}'
-    + '.subjudul{font-size:11px;color:#555;margin:4px 0 10px}'
-    + '.info{display:flex;justify-content:space-between;align-items:center;background:#eef6ee;border:1px solid #c8e0c8;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:12px}'
-    + '.info b{color:#006100}'
-    + '.table-wrap{border:1px solid #006100;border-radius:10px;overflow:hidden}'
-    + 'table{border-collapse:collapse;width:100%;font-size:11.5px}'
-    + 'thead th{background:#006100;color:#fff;padding:9px 7px;text-align:left;font-weight:bold;text-transform:uppercase;font-size:10.5px;letter-spacing:.4px}'
-    + 'thead th.center{text-align:center}'
-    + 'tbody td{padding:7px;border-bottom:1px solid #e2e8e2;vertical-align:top}'
-    + 'tbody tr:nth-child(even){background:#f3f8f3}'
-    + 'tbody tr:last-child td{border-bottom:none}'
-    + '.mono{font-family:monospace;font-size:11px}'
-    + '.kecil{font-size:10px;color:#666}'
-    + '.badge{display:inline-block;background:#e6f3e6;color:#006100;border:1px solid #bcd8bc;border-radius:20px;padding:2px 8px;font-size:11px;white-space:nowrap}'
-    + '.ttd{margin-top:22px;text-align:right}.ttd-kanan{display:inline-block;text-align:left;min-width:240px;line-height:1.5}'
-    + '.ttd-nama{margin-top:52px;font-weight:bold;border-bottom:1px solid #000;display:inline-block;padding-bottom:2px}'
-    + '.waktu{font-size:11px;font-style:italic;margin-top:12px;text-align:right;color:#555}'
-    + '@media print{body{padding:0}.info{-webkit-print-color-adjust:exact;print-color-adjust:exact}thead th{-webkit-print-color-adjust:exact;print-color-adjust:exact}tbody tr:nth-child(even){-webkit-print-color-adjust:exact;print-color-adjust:exact}}'
-    + '</style></head><body>'
-    + '<div class="kop"><img src="' + baseUrl + '/logo-ypi.png" /><div class="kop-tengah"><div>بسم الله الرحمن الرحيم</div><div class="yayasan">YAYASAN PESANTREN INDONESIA<br/>MA\'HAD AL-ZAYTUN</div><div class="asrama">ASRAMA ' + (asrama || 'SEMUA').toUpperCase() + '</div><div class="alamat">Alamat : Blok Sandrem, Kel. Mejarjaya, Kec. Gantar, Indramayu, Indonesia, 45264</div></div><img src="' + baseUrl + '/logo-mahad.png" /></div>'
-    + '<div class="garis"></div><div class="center judul">DAFTAR KESEHATAN HARIAN</div>'
-    + '<div class="center subjudul">Perkhidmatan Kesehatan Asrama — Pelayanan Asrama</div>'
-    + '<div class="info"><span>Total : <b>' + rows.length + ' data</b> &nbsp;|&nbsp; Asrama : <b>' + (asrama || 'Semua') + '</b> &nbsp;|&nbsp; Tingkat : <b>' + (tingkat || 'Semua') + '</b> &nbsp;|&nbsp; Jenis : <b>' + (jenisSakit || 'Semua') + '</b></span><span>Tanggal Export : <b>' + tglExport + '</b></span></div>'
-    + '<div class="table-wrap"><table><thead><tr><th class="center">No</th><th>No Entry</th><th>Tanggal</th><th>Nama / ID</th><th>Tingkat / Kelas</th><th>Kamar / Asrama</th><th>Jenis Sakit</th><th class="center">Hari</th><th>Keterangan</th><th>Petugas</th></tr></thead><tbody>' + baris + '</tbody></table></div>'
-    + '<div class="ttd"><div class="ttd-kanan">Al-Zaytun, ' + tglExport + '<br/>Petugas UKA ' + (asrama || '') + '<br/><div class="ttd-nama">' + (admin.petugas || '-') + '</div></div></div>'
-    + '<div class="waktu">Waktu Cetak : ' + waktuCetak + ' &nbsp;|&nbsp; Dicetak oleh ' + (admin.petugas || '-') + '</div>'
-    + '<script>setTimeout(()=>window.print(), 600)</script></body></html>';
-  w.document.write(html);
-  w.document.close();
+  try {
+    const { jsPDF } = await import('jspdf');
+    const autoTable = (await import('jspdf-autotable')).default;
+    const now = new Date();
+    const waktuCetak = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+    const tglExport = fmtTgl(now.toISOString().slice(0, 10));
+
+    // INI KUNCINYA: orientation landscape dipaksa dari sini
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const pageWidth = doc.internal.pageSize.getWidth(); // 297mm
+
+    // Kop
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(11);
+    doc.setTextColor(0, 0, 0);
+    doc.text('بسم الله الرحمن الرحيم', pageWidth / 2, 12, { align: 'center' });
+    doc.setTextColor(0, 97, 0);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
+    doc.text('YAYASAN PESANTREN INDONESIA', pageWidth / 2, 19, { align: 'center' });
+    doc.text("MA'HAD AL-ZAYTUN", pageWidth / 2, 25, { align: 'center' });
+    doc.setFontSize(11);
+    doc.text(`ASRAMA ${(asrama || 'SEMUA').toUpperCase()}`, pageWidth / 2, 31, { align: 'center' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.text('Alamat : Blok Sandrem, Kel. Mejarjaya, Kec. Gantar, Indramayu, Indonesia, 45264', pageWidth / 2, 36, { align: 'center' });
+    doc.setDrawColor(0, 97, 0);
+    doc.setLineWidth(0.6);
+    doc.line(10, 38, pageWidth - 10, 38);
+
+    // Judul
+    doc.setTextColor(0, 0, 0);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.text('DAFTAR KESEHATAN HARIAN', pageWidth / 2, 45, { align: 'center' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.text(`Total : ${rows.length} data | Asrama : ${asrama || 'Semua'} | Tingkat : ${tingkat || 'Semua'} | Jenis : ${jenisSakit || 'Semua'} | Tanggal Export : ${tglExport}`, pageWidth / 2, 50, { align: 'center' });
+
+    // Tabel - cantiknya tetap dipertahankan: header hijau, baris selang-seling
+    autoTable(doc, {
+      startY: 54,
+      head: [['No', 'No Entry', 'Tanggal', 'Nama / ID', 'Tingkat / Kelas', 'Kamar / Asrama', 'Jenis Sakit', 'Hari', 'Keterangan', 'Petugas']],
+      body: rows.map((x, i) => [i + 1, x.NoEntrySiswaSakit, fmtTgl(x.TglSakitDate), x.Nama + '\n' + x.Id, x.Tingkat + '\n' + x.Kelas, x.Kamar + '\n' + x.Asrama, x.JenisSakit, 'Hari ke-' + x.HariSakit, x.KetSiswaSakit || '-', x.PetugasSiswaSakit || '']),
+      headStyles: { fillColor: [0, 97, 0], textColor: 255, fontSize: 8, fontStyle: 'bold' },
+      bodyStyles: { fontSize: 8 },
+      alternateRowStyles: { fillColor: [243, 248, 243] },
+      margin: { left: 10, right: 10 },
+      styles: { cellPadding: 2, valign: 'top' },
+    });
+
+    // Tanda tangan kanan
+    const finalY = (doc as any).lastAutoTable.finalY + 10;
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Al-Zaytun, ${tglExport}`, pageWidth - 10, finalY, { align: 'right' });
+    doc.text(`Petugas UKA ${asrama || ''}`, pageWidth - 10, finalY + 5, { align: 'right' });
+    doc.setFont('helvetica', 'bold');
+    doc.text(admin.petugas || '-', pageWidth - 10, finalY + 22, { align: 'right' });
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(9);
+    doc.text(`Waktu Cetak : ${waktuCetak}`, pageWidth - 10, finalY + 28, { align: 'right' });
+
+    doc.save(`Kesehatan-Harian-${new Date().toISOString().slice(0, 10)}.pdf`);
+  } catch { setPesan('Gagal export PDF, cek jspdf / jspdf-autotable sudah di-install'); }
 }
 
   const asramaTerkunci = admin.level && admin.level !== 'CREATOR' && !!admin.asramaAdmin;
