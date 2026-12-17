@@ -10,6 +10,7 @@ type Row = {
   Jabatan: string; Pejabat: string; PetugasAjuan: string;
   Id: string; Nama: string; Gender: string; Tingkat: string; Kelas: string;
   Asal: string; Kamar: string; Asrama: string; Instansi: string;
+  url_foto?: string | null;
 };
 
 const LIST_ASRAMA = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al Nur'];
@@ -140,6 +141,14 @@ function inputToBerangkat(v: string) {
   const tgl = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
   const jam = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   return `${tgl} ${jam}`;
+}
+function fotoSiswa(x: Row) {
+  if (x.url_foto) {
+    return x.url_foto.startsWith('http')
+      ? x.url_foto
+      : `${API}/${x.url_foto.replace(/^\/+/, '')}`;
+  }
+  return `${API}/api/pelanggaran/siswa/${encodeURIComponent(String(x.Id || '').toUpperCase())}/foto`;
 }
 
 export default function DaftarAjuanBerobat() {
@@ -501,12 +510,12 @@ export default function DaftarAjuanBerobat() {
       </div>
 
       <div className="bg-white rounded shadow overflow-x-auto overflow-y-auto overscroll-x-contain" style={{ maxHeight: '70vh' }}>
-        <table className="w-full text-sm border-collapse" style={{ minWidth: 1150 }}>
+          <table className="w-full text-sm border-collapse" style={{ minWidth: 1210 }}>
           <thead className="bg-green-800 text-white">
             <tr>
               <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 170 }}>No Ajuan</th>
               <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 150 }}>Berangkat</th>
-              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 190 }}>Nama / ID</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 250 }}>Nama / ID</th>
               <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 120 }}>Tingkat / Kelas</th>
               <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 130 }}>Kamar / Asrama</th>
               <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 180 }}>Keperluan</th>
@@ -522,7 +531,23 @@ export default function DaftarAjuanBerobat() {
               <tr key={x.IdAjuanBerobat} className="border-t hover:bg-gray-50">
                 <td className="px-3 py-2 font-mono text-xs whitespace-nowrap align-top">{x.NoAjuanBerobat}</td>
                 <td className="px-3 py-2 whitespace-nowrap align-top">{x.Berangkat}</td>
-                <td className="px-3 py-2 break-words align-top"><b>{x.Nama}</b><br /><span className="text-xs text-gray-500">{x.Id}</span></td>
+                <td className="px-3 py-2 break-words align-top">
+                  <div className="flex gap-2 items-start">
+                    <img
+                      src={fotoSiswa(x)}
+                      alt={x.Nama || 'Foto siswa'}
+                      style={{ width: 44, height: 56, objectFit: 'cover', borderRadius: 6, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
+                      onError={e => {
+                        const img = e.currentTarget;
+                        if (!img.src.includes('Icon_no_Foto.png')) img.src = '/Icon_no_Foto.png';
+                      }}
+                    />
+                    <div>
+                      <b>{x.Nama}</b><br />
+                      <span className="text-xs text-gray-500">{x.Id}</span>
+                    </div>
+                  </div>
+                </td>
                 <td className="px-3 py-2 whitespace-nowrap align-top">{x.Tingkat}<br />{x.Kelas}</td>
                 <td className="px-3 py-2 whitespace-nowrap align-top">{x.Kamar}<br />{x.Asrama}</td>
                 <td className="px-3 py-2 break-words align-top">{x.KetAjuan}</td>
@@ -546,6 +571,17 @@ export default function DaftarAjuanBerobat() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setDetail(null)}>
           <div className="bg-white rounded shadow max-w-2xl w-full p-4 space-y-2 text-sm overflow-y-auto" style={{ maxHeight: '90vh' }} onClick={e => e.stopPropagation()}>
             <h2 className="font-bold text-lg">Detail Ajuan - {detail.NoAjuanBerobat}</h2>
+            <div className="flex justify-center py-2">
+              <img
+                src={fotoSiswa(detail)}
+                alt={detail.Nama || 'Foto siswa'}
+                style={{ width: 110, height: 140, objectFit: 'cover', borderRadius: 8, border: '1px solid #E5E7EB', background: '#fff' }}
+                onError={e => {
+                  const img = e.currentTarget;
+                  if (!img.src.includes('Icon_no_Foto.png')) img.src = '/Icon_no_Foto.png';
+                }}
+              />
+            </div>
             <p><b>Tgl Ajuan:</b> {detail.TglAjuan} {detail.JamAjuan}</p>
             <p><b>Nama:</b> {detail.Nama} ({detail.Id}) - {detail.Gender}</p>
             <p><b>Tingkat:</b> {detail.Tingkat} | <b>Kelas:</b> {detail.Kelas} | <b>Kamar:</b> {detail.Kamar} | <b>Asrama:</b> {detail.Asrama}</p>
