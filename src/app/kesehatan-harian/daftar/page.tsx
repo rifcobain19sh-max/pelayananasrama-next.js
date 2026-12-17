@@ -9,6 +9,7 @@ type Row = {
   Kamar: string; Asrama: string; Instansi: string; NoDataSakit: string; JenisSakit: string;
   TglSiswaSakit: string; JamSiswaSakit: string; KetSiswaSakit: string;
   WaliKamar: string; PetugasSiswaSakit: string; HariSakit: number;
+  url_foto?: string | null;
 };
 type DataSakit = { NoDataSakit: string; JenisSakit: string };
 
@@ -97,6 +98,15 @@ function InputTanggal({ value, onChange }: { value: string; onChange: (iso: stri
     </div>
   );
 }
+function fotoSiswa(x: Row) {
+  if (x.url_foto) {
+    return x.url_foto.startsWith('http')
+      ? x.url_foto
+      : `${API}/${x.url_foto.replace(/^\/+/, '')}`;
+  }
+  return `${API}/api/pelanggaran/siswa/${encodeURIComponent(String(x.Id || '').toUpperCase())}/foto`;
+}
+
 export default function DaftarKesehatanHarian() {
   const [admin, setAdmin] = useState({ petugas: '', level: '', asramaAdmin: '' });
   const [rows, setRows] = useState<Row[]>([]);
@@ -131,21 +141,29 @@ export default function DaftarKesehatanHarian() {
     } catch { setListSakit([]); }
   }
 
-  async function loadData() {
+  async function loadData(override?: { asrama?: string; tingkat?: string; kelas?: string; jenisSakit?: string; dari?: string; sampai?: string; search?: string }) {
+    const fAsrama = override?.asrama ?? asrama;
+    const fTingkat = override?.tingkat ?? tingkat;
+    const fKelas = override?.kelas ?? kelas;
+    const fJenisSakit = override?.jenisSakit ?? jenisSakit;
+    const fDari = override?.dari ?? dari;
+    const fSampai = override?.sampai ?? sampai;
+    const fSearch = override?.search ?? search;
     setLoading(true);
     try {
       const q = new URLSearchParams();
-      if (asrama) q.set('asrama', asrama);
-      if (tingkat) q.set('tingkat', tingkat);
-      if (kelas.trim()) q.set('kelas', kelas.trim());
-      if (jenisSakit) q.set('jenisSakit', jenisSakit);
-      if (dari) q.set('dari', dari);
-      if (sampai) q.set('sampai', sampai);
-      if (search.trim()) q.set('search', search.trim());
+      if (fAsrama) q.set('asrama', fAsrama);
+      if (fTingkat) q.set('tingkat', fTingkat);
+      if (fKelas.trim()) q.set('kelas', fKelas.trim());
+      if (fJenisSakit) q.set('jenisSakit', fJenisSakit);
+      if (fDari) q.set('dari', fDari);
+      if (fSampai) q.set('sampai', fSampai);
+      if (fSearch.trim()) q.set('search', fSearch.trim());
       const r = await fetch(`${API}/api/siswa-sakit/filter?${q.toString()}`);
       const j = await r.json();
       if (!r.ok) { setPesan(j.error || 'Gagal load data'); setRows([]); return; }
       setRows(Array.isArray(j) ? j : []);
+      setPesan('');
     } catch { setPesan('Gagal load data, cek koneksi API'); setRows([]); }
     finally { setLoading(false); }
   }
@@ -153,10 +171,11 @@ export default function DaftarKesehatanHarian() {
   function cari() { loadData(); }
   function resetFilter() {
     const adm = getAdmin();
-    setTingkat(''); setKelas(''); setJenisSakit(''); setDari(hariIni()); setSampai(hariIni()); setSearch('');
-    if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin) setAsrama(adm.asramaAdmin);
-    else setAsrama('');
-    setTimeout(loadData, 50);
+    const asramaBaru = adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin ? adm.asramaAdmin : '';
+    const tgl = hariIni();
+    setAsrama(asramaBaru);
+    setTingkat(''); setKelas(''); setJenisSakit(''); setDari(tgl); setSampai(tgl); setSearch('');
+    loadData({ asrama: asramaBaru, tingkat: '', kelas: '', jenisSakit: '', dari: tgl, sampai: tgl, search: '' });
   }
 
   async function hapus() {
@@ -329,78 +348,108 @@ async function exportPDF() {
       <h1 className="text-xl font-bold">Daftar Kesehatan Harian</h1>
       {pesan && <div className="bg-yellow-100 border border-yellow-400 p-3 rounded text-sm">{pesan}</div>}
 
-      <div className="bg-white rounded shadow p-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="bg-white rounded shadow p-3 md:p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
         <div>
-          <label className="text-sm font-medium">Asrama</label>
+          <label className="block text-sm font-medium mb-1">Asrama</label>
           <select value={asrama} onChange={e => setAsrama(e.target.value)} disabled={!!asramaTerkunci} className="w-full border rounded px-3 py-2 disabled:bg-gray-100">
             <option value="">Semua Asrama</option>
             {LIST_ASRAMA.map(x => <option key={x} value={x}>{x}</option>)}
           </select>
-          {asramaTerkunci && <p className="text-xs text-gray-500">Dikunci Asrama {admin.asramaAdmin}</p>}
+          {asramaTerkunci && <p className="text-xs text-gray-500 mt-1">Dikunci Asrama {admin.asramaAdmin}</p>}
         </div>
         <div>
-          <label className="text-sm font-medium">Tingkat</label>
+          <label className="block text-sm font-medium mb-1">Tingkat</label>
           <select value={tingkat} onChange={e => setTingkat(e.target.value)} className="w-full border rounded px-3 py-2">
             <option value="">Semua Tingkat</option>
             {LIST_TINGKAT.map(x => <option key={x} value={x}>{x}</option>)}
           </select>
         </div>
         <div>
-          <label className="text-sm font-medium">Kelas</label>
+          <label className="block text-sm font-medium mb-1">Kelas</label>
           <input value={kelas} onChange={e => setKelas(e.target.value)} placeholder="misal X.A / 8-B-05" className="w-full border rounded px-3 py-2" />
         </div>
         <div>
-          <label className="text-sm font-medium">Jenis Sakit</label>
+          <label className="block text-sm font-medium mb-1">Jenis Sakit</label>
           <select value={jenisSakit} onChange={e => setJenisSakit(e.target.value)} className="w-full border rounded px-3 py-2">
             <option value="">Semua Jenis</option>
             {listSakit.map(x => <option key={x.NoDataSakit} value={x.JenisSakit}>{x.JenisSakit}</option>)}
           </select>
         </div>
         <div>
-          <label className="text-sm font-medium">Dari Tanggal</label>
+          <label className="block text-sm font-medium mb-1">Dari Tanggal</label>
           <InputTanggal value={dari} onChange={setDari} />
         </div>
         <div>
-          <label className="text-sm font-medium">Sampai Tanggal</label>
+          <label className="block text-sm font-medium mb-1">Sampai Tanggal</label>
           <InputTanggal value={sampai} onChange={setSampai} />
         </div>
         <div className="md:col-span-2">
-          <label className="text-sm font-medium">Cari Nama / ID / No Entry</label>
-          <div className="flex gap-2">
-            <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && cari()} placeholder="Ketik nama / ID / No Entry" className="flex-1 border rounded px-3 py-2" />
-            <button onClick={cari} className="bg-blue-600 text-white px-4 py-2 rounded">Cari</button>
-            <button onClick={resetFilter} className="bg-gray-200 px-4 py-2 rounded">Reset</button>
+          <label className="block text-sm font-medium mb-1">Cari Nama / ID / No Entry</label>
+          <div className="flex flex-col md:flex-row gap-2">
+            <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && cari()} placeholder="Ketik nama / ID / No Entry" className="w-full md:flex-1 min-w-0 border rounded px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2 md:flex">
+              <button onClick={cari} className="bg-blue-600 text-white px-4 py-2 rounded">Cari</button>
+              <button onClick={resetFilter} className="bg-gray-200 px-4 py-2 rounded">Reset</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button onClick={exportExcel} className="bg-green-700 text-white px-4 py-2 rounded text-sm">Export Excel</button>
         <button onClick={exportPDF} className="bg-red-700 text-white px-4 py-2 rounded text-sm">Export PDF</button>
-        <span className="text-sm self-center">Total: {rows.length} data</span>
+        <span className="text-sm w-full md:w-auto">Total: {rows.length} data</span>
       </div>
 
-      <div className="bg-white rounded shadow overflow-x-auto">
-       <table className="w-full text-sm min-w-">
+      <div className="bg-white rounded shadow overflow-x-auto overflow-y-auto overscroll-x-contain" style={{ maxHeight: '70vh' }}>
+        <table className="w-full text-sm border-collapse" style={{ minWidth: 1370 }}>
           <thead className="bg-green-800 text-white">
-            <tr><th className="px-3 py-2 text-left">No Entry</th><th className="px-3 py-2 text-left">Tanggal</th><th className="px-3 py-2 text-left">Nama / ID</th><th className="px-3 py-2 text-left">Tingkat / Kelas</th><th className="px-3 py-2 text-left">Kamar / Asrama</th><th className="px-3 py-2 text-left">Jenis Sakit</th><th className="px-3 py-2 text-left">Hari</th><th className="px-3 py-2 text-left">Petugas</th><th className="px-3 py-2 text-left sticky right-0 bg-green-800 z-10 shadow-[-2px_0_5px_rgba(0,0,0,0.2)]">Aksi</th></tr>
+            <tr>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 180 }}>No Entry</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 130 }}>Tanggal</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 250 }}>Nama / ID</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 120 }}>Tingkat / Kelas</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 130 }}>Kamar / Asrama</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 180 }}>Jenis Sakit</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 90 }}>Hari</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 150 }}>Petugas</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ width: 140, minWidth: 140 }}>Aksi</th>
+            </tr>
           </thead>
           <tbody>
             {loading && <tr><td colSpan={9} className="px-3 py-4 text-center">Memuat...</td></tr>}
             {!loading && !rows.length && <tr><td colSpan={9} className="px-3 py-4 text-center">Tidak ada data</td></tr>}
             {rows.map(x => (
-              <tr key={x.IdSiswaSakit} className="border-t">
-                <td className="px-3 py-2 font-mono text-xs">{x.NoEntrySiswaSakit}</td>
-                <td className="px-3 py-2">{fmtTgl(x.TglSakitDate)}</td>
-                <td className="px-3 py-2"><b>{x.Nama}</b><br /><span className="text-xs text-gray-500">{x.Id}</span></td>
-                <td className="px-3 py-2">{x.Tingkat}<br />{x.Kelas}</td>
-                <td className="px-3 py-2">{x.Kamar}<br />{x.Asrama}</td>
-                <td className="px-3 py-2">{x.JenisSakit}</td>
-                <td className="px-3 py-2">Hari ke-{x.HariSakit}</td>
-                <td className="px-3 py-2">{x.PetugasSiswaSakit}</td>
-                <td className="px-3 py-2 whitespace-nowrap sticky right-0 bg-white z-10 shadow-[-2px_0_5px_rgba(0,0,0,0.1)]">
-                  <button onClick={() => setDetail(x)} className="bg-blue-600 text-white px-2 py-1 rounded text-xs mr-1">Detail</button>
-                  <button onClick={() => setHapusTarget(x)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Hapus</button>
+              <tr key={x.IdSiswaSakit} className="border-t hover:bg-gray-50">
+                <td className="px-3 py-2 font-mono text-xs whitespace-nowrap align-top">{x.NoEntrySiswaSakit}</td>
+                <td className="px-3 py-2 whitespace-nowrap align-top">{fmtTgl(x.TglSakitDate)}</td>
+                <td className="px-3 py-2 break-words align-top">
+                  <div className="flex gap-2 items-start">
+                    <img
+                      src={fotoSiswa(x)}
+                      alt={x.Nama || 'Foto siswa'}
+                      style={{ width: 44, height: 56, objectFit: 'cover', borderRadius: 6, border: '1px solid #E5E7EB', background: '#fff', flexShrink: 0 }}
+                      onError={e => {
+                        const img = e.currentTarget;
+                        if (!img.src.includes('Icon_no_Foto.png')) img.src = '/Icon_no_Foto.png';
+                      }}
+                    />
+                    <div>
+                      <b>{x.Nama}</b><br />
+                      <span className="text-xs text-gray-500">{x.Id}</span>
+                    </div>
+                  </div>
+                </td>
+                <td className="px-3 py-2 whitespace-nowrap align-top">{x.Tingkat}<br />{x.Kelas}</td>
+                <td className="px-3 py-2 whitespace-nowrap align-top">{x.Kamar}<br />{x.Asrama}</td>
+                <td className="px-3 py-2 break-words align-top">{x.JenisSakit}</td>
+                <td className="px-3 py-2 whitespace-nowrap align-top">Hari ke-{x.HariSakit}</td>
+                <td className="px-3 py-2 break-words align-top">{x.PetugasSiswaSakit}</td>
+                <td className="px-3 py-2 whitespace-nowrap align-top">
+                  <div className="flex gap-1">
+                    <button onClick={() => setDetail(x)} className="bg-blue-600 text-white px-2 py-1 rounded text-xs">Detail</button>
+                    <button onClick={() => setHapusTarget(x)} className="bg-red-600 text-white px-2 py-1 rounded text-xs">Hapus</button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -410,8 +459,19 @@ async function exportPDF() {
 
       {detail && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setDetail(null)}>
-          <div className="bg-white rounded shadow max-w-2xl w-full p-4 space-y-2 text-sm max-h- overflow-y-auto" onClick={e => e.stopPropagation()}>
+          <div className="bg-white rounded shadow max-w-2xl w-full p-4 space-y-2 text-sm overflow-y-auto" style={{ maxHeight: '90vh' }} onClick={e => e.stopPropagation()}>
             <h2 className="font-bold text-lg">Detail Kesehatan - {detail.NoEntrySiswaSakit}</h2>
+            <div className="flex justify-center py-2">
+              <img
+                src={fotoSiswa(detail)}
+                alt={detail.Nama || 'Foto siswa'}
+                style={{ width: 110, height: 140, objectFit: 'cover', borderRadius: 8, border: '1px solid #E5E7EB', background: '#fff' }}
+                onError={e => {
+                  const img = e.currentTarget;
+                  if (!img.src.includes('Icon_no_Foto.png')) img.src = '/Icon_no_Foto.png';
+                }}
+              />
+            </div>
             <p><b>Tanggal:</b> {fmtTgl(detail.TglSakitDate)} {detail.JamSiswaSakit}</p>
             <p><b>Nama:</b> {detail.Nama} ({detail.Id}) - {detail.Gender}</p>
             <p><b>Tingkat:</b> {detail.Tingkat} | <b>Kelas:</b> {detail.Kelas} | <b>Kamar:</b> {detail.Kamar} | <b>Asrama:</b> {detail.Asrama}</p>
