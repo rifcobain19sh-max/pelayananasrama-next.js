@@ -168,6 +168,7 @@ export default function InputPendataanLaundry() {
           TingkatMI: tingkat,
           KamarMI: kamar,
           Jumlah: siswaList.length,
+          JumlahInput: detail.length,
           NoTas: noTas2,
           StatusLaundry: status,
           NamaAdmin: admin?.NamaAdmin || admin?.namaAdmin,
