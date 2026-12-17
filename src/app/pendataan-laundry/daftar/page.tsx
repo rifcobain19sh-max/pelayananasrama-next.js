@@ -83,10 +83,47 @@ function fmtHargaSatuan(val: number) {
   return Number(val || 0).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function getKetByIndex(idx: number) {
-  if (idx < 25) return "Rijal";
-  if (idx < 40) return "Nisa";
+// FIX Nama Barang: DB tanpa spasi, contoh pakai spasi dan slash
+const NAMA_MAP: Record<string, string> = {
+  "BajuKebayaAtasan": "Baju Kebaya/Atasan",
+  "RokBawahan": "Rok/Bawahan",
+  "JilbabKerudung": "Jilbab/Kerudung",
+  "SarungBantalGuling": "Sarung bantal/guling",
+  "CD": "Celana Dalam",
+  "DalamanJilbab": "Daleman Jilbab",
+};
+function fmtNamaBarang(nama: string) {
+  if (NAMA_MAP[nama]) return NAMA_MAP[nama];
+  return nama.replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+
+// FIX Ket: pakai nama, bukan index, biar sesuai contoh 15 Rijal, 14 Nisa, 25 Umum
+const RIJAL_SET = new Set(["SuitJas", "Jas", "CelanaJas", "SuitSafari", "CelanaPanjang", "CelanaPendek", "CelanaDalam", "Kemeja", "BajuMelayu", "KaosOblong", "KaosKerah", "KaosSinglet", "Dasi", "Sorban", "WearPack"]);
+const NISA_SET = new Set(["BajuKebayaAtasan", "BajuTerusan", "RokBawahan", "Underrok", "Blouse", "MukenaSepasang", "MukenaAtas", "MukenaBawah", "JilbabKerudung", "DalamanJilbab", "CD", "KainPanjang", "BH", "Selendang"]);
+function getKetByNama(nama: string) {
+  if (RIJAL_SET.has(nama)) return "Rijal";
+  if (NISA_SET.has(nama)) return "Nisa";
   return "Umum";
+}
+
+// FIX Ket: 1 huruf per baris, ditaruh di tengah grup, bukan rowspan vertical
+function buildKetHuruf(rows: NotaRow[]) {
+  const out: string[] = new Array(rows.length).fill("");
+  const groups: Record<string, number[]> = { Rijal: [], Nisa: [], Umum: [] };
+  rows.forEach((r, i) => {
+    const k = getKetByNama(r.Jenis);
+    groups[k].push(i);
+  });
+  (["Rijal", "Nisa", "Umum"] as const).forEach((word) => {
+    const idxs = groups[word];
+    const letters = word.split("");
+    const start = Math.floor((idxs.length - letters.length) / 2);
+    letters.forEach((ch, k) => {
+      const pos = idxs[start + k];
+      if (pos !== undefined) out[pos] = ch;
+    });
+  });
+  return out;
 }
 
 function NotaLaundry({ data }: { data: CetakData }) {
@@ -95,6 +132,7 @@ function NotaLaundry({ data }: { data: CetakData }) {
   const totalQty = rows.reduce((s, x) => s + x.Qty, 0);
   const totalRp = rows.reduce((s, x) => s + x.Total, 0);
   const noTas = String(h.NoTas || "").padStart(2, "0");
+  const ketHuruf = buildKetHuruf(rows);
 
   return (
     <div
@@ -102,7 +140,7 @@ function NotaLaundry({ data }: { data: CetakData }) {
       style={{
         width: "105mm",
         height: "297mm",
-        padding: "4mm 4mm 3mm 4mm",
+        padding: "3mm 3mm 2mm 3mm",
         fontFamily: "'Times New Roman', Times, serif",
         color: "#000",
         background: "#fff",
@@ -111,74 +149,84 @@ function NotaLaundry({ data }: { data: CetakData }) {
         overflow: "hidden",
       }}
     >
-      {/* BAGIAN 1: Logo asli dari public/logo-mahad.png */}
-      <div style={{ textAlign: "center" }}>
-        <img
-          src="/logo-mahad.png"
-          alt="Logo Mahad"
-          style={{ width: "68mm", height: "auto", maxHeight: "14mm", objectFit: "contain", display: "block", margin: "0 auto" }}
-        />
-        <div style={{ fontSize: "11pt", fontWeight: "bold", letterSpacing: "1px", lineHeight: 1.2, marginTop: "1mm" }}>NOTA LAUNDRY</div>
+      {/* FIX Logo: emblem kecil kiri + teks MA'HAD tengah, seperti contoh */}
+      <div style={{ display: "flex", alignItems: "center", gap: "3mm" }}>
+        <img src="/logo-mahad.png" alt="Logo Mahad" style={{ width: "12mm", height: "12mm", objectFit: "contain", flexShrink: 0, display: "block" }} />
+        <div style={{ flex: 1, textAlign: "center" }}>
+          <div style={{ fontSize: "13pt", fontWeight: "bold", letterSpacing: "0.5px", lineHeight: 1.1 }}>MA&apos;HAD AL-ZAYTUN</div>
+          <div style={{ fontSize: "11pt", fontWeight: "bold", letterSpacing: "1px", lineHeight: 1.2 }}>NOTA LAUNDRY</div>
+        </div>
+        <div style={{ width: "12mm", flexShrink: 0 }} />
       </div>
       <div style={{ borderTop: "1.5px solid #000", marginTop: "1.5mm" }} />
 
-      <div style={{ fontSize: "9pt", lineHeight: 1.35, marginTop: "1.5mm" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "0.5px solid #000", paddingBottom: "0.5mm" }}>
-          <span>Kamar&nbsp;&nbsp;: {h.KamarMI} Persahabatan</span>
-          <span>ID : {h.NoTransaksi}</span>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "0.5px solid #000", paddingBottom: "0.5mm", paddingTop: "0.5mm" }}>
-          <span>Jumlah&nbsp;&nbsp;: {h.Jumlah} Siswa</span>
-          <span>Level : Kelas {h.TingkatMI}</span>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "0.5px solid #000", paddingBottom: "0.5mm", paddingTop: "0.5mm" }}>
-          <span>Tanggal&nbsp;&nbsp;: {fmtTanggalPanjang(h.TglTransaksiDate || h.TglTransaksi)}</span>
-          <span>No. Tas : Tas {noTas}</span>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "0.5px solid #000", paddingBottom: "0.5mm", paddingTop: "0.5mm" }}>
-          <span>Tanggal Terima&nbsp;&nbsp;: :</span>
-          <span>Tanggal Selesai&nbsp;&nbsp;: :</span>
-          <span>{h.StatusLaundry || "Harian"}</span>
-        </div>
-      </div>
+      {/* FIX Meta: pakai tabel biar titik dua rata vertikal seperti contoh */}
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "9pt", lineHeight: 1.35, marginTop: "1.5mm" }}>
+        <tbody>
+          <tr style={{ borderBottom: "0.5px solid #000" }}>
+            <td style={{ width: "15mm", padding: "0.5mm 0" }}>Kamar</td>
+            <td style={{ width: "3mm" }}>:</td>
+            <td>{h.KamarMI} Persahabatan</td>
+            <td style={{ width: "8mm" }}>ID</td>
+            <td style={{ width: "3mm" }}>:</td>
+            <td style={{ textAlign: "right" }}>{h.NoTransaksi}</td>
+          </tr>
+          <tr style={{ borderBottom: "0.5px solid #000" }}>
+            <td style={{ padding: "0.5mm 0" }}>Jumlah</td>
+            <td>:</td>
+            <td>{h.Jumlah} Siswa</td>
+            <td>Level</td>
+            <td>:</td>
+            <td style={{ textAlign: "right" }}>Kelas {h.TingkatMI}</td>
+          </tr>
+          <tr style={{ borderBottom: "0.5px solid #000" }}>
+            <td style={{ padding: "0.5mm 0" }}>Tanggal</td>
+            <td>:</td>
+            <td>{fmtTanggalPanjang(h.TglTransaksiDate || h.TglTransaksi)}</td>
+            <td>No. Tas</td>
+            <td>:</td>
+            <td style={{ textAlign: "right" }}>Tas {noTas}</td>
+          </tr>
+          <tr style={{ borderBottom: "0.5px solid #000" }}>
+            <td style={{ padding: "0.5mm 0", whiteSpace: "nowrap" }}>Tanggal Terima</td>
+            <td>:</td>
+            <td>:</td>
+            <td style={{ whiteSpace: "nowrap" }}>Tanggal Selesai</td>
+            <td>:</td>
+            <td style={{ textAlign: "right" }}>: {h.StatusLaundry || "Harian"}</td>
+          </tr>
+        </tbody>
+      </table>
 
+      {/* FIX Tabel: lebar kolom sesuai contoh, header nowrap biar tidak jadi 2 baris */}
       <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "2mm", fontSize: "8pt", lineHeight: 1.1 }}>
         <thead>
           <tr>
-            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "10mm", textAlign: "center" }}>Ket</th>
-            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "7mm", textAlign: "center" }}>No</th>
-            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>Nama Barang</th>
-            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "16mm", textAlign: "center" }}>Jumlah Barang</th>
-            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "17mm", textAlign: "center" }}>Harga Satuan</th>
-            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "16mm", textAlign: "center" }}>Jumlah (Rp)</th>
+            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "8mm", textAlign: "center", whiteSpace: "nowrap" }}>Ket</th>
+            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "6mm", textAlign: "center" }}>No</th>
+            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center", whiteSpace: "nowrap" }}>Nama Barang</th>
+            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "14mm", textAlign: "center", whiteSpace: "nowrap" }}>Jumlah Barang</th>
+            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "17mm", textAlign: "center", whiteSpace: "nowrap" }}>Harga Satuan</th>
+            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "17mm", textAlign: "center", whiteSpace: "nowrap" }}>Jumlah (Rp)</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, idx) => {
-            const ket = getKetByIndex(idx);
-            const isFirstInGroup = idx === 0 || getKetByIndex(idx - 1) !== ket;
-            const rowSpan = rows.filter((_, i) => getKetByIndex(i) === ket).length;
-            return (
-              <tr key={r.Jenis}>
-                {isFirstInGroup && (
-                  <td rowSpan={rowSpan} style={{ border: "0.7px solid #000", padding: "0.5px", textAlign: "center", verticalAlign: "middle" }}>
-                    <span style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", letterSpacing: "1px", fontSize: "8pt" }}>{ket}</span>
-                  </td>
-                )}
-                <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>{idx + 1}</td>
-                <td style={{ border: "0.7px solid #000", padding: "0.5px 2px" }}>{r.Jenis}</td>
-                <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>{r.Qty > 0 ? r.Qty : ""}</td>
-                <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "right" }}>{fmtHargaSatuan(r.Harga)}</td>
-                <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "right" }}>{r.Total > 0 ? String(r.Total) : ""}</td>
-              </tr>
-            );
-          })}
+          {rows.map((r, idx) => (
+            <tr key={`${r.Jenis}-${idx}`}>
+              <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>{ketHuruf[idx]}</td>
+              <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>{idx + 1}</td>
+              <td style={{ border: "0.7px solid #000", padding: "0.5px 2px" }}>{fmtNamaBarang(r.Jenis)}</td>
+              <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>{r.Qty > 0 ? r.Qty : ""}</td>
+              <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "right" }}>{fmtHargaSatuan(r.Harga)}</td>
+              <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "right" }}>{r.Total > 0 ? String(r.Total) : ""}</td>
+            </tr>
+          ))}
         </tbody>
         <tfoot>
           <tr>
             <td colSpan={3} style={{ border: "0.7px solid #000", padding: "1px", textAlign: "center", fontWeight: "bold", fontSize: "9pt" }}>Jumlah</td>
             <td style={{ border: "0.7px solid #000", padding: "1px", textAlign: "center", fontWeight: "bold", fontSize: "9pt" }}>{totalQty}</td>
-            <td colSpan={2} style={{ border: "0.7px solid #000", padding: "1px", textAlign: "center", fontWeight: "bold", fontSize: "9pt" }}>Rp&nbsp;&nbsp;{totalRp.toLocaleString("id-ID")},-</td>
+            <td colSpan={2} style={{ border: "0.7px solid #000", padding: "1px 2mm 1px 1px", textAlign: "right", fontWeight: "bold", fontSize: "9pt" }}>Rp&nbsp;&nbsp;{totalRp.toLocaleString("id-ID")},-</td>
           </tr>
         </tfoot>
       </table>
@@ -209,6 +257,9 @@ function NotaLaundry({ data }: { data: CetakData }) {
           Dalam jangka waktu 3 bulan laundrynya tidak diambil maka bila terjadi kerusakan ataupun kehilangan bukan tanggung jawab kami.
         </div>
       </div>
+
+      {/* FIX Petugas: ada di contoh, kemarin hilang */}
+      <div style={{ marginTop: "3mm", fontSize: "7.5pt", fontStyle: "italic", color: "#555" }}>Petugas : {h.NamaAdmin}</div>
     </div>
   );
 }
@@ -352,7 +403,6 @@ export default function DaftarPendataanLaundry() {
       }
       setCetakData({ header: h, rows });
       setCetakNo(no);
-      // Preload logo dulu biar tidak blank waktu window.print jalan
       let sudahPrint = false;
       const doPrint = () => {
         if (!sudahPrint) {
@@ -423,7 +473,6 @@ export default function DaftarPendataanLaundry() {
 
   return (
     <>
-      {/* BAGIAN 2: @page dan print-area, dari A4 full jadi setengah A4 105 x 297 */}
       <style>{`
         .print-area { display: none; }
         @page { size: 105mm 297mm; margin: 0; }
@@ -619,7 +668,7 @@ export default function DaftarPendataanLaundry() {
                       <tbody>
                         {(detailData.perJenis || []).filter((x) => x.Jumlah > 0).map((x) => (
                           <tr key={x.JenisPakaian} className="border-t">
-                            <td className="px-3 py-2 text-sm">{x.JenisPakaian}</td>
+                            <td className="px-3 py-2 text-sm">{fmtNamaBarang(x.JenisPakaian)}</td>
                             <td className="px-3 py-2 text-center text-sm">{x.Jumlah}</td>
                             <td className="px-3 py-2 text-right text-sm">{fmtRupiah(x.TotalHarga / Math.max(1, x.Jumlah))}</td>
                             <td className="px-3 py-2 text-right text-sm">{fmtRupiah(x.TotalHarga)}</td>
@@ -683,7 +732,6 @@ export default function DaftarPendataanLaundry() {
         </div>
       </div>
 
-      {/* BAGIAN 3: Render cetak, dari 2 nota berdampingan jadi 2 halaman setengah A4 */}
       {cetakData && (
         <div className="print-area">
           <div className="nota-page">
