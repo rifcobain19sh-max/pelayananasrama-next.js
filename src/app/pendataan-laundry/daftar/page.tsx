@@ -83,6 +83,17 @@ function fmtHargaSatuan(val: number) {
   return Number(val || 0).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+// DB desktop simpan "Kelas 01" / "Tas 01", data web lama ada yang "01" saja.
+// Helper ini ambil angkanya saja lalu tempel label, jadi tidak dobel.
+function fmtTingkat(val: string) {
+  const d = String(val || "").replace(/\D/g, "");
+  return d ? `Kelas ${d.padStart(2, "0")}` : "-";
+}
+function fmtNoTas(val: string) {
+  const d = String(val || "").replace(/\D/g, "");
+  return d ? `Tas ${d.padStart(2, "0")}` : "-";
+}
+
 // FIX Nama Barang: DB tanpa spasi, contoh pakai spasi dan slash
 const NAMA_MAP: Record<string, string> = {
   "BajuKebayaAtasan": "Baju Kebaya/Atasan",
@@ -110,7 +121,7 @@ function NotaLaundry({ data }: { data: CetakData }) {
   const rows = data.rows;
   const totalQty = rows.reduce((s, x) => s + x.Qty, 0);
   const totalRp = rows.reduce((s, x) => s + x.Total, 0);
-  const noTas = String(h.NoTas || "").padStart(2, "0");
+    const noTas = fmtNoTas(h.NoTas);
 
   return (
     <div
@@ -161,7 +172,7 @@ function NotaLaundry({ data }: { data: CetakData }) {
             <td style={{ whiteSpace: "nowrap" }}>{h.Jumlah} Siswa</td>
             <td style={{ paddingLeft: "4mm", whiteSpace: "nowrap" }}>Level</td>
             <td>:</td>
-            <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>Kelas {h.TingkatMI}</td>
+            <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>{fmtTingkat(h.TingkatMI)}</td>
           </tr>
           <tr style={{ borderBottom: "0.5px solid #000" }}>
             <td style={{ padding: "0.5mm 0", whiteSpace: "nowrap" }}>Tanggal</td>
@@ -169,7 +180,7 @@ function NotaLaundry({ data }: { data: CetakData }) {
             <td style={{ whiteSpace: "nowrap" }}>{fmtTanggalPanjang(h.TglTransaksiDate || h.TglTransaksi)}</td>
             <td style={{ paddingLeft: "4mm", whiteSpace: "nowrap" }}>No. Tas</td>
             <td>:</td>
-            <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>Tas {noTas}</td>
+            <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>{noTas}</td>
           </tr>
           <tr style={{ borderBottom: "0.5px solid #000" }}>
             <td style={{ padding: "0.5mm 0", whiteSpace: "nowrap" }}>Tanggal Terima</td>
@@ -408,7 +419,7 @@ export default function DaftarPendataanLaundry() {
     const h = d.header;
     const tglISO = (h.TglTransaksiDate || h.TglTransaksi || "").split("T")[0].split(" ")[0];
     const loadRes = await fetch(
-      `${API}/api/laundry/load?tingkat=${h.TingkatMI}&kamar=${encodeURIComponent(h.KamarMI)}&status=${h.StatusLaundry || "Harian"}&tanggal=${tglISO}`
+      `${API}/api/laundry/load?tingkat=${String(h.TingkatMI || "").replace(/\D/g, "").padStart(2, "0")}&kamar=${encodeURIComponent(h.KamarMI)}&status=${h.StatusLaundry || "Harian"}&tanggal=${tglISO}`
     );
     const lj = await loadRes.json();
     const pakaian: PakaianMaster[] = (lj.pakaian || []).map((x: any) => ({
@@ -664,9 +675,9 @@ export default function DaftarPendataanLaundry() {
                       </td>
                       <td className="px-3 py-2 text-sm font-medium text-slate-900">{r.NoTransaksi}</td>
                       <td className="px-3 py-2 text-sm">{fmtTanggal(r.TglTransaksiDate || r.TglTransaksi)}</td>
-                      <td className="px-3 py-2 text-sm whitespace-nowrap">Kelas {String(r.TingkatMI || "").padStart(2, "0")}</td>
+                      <td className="px-3 py-2 text-sm whitespace-nowrap">{fmtTingkat(r.TingkatMI)}</td>
                       <td className="px-3 py-2 text-sm">{r.KamarMI}</td>
-                      <td className="px-3 py-2 text-sm whitespace-nowrap">Tas {String(r.NoTas || "").padStart(2, "0")}</td>
+                      <td className="px-3 py-2 text-sm whitespace-nowrap">{fmtNoTas(r.NoTas)}</td>
                       <td className="px-3 py-2 text-sm">
                         <span className={`rounded-full px-2 py-1 text-xs font-semibold ${r.StatusLaundry === "Seragam" ? "bg-violet-100 text-violet-800" : "bg-sky-100 text-sky-800"}`}>{r.StatusLaundry || "-"}</span>
                       </td>
@@ -713,7 +724,7 @@ export default function DaftarPendataanLaundry() {
                 <>
                   <div className="mt-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
                     <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Tanggal</span><b>{fmtTanggal(detailData.header.TglTransaksiDate || detailData.header.TglTransaksi)}</b></div>
-                                        <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Tingkat / Kamar / NoTas</span><b>Kelas {String(detailData.header.TingkatMI || "").padStart(2, "0")} / {detailData.header.KamarMI} / Tas {String(detailData.header.NoTas || "").padStart(2, "0")}</b></div>
+                                        <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Tingkat / Kamar / NoTas</span><b>{fmtTingkat(detailData.header.TingkatMI)} / {detailData.header.KamarMI} / {fmtNoTas(detailData.header.NoTas)}</b></div>
                     <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Status / Jumlah</span><b>{detailData.header.StatusLaundry || "-"} / {detailData.header.Jumlah}</b></div>
                     <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">JumlahPakaian / Total</span><b>{detailData.header.JumlahPakaian} / Rp {fmtRupiah(detailData.header.TotalHargaPakaian)}</b></div>
                   </div>
