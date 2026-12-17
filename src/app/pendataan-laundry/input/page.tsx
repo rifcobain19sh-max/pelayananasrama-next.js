@@ -167,6 +167,7 @@ export default function InputPendataanLaundry() {
           TglTransaksi: tanggal,
           TingkatMI: tingkat,
           KamarMI: kamar,
+          Asrama: "Persahabatan",
           Jumlah: siswaList.length,
           JumlahInput: detail.length,
           NoTas: noTas2,
