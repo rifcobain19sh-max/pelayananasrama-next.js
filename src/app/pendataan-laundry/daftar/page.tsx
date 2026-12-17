@@ -101,21 +101,21 @@ function NotaLaundry({ data }: { data: CetakData }) {
       className="nota"
       style={{
         width: "105mm",
-        minHeight: "297mm",
-        padding: "5mm 5mm 4mm 5mm",
+        height: "297mm",
+        padding: "4mm 4mm 3mm 4mm",
         fontFamily: "'Times New Roman', Times, serif",
         color: "#000",
         background: "#fff",
         flexShrink: 0,
         boxSizing: "border-box",
+        overflow: "hidden",
       }}
     >
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", gap: "4mm" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "3mm" }}>
         <div
           style={{
-            width: "14mm",
-            height: "14mm",
+            width: "12mm",
+            height: "12mm",
             borderRadius: "50%",
             overflow: "hidden",
             flexShrink: 0,
@@ -124,7 +124,7 @@ function NotaLaundry({ data }: { data: CetakData }) {
             alignItems: "center",
             justifyContent: "center",
             color: "#fff",
-            fontSize: "7pt",
+            fontSize: "6pt",
             fontWeight: "bold",
             textAlign: "center",
             lineHeight: 1,
@@ -135,15 +135,14 @@ function NotaLaundry({ data }: { data: CetakData }) {
           ZAYTUN
         </div>
         <div style={{ flex: 1, textAlign: "center" }}>
-          <div style={{ fontSize: "14pt", fontWeight: "bold", letterSpacing: "0.5px", lineHeight: 1.1 }}>MA&apos;HAD AL-ZAYTUN</div>
-          <div style={{ fontSize: "12pt", fontWeight: "bold", letterSpacing: "1px", lineHeight: 1.2 }}>NOTA LAUNDRY</div>
+          <div style={{ fontSize: "13pt", fontWeight: "bold", letterSpacing: "0.5px", lineHeight: 1.1 }}>MA&apos;HAD AL-ZAYTUN</div>
+          <div style={{ fontSize: "11pt", fontWeight: "bold", letterSpacing: "1px", lineHeight: 1.2 }}>NOTA LAUNDRY</div>
         </div>
-        <div style={{ width: "14mm", flexShrink: 0 }} />
+        <div style={{ width: "12mm", flexShrink: 0 }} />
       </div>
-      <div style={{ borderTop: "1.5px solid #000", marginTop: "2mm" }} />
+      <div style={{ borderTop: "1.5px solid #000", marginTop: "1.5mm" }} />
 
-      {/* Meta */}
-      <div style={{ fontSize: "9.5pt", lineHeight: 1.45, marginTop: "2mm" }}>
+      <div style={{ fontSize: "9pt", lineHeight: 1.35, marginTop: "1.5mm" }}>
         <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "0.5px solid #000", paddingBottom: "0.5mm" }}>
           <span>Kamar&nbsp;&nbsp;: {h.KamarMI} Persahabatan</span>
           <span>ID : {h.NoTransaksi}</span>
@@ -163,16 +162,15 @@ function NotaLaundry({ data }: { data: CetakData }) {
         </div>
       </div>
 
-      {/* Tabel 54 jenis */}
-      <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "2.5mm", fontSize: "8.5pt" }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "2mm", fontSize: "8pt", lineHeight: 1.1 }}>
         <thead>
           <tr>
-            <th style={{ border: "0.7px solid #000", padding: "1px 2px", width: "10mm", textAlign: "center" }}>Ket</th>
-            <th style={{ border: "0.7px solid #000", padding: "1px 2px", width: "7mm", textAlign: "center" }}>No</th>
-            <th style={{ border: "0.7px solid #000", padding: "1px 2px", textAlign: "center" }}>Nama Barang</th>
-            <th style={{ border: "0.7px solid #000", padding: "1px 2px", width: "16mm", textAlign: "center" }}>Jumlah Barang</th>
-            <th style={{ border: "0.7px solid #000", padding: "1px 2px", width: "17mm", textAlign: "center" }}>Harga Satuan</th>
-            <th style={{ border: "0.7px solid #000", padding: "1px 2px", width: "16mm", textAlign: "center" }}>Jumlah (Rp)</th>
+            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "10mm", textAlign: "center" }}>Ket</th>
+            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "7mm", textAlign: "center" }}>No</th>
+            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>Nama Barang</th>
+            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "16mm", textAlign: "center" }}>Jumlah Barang</th>
+            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "17mm", textAlign: "center" }}>Harga Satuan</th>
+            <th style={{ border: "0.7px solid #000", padding: "0.5px 1px", width: "16mm", textAlign: "center" }}>Jumlah (Rp)</th>
           </tr>
         </thead>
         <tbody>
@@ -183,50 +181,49 @@ function NotaLaundry({ data }: { data: CetakData }) {
             return (
               <tr key={r.Jenis}>
                 {isFirstInGroup && (
-                  <td rowSpan={rowSpan} style={{ border: "0.7px solid #000", padding: "1px", textAlign: "center", verticalAlign: "middle" }}>
-                    <span style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", letterSpacing: "1px", fontSize: "8.5pt" }}>{ket}</span>
+                  <td rowSpan={rowSpan} style={{ border: "0.7px solid #000", padding: "0.5px", textAlign: "center", verticalAlign: "middle" }}>
+                    <span style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", letterSpacing: "1px", fontSize: "8pt" }}>{ket}</span>
                   </td>
                 )}
-                <td style={{ border: "0.7px solid #000", padding: "1px 2px", textAlign: "center" }}>{idx + 1}</td>
-                <td style={{ border: "0.7px solid #000", padding: "1px 3px" }}>{r.Jenis}</td>
-                <td style={{ border: "0.7px solid #000", padding: "1px 2px", textAlign: "center" }}>{r.Qty > 0 ? r.Qty : ""}</td>
-                <td style={{ border: "0.7px solid #000", padding: "1px 2px", textAlign: "right" }}>{fmtHargaSatuan(r.Harga)}</td>
-                <td style={{ border: "0.7px solid #000", padding: "1px 2px", textAlign: "right" }}>{r.Total > 0 ? String(r.Total) : ""}</td>
+                <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>{idx + 1}</td>
+                <td style={{ border: "0.7px solid #000", padding: "0.5px 2px" }}>{r.Jenis}</td>
+                <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>{r.Qty > 0 ? r.Qty : ""}</td>
+                <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "right" }}>{fmtHargaSatuan(r.Harga)}</td>
+                <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "right" }}>{r.Total > 0 ? String(r.Total) : ""}</td>
               </tr>
             );
           })}
         </tbody>
         <tfoot>
           <tr>
-            <td colSpan={3} style={{ border: "0.7px solid #000", padding: "2px", textAlign: "center", fontWeight: "bold", fontSize: "10pt" }}>Jumlah</td>
-            <td style={{ border: "0.7px solid #000", padding: "2px", textAlign: "center", fontWeight: "bold", fontSize: "10pt" }}>{totalQty}</td>
-            <td colSpan={2} style={{ border: "0.7px solid #000", padding: "2px", textAlign: "center", fontWeight: "bold", fontSize: "10pt" }}>Rp&nbsp;&nbsp;{totalRp.toLocaleString("id-ID")},-</td>
+            <td colSpan={3} style={{ border: "0.7px solid #000", padding: "1px", textAlign: "center", fontWeight: "bold", fontSize: "9pt" }}>Jumlah</td>
+            <td style={{ border: "0.7px solid #000", padding: "1px", textAlign: "center", fontWeight: "bold", fontSize: "9pt" }}>{totalQty}</td>
+            <td colSpan={2} style={{ border: "0.7px solid #000", padding: "1px", textAlign: "center", fontWeight: "bold", fontSize: "9pt" }}>Rp&nbsp;&nbsp;{totalRp.toLocaleString("id-ID")},-</td>
           </tr>
         </tfoot>
       </table>
 
-      {/* Footer */}
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: "2mm", gap: "4mm" }}>
-        <table style={{ borderCollapse: "collapse", fontSize: "9pt", width: "48mm" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: "1.5mm", gap: "4mm" }}>
+        <table style={{ borderCollapse: "collapse", fontSize: "8.5pt", width: "48mm", lineHeight: 1.1 }}>
           <tbody>
             <tr>
-              <td style={{ border: "0.7px solid #000", padding: "1.5px 3px", width: "18mm" }}>No.Nota</td>
-              <td style={{ border: "0.7px solid #000", padding: "1.5px 3px" }}>&nbsp;</td>
+              <td style={{ border: "0.7px solid #000", padding: "1px 3px", width: "18mm" }}>No.Nota</td>
+              <td style={{ border: "0.7px solid #000", padding: "1px 3px" }}>&nbsp;</td>
             </tr>
             <tr>
-              <td style={{ border: "0.7px solid #000", padding: "1.5px 3px" }}>Kode</td>
-              <td style={{ border: "0.7px solid #000", padding: "1.5px 3px" }}>&nbsp;</td>
+              <td style={{ border: "0.7px solid #000", padding: "1px 3px" }}>Kode</td>
+              <td style={{ border: "0.7px solid #000", padding: "1px 3px" }}>&nbsp;</td>
             </tr>
             <tr>
-              <td style={{ border: "0.7px solid #000", padding: "1.5px 3px" }}>NAG</td>
-              <td style={{ border: "0.7px solid #000", padding: "1.5px 3px" }}>&nbsp;</td>
+              <td style={{ border: "0.7px solid #000", padding: "1px 3px" }}>NAG</td>
+              <td style={{ border: "0.7px solid #000", padding: "1px 3px" }}>&nbsp;</td>
             </tr>
           </tbody>
         </table>
-        <div style={{ textAlign: "center", fontSize: "9pt", paddingTop: "1mm" }}>Hormat Kami</div>
+        <div style={{ textAlign: "center", fontSize: "8.5pt", paddingTop: "1mm" }}>Hormat Kami</div>
       </div>
 
-      <div style={{ marginTop: "3mm", fontSize: "8pt", lineHeight: 1.35 }}>
+      <div style={{ marginTop: "2mm", fontSize: "7.5pt", lineHeight: 1.3 }}>
         <div>Perhatian :</div>
         <div style={{ fontStyle: "italic" }}>
           Dalam jangka waktu 3 bulan laundrynya tidak diambil maka bila terjadi kerusakan ataupun kehilangan bukan tanggung jawab kami.
@@ -438,9 +435,12 @@ export default function DaftarPendataanLaundry() {
         .print-area { display: none; }
         @page { size: A4 portrait; margin: 0; }
         @media print {
-          .no-print { display: none !important; }
-          .print-area { display: flex !important; width: 210mm; height: 297mm; overflow: hidden; }
+          html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+          body * { visibility: hidden !important; }
+          .print-area, .print-area * { visibility: visible !important; }
+          .print-area { display: flex !important; position: absolute !important; left: 0 !important; top: 0 !important; width: 210mm !important; height: 297mm !important; overflow: hidden !important; }
           .print-area .nota:first-child { border-right: 0.7px dashed #000; }
+          .no-print { display: none !important; }
         }
       `}</style>
 
