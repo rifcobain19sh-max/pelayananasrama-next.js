@@ -138,40 +138,48 @@ function NotaLaundry({ data }: { data: CetakData }) {
       </div>
       <div style={{ borderTop: "1.5px solid #000", marginTop: "1.5mm" }} />
 
-      {/* FIX Meta: pakai tabel biar titik dua rata vertikal seperti contoh */}
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "9pt", lineHeight: 1.35, marginTop: "1.5mm" }}>
+      {/* FIX Meta: hijau titik dua kiri rapat, merah label kanan geser kanan, oranye data kanan rapat ke label */}
+      <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", fontSize: "8.5pt", lineHeight: 1.35, marginTop: "1.5mm" }}>
+        <colgroup>
+          <col style={{ width: "23mm" }} />
+          <col style={{ width: "2.5mm" }} />
+          <col style={{ width: "29mm" }} />
+          <col style={{ width: "23mm" }} />
+          <col style={{ width: "2.5mm" }} />
+          <col />
+        </colgroup>
         <tbody>
           <tr style={{ borderBottom: "0.5px solid #000" }}>
-            <td style={{ width: "15mm", padding: "0.5mm 0" }}>Kamar</td>
-            <td style={{ width: "3mm" }}>:</td>
+            <td style={{ padding: "0.5mm 0", whiteSpace: "nowrap" }}>Kamar</td>
+            <td>:</td>
             <td style={{ whiteSpace: "nowrap" }}>{h.KamarMI} Persahabatan</td>
-            <td style={{ width: "8mm" }}>ID</td>
-            <td style={{ width: "3mm" }}>:</td>
+            <td style={{ paddingLeft: "4mm", whiteSpace: "nowrap" }}>ID</td>
+            <td>:</td>
             <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>{h.NoTransaksi}</td>
           </tr>
           <tr style={{ borderBottom: "0.5px solid #000" }}>
-            <td style={{ padding: "0.5mm 0" }}>Jumlah</td>
+            <td style={{ padding: "0.5mm 0", whiteSpace: "nowrap" }}>Jumlah</td>
             <td>:</td>
             <td style={{ whiteSpace: "nowrap" }}>{h.Jumlah} Siswa</td>
-            <td>Level</td>
+            <td style={{ paddingLeft: "4mm", whiteSpace: "nowrap" }}>Level</td>
             <td>:</td>
             <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>Kelas {h.TingkatMI}</td>
           </tr>
           <tr style={{ borderBottom: "0.5px solid #000" }}>
-            <td style={{ padding: "0.5mm 0" }}>Tanggal</td>
+            <td style={{ padding: "0.5mm 0", whiteSpace: "nowrap" }}>Tanggal</td>
             <td>:</td>
             <td style={{ whiteSpace: "nowrap" }}>{fmtTanggalPanjang(h.TglTransaksiDate || h.TglTransaksi)}</td>
-            <td style={{ whiteSpace: "nowrap" }}>No. Tas</td>
+            <td style={{ paddingLeft: "4mm", whiteSpace: "nowrap" }}>No. Tas</td>
             <td>:</td>
             <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>Tas {noTas}</td>
           </tr>
           <tr style={{ borderBottom: "0.5px solid #000" }}>
             <td style={{ padding: "0.5mm 0", whiteSpace: "nowrap" }}>Tanggal Terima</td>
             <td>:</td>
+            <td></td>
+            <td style={{ paddingLeft: "4mm", whiteSpace: "nowrap" }}>Tanggal Selesai</td>
             <td>:</td>
-            <td style={{ whiteSpace: "nowrap" }}>Tanggal Selesai</td>
-            <td>:</td>
-            <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>: {h.StatusLaundry || "Harian"}</td>
+            <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>{h.StatusLaundry || "Harian"}</td>
           </tr>
         </tbody>
       </table>
