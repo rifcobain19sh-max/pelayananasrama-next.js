@@ -153,9 +153,7 @@ function NotaLaundry({ data }: { data: CetakData }) {
             <td style={{ padding: "0.5mm 0", whiteSpace: "nowrap" }}>Kamar</td>
             <td>:</td>
             <td style={{ whiteSpace: "nowrap" }}>{h.KamarMI} Persahabatan</td>
-            <td style={{ paddingLeft: "4mm", whiteSpace: "nowrap" }}>ID</td>
-            <td>:</td>
-            <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>{h.NoTransaksi}</td>
+            <td colSpan={3} style={{ paddingLeft: "4mm", textAlign: "left", whiteSpace: "nowrap" }}>ID&nbsp;&nbsp;:&nbsp;{h.NoTransaksi}</td>
           </tr>
           <tr style={{ borderBottom: "0.5px solid #000" }}>
             <td style={{ padding: "0.5mm 0", whiteSpace: "nowrap" }}>Jumlah</td>
