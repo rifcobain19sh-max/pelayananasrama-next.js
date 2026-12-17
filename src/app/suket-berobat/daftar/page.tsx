@@ -166,15 +166,6 @@ export default function DaftarSuketBerobat() {
     loadData({ asrama: asramaBaru, tingkat: '', kelas: '', dari: tgl, sampai: tgl, search: '' });
   }
 
-  function cari() { loadData(); }
-  function resetFilter() {
-    const adm = getAdmin();
-    setTingkat(''); setKelas(''); setDari(hariIni()); setSampai(hariIni()); setSearch('');
-    if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin) setAsrama(adm.asramaAdmin);
-    else setAsrama('');
-    setTimeout(loadData, 50);
-  }
-
   async function hapus() {
     if (!hapusTarget) return;
     const adm = getAdmin();
