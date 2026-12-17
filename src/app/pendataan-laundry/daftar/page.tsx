@@ -166,26 +166,26 @@ function NotaLaundry({ data }: { data: CetakData }) {
           <tr style={{ borderBottom: "0.5px solid #000" }}>
             <td style={{ width: "15mm", padding: "0.5mm 0" }}>Kamar</td>
             <td style={{ width: "3mm" }}>:</td>
-            <td>{h.KamarMI} Persahabatan</td>
+            <td style={{ whiteSpace: "nowrap" }}>{h.KamarMI} Persahabatan</td>
             <td style={{ width: "8mm" }}>ID</td>
             <td style={{ width: "3mm" }}>:</td>
-            <td style={{ textAlign: "right" }}>{h.NoTransaksi}</td>
+            <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>{h.NoTransaksi}</td>
           </tr>
           <tr style={{ borderBottom: "0.5px solid #000" }}>
             <td style={{ padding: "0.5mm 0" }}>Jumlah</td>
             <td>:</td>
-            <td>{h.Jumlah} Siswa</td>
+            <td style={{ whiteSpace: "nowrap" }}>{h.Jumlah} Siswa</td>
             <td>Level</td>
             <td>:</td>
-            <td style={{ textAlign: "right" }}>Kelas {h.TingkatMI}</td>
+            <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>Kelas {h.TingkatMI}</td>
           </tr>
           <tr style={{ borderBottom: "0.5px solid #000" }}>
             <td style={{ padding: "0.5mm 0" }}>Tanggal</td>
             <td>:</td>
-            <td>{fmtTanggalPanjang(h.TglTransaksiDate || h.TglTransaksi)}</td>
-            <td>No. Tas</td>
+            <td style={{ whiteSpace: "nowrap" }}>{fmtTanggalPanjang(h.TglTransaksiDate || h.TglTransaksi)}</td>
+            <td style={{ whiteSpace: "nowrap" }}>No. Tas</td>
             <td>:</td>
-            <td style={{ textAlign: "right" }}>Tas {noTas}</td>
+            <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>Tas {noTas}</td>
           </tr>
           <tr style={{ borderBottom: "0.5px solid #000" }}>
             <td style={{ padding: "0.5mm 0", whiteSpace: "nowrap" }}>Tanggal Terima</td>
@@ -193,7 +193,7 @@ function NotaLaundry({ data }: { data: CetakData }) {
             <td>:</td>
             <td style={{ whiteSpace: "nowrap" }}>Tanggal Selesai</td>
             <td>:</td>
-            <td style={{ textAlign: "right" }}>: {h.StatusLaundry || "Harian"}</td>
+            <td style={{ textAlign: "left", whiteSpace: "nowrap" }}>: {h.StatusLaundry || "Harian"}</td>
           </tr>
         </tbody>
       </table>
