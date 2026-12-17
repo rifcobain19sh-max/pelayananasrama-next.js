@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getAdmin } from "@/lib/auth";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.pelayananasrama.my.id";
@@ -14,6 +14,8 @@ type Pakaian = {
 type Siswa = {
   NamaMI: string;
 };
+
+const TAS_LIST = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"];
 
 export default function InputPendataanLaundry() {
   const [admin, setAdmin] = useState<any>(null);
@@ -33,6 +35,7 @@ export default function InputPendataanLaundry() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
   const [lastNo, setLastNo] = useState("");
+  const matrixRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const a = getAdmin();
@@ -72,8 +75,8 @@ export default function InputPendataanLaundry() {
       setMsg("Lengkapi Tingkat, Kamar, No Tas, dan Status dulu.");
       return;
     }
-    if (!/^\d{1,2}$/.test(noTas)) {
-      setMsg("No Tas isi angka 1-2 digit.");
+    if (!TAS_LIST.includes(noTas)) {
+      setMsg("No Tas pilih Tas 01 sampai Tas 10.");
       return;
     }
     setLoading(true);
@@ -94,7 +97,14 @@ export default function InputPendataanLaundry() {
         }));
         setPakaianList(pakaian);
         setSiswaList(siswa);
-        if (siswa.length === 0) setMsg("Tidak ada siswa di kamar ini.");
+        if (siswa.length === 0) {
+          setMsg("Tidak ada siswa di kamar ini.");
+        } else {
+          // Tunggu card matriks ke-render dulu, baru scroll ke sana
+          setTimeout(() => {
+            matrixRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 150);
+        }
       })
       .catch(() => setMsg("Gagal load matriks. Cek backend /api/laundry/load."))
       .finally(() => setLoading(false));
@@ -200,7 +210,7 @@ export default function InputPendataanLaundry() {
 
   return (
     <div className="min-h-screen bg-slate-100 p-4 md:p-6">
-      <div className="mx-auto max-w- space-y-4">
+      <div className="mx-auto max-w-7xl space-y-4">
         <div className="rounded-2xl border bg-white p-4 shadow-sm md:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -283,14 +293,17 @@ export default function InputPendataanLaundry() {
 
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-slate-700">No Tas</span>
-              <input
+              <select
                 value={noTas}
-                onChange={(e) => setNoTas(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
-                placeholder="01"
-                inputMode="numeric"
+                onChange={(e) => setNoTas(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-              />
-              <span className="mt-1 block text-xs text-slate-500">Angka 1-2 digit</span>
+              >
+                <option value="">Pilih No Tas</option>
+                {TAS_LIST.map((t) => (
+                  <option key={t} value={t}>Tas {t}</option>
+                ))}
+              </select>
+              <span className="mt-1 block text-xs text-slate-500">Pilih Tas 01 - Tas 10</span>
             </label>
 
             <label className="block">
@@ -325,7 +338,7 @@ export default function InputPendataanLaundry() {
         )}
 
         {siswaList.length > 0 && (
-          <div className="rounded-2xl border bg-white p-4 shadow-sm md:p-5">
+          <div ref={matrixRef} className="scroll-mt-4 rounded-2xl border bg-white p-4 shadow-sm md:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-900 text-sm font-bold text-white">2</span>
@@ -368,7 +381,7 @@ export default function InputPendataanLaundry() {
                             value={matrix[`${p.JenisPakaian}||${s.NamaMI}`] || ""}
                             onChange={(e) => setCell(p.JenisPakaian, s.NamaMI, e.target.value)}
                             placeholder="0"
-                            className="w- rounded-md border border-slate-300 px-2 py-1.5 text-center text-sm focus:border-slate-900 focus:outline-none"
+                            className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-center text-sm focus:border-slate-900 focus:outline-none"
                           />
                         </td>
                       ))}
