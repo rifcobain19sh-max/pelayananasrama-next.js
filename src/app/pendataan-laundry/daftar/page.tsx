@@ -97,33 +97,12 @@ function fmtNamaBarang(nama: string) {
   return nama.replace(/([a-z])([A-Z])/g, "$1 $2");
 }
 
-// FIX Ket: pakai nama, bukan index, biar sesuai contoh 15 Rijal, 14 Nisa, 25 Umum
-const RIJAL_SET = new Set(["SuitJas", "Jas", "CelanaJas", "SuitSafari", "CelanaPanjang", "CelanaPendek", "CelanaDalam", "Kemeja", "BajuMelayu", "KaosOblong", "KaosKerah", "KaosSinglet", "Dasi", "Sorban", "WearPack"]);
-const NISA_SET = new Set(["BajuKebayaAtasan", "BajuTerusan", "RokBawahan", "Underrok", "Blouse", "MukenaSepasang", "MukenaAtas", "MukenaBawah", "JilbabKerudung", "DalamanJilbab", "CD", "KainPanjang", "BH", "Selendang"]);
-function getKetByNama(nama: string) {
-  if (RIJAL_SET.has(nama)) return "Rijal";
-  if (NISA_SET.has(nama)) return "Nisa";
-  return "Umum";
-}
-
-// FIX Ket: 1 huruf per baris, ditaruh di tengah grup, bukan rowspan vertical
-function buildKetHuruf(rows: NotaRow[]) {
-  const out: string[] = new Array(rows.length).fill("");
-  const groups: Record<string, number[]> = { Rijal: [], Nisa: [], Umum: [] };
-  rows.forEach((r, i) => {
-    const k = getKetByNama(r.Jenis);
-    groups[k].push(i);
-  });
-  (["Rijal", "Nisa", "Umum"] as const).forEach((word) => {
-    const idxs = groups[word];
-    const letters = word.split("");
-    const start = Math.floor((idxs.length - letters.length) / 2);
-    letters.forEach((ch, k) => {
-      const pos = idxs[start + k];
-      if (pos !== undefined) out[pos] = ch;
-    });
-  });
-  return out;
+// Ket persis contoh: Rijal 1-15, Nisa 16-29, Umum 30-54, tanpa garis tengah
+function getKetGroup(idx: number, total: number) {
+  if (idx === 0) return { label: "R\ni\nj\na\nl", rowSpan: Math.min(15, total) };
+  if (idx === 15) return { label: "N\ni\ns\na", rowSpan: Math.min(14, total - 15) };
+  if (idx === 29) return { label: "U\nm\nu\nm", rowSpan: Math.min(25, total - 29) };
+  return null;
 }
 
 function NotaLaundry({ data }: { data: CetakData }) {
@@ -132,7 +111,6 @@ function NotaLaundry({ data }: { data: CetakData }) {
   const totalQty = rows.reduce((s, x) => s + x.Qty, 0);
   const totalRp = rows.reduce((s, x) => s + x.Total, 0);
   const noTas = String(h.NoTas || "").padStart(2, "0");
-  const ketHuruf = buildKetHuruf(rows);
 
   return (
     <div
@@ -211,16 +189,35 @@ function NotaLaundry({ data }: { data: CetakData }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, idx) => (
-            <tr key={`${r.Jenis}-${idx}`}>
-              <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>{ketHuruf[idx]}</td>
-              <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>{idx + 1}</td>
-              <td style={{ border: "0.7px solid #000", padding: "0.5px 2px" }}>{fmtNamaBarang(r.Jenis)}</td>
-              <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>{r.Qty > 0 ? r.Qty : ""}</td>
-              <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "right" }}>{fmtHargaSatuan(r.Harga)}</td>
-              <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "right" }}>{r.Total > 0 ? String(r.Total) : ""}</td>
-            </tr>
-          ))}
+          {rows.map((r, idx) => {
+            const ket = getKetGroup(idx, rows.length);
+            return (
+              <tr key={`${r.Jenis}-${idx}`}>
+                {ket && (
+                  <td
+                    rowSpan={ket.rowSpan}
+                    style={{
+                      border: "0.7px solid #000",
+                      borderBottom: idx === 29 ? "0.7px solid #000" : "1.5px solid #000",
+                      padding: "1px",
+                      textAlign: "center",
+                      verticalAlign: "middle",
+                      whiteSpace: "pre-line",
+                      lineHeight: 1.5,
+                      fontSize: "9pt",
+                    }}
+                  >
+                    {ket.label}
+                  </td>
+                )}
+                <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>{idx + 1}</td>
+                <td style={{ border: "0.7px solid #000", padding: "0.5px 2px" }}>{fmtNamaBarang(r.Jenis)}</td>
+                <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "center" }}>{r.Qty > 0 ? r.Qty : ""}</td>
+                <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "right" }}>{fmtHargaSatuan(r.Harga)}</td>
+                <td style={{ border: "0.7px solid #000", padding: "0.5px 1px", textAlign: "right" }}>{r.Total > 0 ? String(r.Total) : ""}</td>
+              </tr>
+            );
+          })}
         </tbody>
         <tfoot>
           <tr>
