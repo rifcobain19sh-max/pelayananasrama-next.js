@@ -262,24 +262,24 @@ export default function InputAjuanBerobat() {
   const tanggalTampil = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
 
   return (
-    <div className="p-4 max-w-4xl mx-auto space-y-4">
-      <h1 className="text-xl font-bold">Input Ajuan Berobat</h1>
-      {pesan && <div className="bg-yellow-100 border border-yellow-400 p-3 rounded text-sm">{pesan}</div>}
+    <div className="w-full min-w-0 box-border max-w-4xl mx-auto space-y-4 p-3 sm:p-4">
+      <h1 className="text-lg sm:text-xl font-bold">Input Ajuan Berobat</h1>
+      {pesan && <div className="bg-yellow-100 border border-yellow-400 p-3 rounded-lg text-sm break-words leading-relaxed">{pesan}</div>}
 
-      <div className="bg-white rounded shadow p-4 space-y-3">
+      <div className="bg-white rounded-xl shadow p-3 sm:p-4 space-y-3">
         <h2 className="font-bold">1. Cari Pelajar</h2>
         <div className="flex gap-2">
-<input value={id} onChange={e => setId(e.target.value.toLowerCase())} onKeyDown={e => e.key === 'Enter' && cariSiswa()}
-  placeholder="Ketik no induk, misal d20250068" className="flex-1 border rounded px-3 py-2 lowercase" />
-          <button onClick={cariSiswa} disabled={cariLoading} className="bg-blue-600 text-white px-4 py-2 rounded">
+          <input value={id} onChange={e => setId(e.target.value.toLowerCase())} onKeyDown={e => e.key === 'Enter' && cariSiswa()}
+            placeholder="Ketik no induk, misal d20250068" className="flex-1 min-w-0 box-border border rounded-lg px-3 py-2.5 lowercase text-base sm:text-sm" />
+          <button onClick={cariSiswa} disabled={cariLoading} className="shrink-0 whitespace-nowrap bg-blue-600 text-white font-semibold px-4 py-2.5 rounded-lg disabled:opacity-50">
             {cariLoading ? 'Mencari...' : 'Cari'}
           </button>
         </div>
         {siswa && (
           <div className="bg-red-50 border border-red-300 rounded p-3 flex flex-col sm:flex-row gap-4">
-            <img src={fotoUrl} alt={siswa.Nama} className="w-40 h-52 sm:w-24 sm:h-32 object-cover rounded border bg-white mx-auto sm:mx-0"
+            <img src={fotoUrl} alt={siswa.Nama} className="w-32 h-40 sm:w-24 sm:h-32 object-cover rounded-lg border bg-white mx-auto sm:mx-0 shrink-0"
               onError={e => { (e.target as HTMLImageElement).src = '/Icon_no_Foto.png'; }} />
-            <div className="text-sm space-y-1">
+             <div className="text-sm space-y-1 min-w-0 flex-1 w-full break-words leading-relaxed">
               <p><b>NO INDUK:</b> {siswa.ID}</p>
               <p><b>Nama:</b> {siswa.Nama}</p>
               <p><b>Gender:</b> {siswa.Gender}</p>
@@ -292,74 +292,78 @@ export default function InputAjuanBerobat() {
         )}
       </div>
 
-      <div className="bg-white rounded shadow p-4 space-y-3">
+      <div className="bg-white rounded-xl shadow p-3 sm:p-4 space-y-3">
         <h2 className="font-bold">2. Data Ajuan Berobat</h2>
-        <div className="bg-gray-50 border rounded px-3 py-2 text-sm">
+                <div className="bg-gray-50 border rounded-lg px-3 py-2.5 text-sm leading-relaxed break-words">
           <b>Tanggal Ajuan:</b> {tanggalTampil} <span className="text-gray-500">(otomatis hari ini)</span><br />
           <b>Nomor Ajuan:</b> <span className="text-gray-500">dibuat otomatis SP format NNN/UKA-Tingkat-Asrama/DDMMYY</span>
         </div>
 
         <div>
-          <label className="text-sm font-medium">Tujuan * wajib</label>
-          <input value={tujuan} onChange={e => setTujuan(e.target.value)} placeholder="misal RSUD / Puskesmas / Klinik" className="w-full border rounded px-3 py-2" />
+          <label className="block text-sm font-medium mb-1.5 leading-snug">Tujuan * wajib</label>
+          <input value={tujuan} onChange={e => setTujuan(e.target.value)} placeholder="misal RSUD / Puskesmas / Klinik" className="w-full min-w-0 box-border border rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white" />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="text-sm font-medium">Berangkat * wajib</label>
-            <input type="datetime-local" value={berangkat} onChange={e => setBerangkat(e.target.value)} className="w-full border rounded px-3 py-2" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="min-w-0">
+            <label className="block text-sm font-medium mb-1.5 leading-snug">Berangkat * wajib</label>
+            <input type="datetime-local" value={berangkat} onChange={e => setBerangkat(e.target.value)} className="w-full min-w-0 box-border border rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white" />
           </div>
-          <div>
-            <label className="text-sm font-medium">Kembali</label>
-            <div className="flex flex-col gap-1 text-sm mt-1">
-              <label className="flex gap-2 items-center"><input type="radio" checked={kembaliMode === 'TENTUKAN'} onChange={() => setKembaliMode('TENTUKAN')} /> Tentukan Tanggal dan Jam</label>
-              <label className="flex gap-2 items-center"><input type="radio" checked={kembaliMode === 'REKOMENDASI'} onChange={() => setKembaliMode('REKOMENDASI')} /> Berdasarkan Rekomendasi Dokter</label>
+          <div className="min-w-0">
+            <span className="block text-sm font-medium mb-1.5 leading-snug">Kembali</span>
+            <div className="flex flex-col gap-2 text-sm border rounded-lg px-3 py-2.5 bg-white">
+              <label className="flex gap-2 items-center cursor-pointer leading-snug"><input type="radio" className="shrink-0" checked={kembaliMode === 'TENTUKAN'} onChange={() => setKembaliMode('TENTUKAN')} /> Tentukan Tanggal dan Jam</label>
+              <label className="flex gap-2 items-center cursor-pointer leading-snug"><input type="radio" className="shrink-0" checked={kembaliMode === 'REKOMENDASI'} onChange={() => setKembaliMode('REKOMENDASI')} /> Berdasarkan Rekomendasi Dokter</label>
             </div>
+            {kembaliMode === 'TENTUKAN' && (
+              <div className="mt-3">
+                <label className="block text-sm font-medium mb-1.5 leading-snug">
+                  Atur Tanggal Kembali * wajib
+                  <span className="block text-xs font-normal text-gray-500 mt-0.5">Minimal 1 jam setelah Berangkat</span>
+                </label>
+                <input type="datetime-local" value={kembali} onChange={e => setKembali(e.target.value)} className="w-full min-w-0 box-border border rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white" />
+              </div>
+            )}
           </div>
         </div>
 
-        {kembaliMode === 'TENTUKAN' && (
-          <div>
-            <label className="text-sm font-medium">Atur Tanggal Kembali * wajib - minimal 1 jam setelah Berangkat</label>
-            <input type="datetime-local" value={kembali} onChange={e => setKembali(e.target.value)} className="w-full border rounded px-3 py-2" />
-          </div>
-        )}
-
         <div>
-          <label className="text-sm font-medium">Keperluan / Keterangan * wajib</label>
+          <label className="block text-sm font-medium mb-1.5 leading-snug">Keperluan / Keterangan * wajib</label>
           <textarea value={ketAjuan} onChange={e => setKetAjuan(e.target.value)} rows={3} placeholder="Keluhan / keperluan berobat..."
-            className="w-full border rounded px-3 py-2" />
+            className="w-full min-w-0 box-border border rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white" />
         </div>
 
         <div>
-          <label className="text-sm font-medium">Pendamping * wajib</label>
-          <input value={pendamping} onChange={e => setPendamping(e.target.value)} placeholder="Nama pendamping" className="w-full border rounded px-3 py-2" />
+          <label className="block text-sm font-medium mb-1.5 leading-snug">Pendamping * wajib</label>
+          <input value={pendamping} onChange={e => setPendamping(e.target.value)} placeholder="Nama pendamping" className="w-full min-w-0 box-border border rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white" />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="text-sm font-medium">Pejabat - Penandatangan Rekomendasi * wajib {adminAsrama ? `(${normalizeAsrama(adminAsrama)})` : ''}</label>
-            <select value={pejabat} onChange={e => pilihPejabat(e.target.value)} className="w-full border rounded px-3 py-2" disabled={!siswa}>
+            <label className="block text-sm font-medium mb-1.5 leading-snug">Pejabat - Penandatangan Rekomendasi * wajib {adminAsrama ? `(${normalizeAsrama(adminAsrama)})` : ''}</label>
+            <select value={pejabat} onChange={e => pilihPejabat(e.target.value)} className="w-full min-w-0 box-border border rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white" disabled={!siswa}>
               <option value="">{siswa ? '-- Pilih Pejabat --' : 'Cari siswa dulu'}</option>
               {listPejabat.map(x => <option key={x.nama} value={x.nama}>{x.nama}</option>)}
             </select>
           </div>
           <div>
-            <label className="text-sm font-medium">Jabatan (otomatis dari Pejabat) * wajib</label>
-            <input value={jabatan} readOnly placeholder="otomatis terisi" className="w-full border rounded px-3 py-2 bg-gray-50" />
+            <label className="block text-sm font-medium mb-1.5 leading-snug">Jabatan (otomatis dari Pejabat) * wajib</label>
+            <input value={jabatan} readOnly placeholder="otomatis terisi" className="w-full min-w-0 box-border border rounded-lg px-3 py-2.5 text-base sm:text-sm bg-gray-50" />
           </div>
         </div>
       </div>
 
-      <button onClick={simpan} disabled={simpanLoading || !siswa}
-        className="w-full bg-red-600 text-white font-bold py-3 rounded disabled:bg-gray-400">
-        {simpanLoading ? 'Menyimpan...' : 'SIMPAN AJUAN BEROBAT'}
-      </button>
-      {siswa && (
-        <button onClick={inputLagi} className="w-full bg-gray-200 font-bold py-2 rounded text-sm">
-          Input Siswa Lain
+      <div className="flex flex-col sm:flex-row gap-3">
+        <button onClick={simpan} disabled={simpanLoading || !siswa}
+          className="flex-1 min-w-0 bg-red-600 text-white font-bold py-3 px-4 rounded-lg disabled:bg-gray-400">
+          {simpanLoading ? 'Menyimpan...' : 'SIMPAN AJUAN BEROBAT'}
         </button>
-      )}
+        {siswa && (
+          <button onClick={inputLagi} className="w-full sm:w-auto shrink-0 bg-white border border-gray-300 font-bold py-3 px-5 rounded-lg text-sm">
+            Input Siswa Lain
+          </button>
+        )}
+      </div>
     </div>
   );
 }
