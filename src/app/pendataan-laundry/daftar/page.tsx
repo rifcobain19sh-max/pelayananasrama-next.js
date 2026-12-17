@@ -111,34 +111,14 @@ function NotaLaundry({ data }: { data: CetakData }) {
         overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: "3mm" }}>
-        <div
-          style={{
-            width: "12mm",
-            height: "12mm",
-            borderRadius: "50%",
-            overflow: "hidden",
-            flexShrink: 0,
-            background: "linear-gradient(to bottom, #d32f2f 50%, #2e7d32 50%)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "#fff",
-            fontSize: "6pt",
-            fontWeight: "bold",
-            textAlign: "center",
-            lineHeight: 1,
-          }}
-        >
-          AL
-          <br />
-          ZAYTUN
-        </div>
-        <div style={{ flex: 1, textAlign: "center" }}>
-          <div style={{ fontSize: "13pt", fontWeight: "bold", letterSpacing: "0.5px", lineHeight: 1.1 }}>MA&apos;HAD AL-ZAYTUN</div>
-          <div style={{ fontSize: "11pt", fontWeight: "bold", letterSpacing: "1px", lineHeight: 1.2 }}>NOTA LAUNDRY</div>
-        </div>
-        <div style={{ width: "12mm", flexShrink: 0 }} />
+      {/* BAGIAN 1: Logo asli dari public/logo-mahad.png */}
+      <div style={{ textAlign: "center" }}>
+        <img
+          src="/logo-mahad.png"
+          alt="Logo Mahad"
+          style={{ width: "68mm", height: "auto", maxHeight: "14mm", objectFit: "contain", display: "block", margin: "0 auto" }}
+        />
+        <div style={{ fontSize: "11pt", fontWeight: "bold", letterSpacing: "1px", lineHeight: 1.2, marginTop: "1mm" }}>NOTA LAUNDRY</div>
       </div>
       <div style={{ borderTop: "1.5px solid #000", marginTop: "1.5mm" }} />
 
@@ -372,7 +352,19 @@ export default function DaftarPendataanLaundry() {
       }
       setCetakData({ header: h, rows });
       setCetakNo(no);
-      setTimeout(() => window.print(), 350);
+      // Preload logo dulu biar tidak blank waktu window.print jalan
+      let sudahPrint = false;
+      const doPrint = () => {
+        if (!sudahPrint) {
+          sudahPrint = true;
+          setTimeout(() => window.print(), 150);
+        }
+      };
+      const preload = new Image();
+      preload.src = "/logo-mahad.png";
+      preload.onload = doPrint;
+      preload.onerror = doPrint;
+      setTimeout(doPrint, 900);
     } catch (e: any) {
       setMsg(e.message || "Gagal cetak.");
     } finally {
@@ -431,15 +423,17 @@ export default function DaftarPendataanLaundry() {
 
   return (
     <>
+      {/* BAGIAN 2: @page dan print-area, dari A4 full jadi setengah A4 105 x 297 */}
       <style>{`
         .print-area { display: none; }
-        @page { size: A4 portrait; margin: 0; }
+        @page { size: 105mm 297mm; margin: 0; }
         @media print {
           html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
           body * { visibility: hidden !important; }
           .print-area, .print-area * { visibility: visible !important; }
-          .print-area { display: flex !important; position: absolute !important; left: 0 !important; top: 0 !important; width: 210mm !important; height: 297mm !important; overflow: hidden !important; }
-          .print-area .nota:first-child { border-right: 0.7px dashed #000; }
+          .print-area { display: block !important; position: absolute !important; left: 0 !important; top: 0 !important; width: 105mm !important; }
+          .nota-page { width: 105mm !important; height: 297mm !important; page-break-after: always !important; overflow: hidden !important; }
+          .nota-page:last-child { page-break-after: auto !important; }
           .no-print { display: none !important; }
         }
       `}</style>
@@ -463,7 +457,7 @@ export default function DaftarPendataanLaundry() {
             {cetakData && (
               <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
                 <span>
-                  Nota siap: <b>{cetakNo}</b> - 1 lembar A4 jadi 2 nota (105 x 297 mm), potong di garis tengah.
+                  Nota siap: <b>{cetakNo}</b> - Kertas Loundry 105 x 297 mm, 1x klik Cetak = 2 lembar (2 halaman), kertas sudah dipotong.
                 </span>
                 <button onClick={() => window.print()} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Print lagi</button>
                 <button onClick={() => { setCetakData(null); setCetakNo(""); }} className="rounded-md border px-3 py-1.5 text-xs font-semibold">Tutup Cetak</button>
@@ -689,10 +683,15 @@ export default function DaftarPendataanLaundry() {
         </div>
       </div>
 
+      {/* BAGIAN 3: Render cetak, dari 2 nota berdampingan jadi 2 halaman setengah A4 */}
       {cetakData && (
         <div className="print-area">
-          <NotaLaundry data={cetakData} />
-          <NotaLaundry data={cetakData} />
+          <div className="nota-page">
+            <NotaLaundry data={cetakData} />
+          </div>
+          <div className="nota-page">
+            <NotaLaundry data={cetakData} />
+          </div>
         </div>
       )}
     </>
