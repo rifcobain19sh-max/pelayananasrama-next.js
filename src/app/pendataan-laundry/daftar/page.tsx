@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getAdmin } from "@/lib/auth";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.pelayananasrama.my.id";
 
@@ -512,6 +514,84 @@ function LaporanRekapLaundry({ data }: { data: RekapData }) {
     </div>
   );
 }
+
+function buatPdfRekap(data: RekapData) {
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a5" });
+
+  // Bismillah digambar lewat canvas browser supaya huruf Arabnya tidak rusak di jsPDF
+  const canvas = document.createElement("canvas");
+  canvas.width = 1200;
+  canvas.height = 180;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.font = "80px serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#000000";
+    ctx.fillText("بسم الله الرحمن الرحيم", 600, 95);
+    doc.addImage(canvas.toDataURL("image/png"), "PNG", 73, 5, 64, 9.6);
+  }
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.text("MANAJEMEN ASRAMA 130 PERSAHABATAN", 105, 21, { align: "center" });
+  doc.setFontSize(12);
+  doc.text("REKAP LAUNDRY LEVEL", 105, 27, { align: "center" });
+
+  autoTable(doc, {
+    startY: 33,
+    margin: { left: 8, right: 8 },
+    head: [["Tingkat", "Tanggal", "Jumlah Nota", "Jumlah Pakaian", "Jumlah Harga"]],
+    body: data.rows.map((r) => [
+      r.tingkat,
+      fmtTanggalPanjang(r.tanggalISO),
+      String(r.jmlNota),
+      String(r.jmlPakaian),
+      `Rp. ${fmtRupiah(r.jmlHarga)},-`,
+    ]),
+    theme: "grid",
+    styles: {
+      font: "helvetica",
+      fontSize: 10,
+      halign: "center",
+      valign: "middle",
+      cellPadding: 2,
+      lineColor: [0, 0, 0],
+      lineWidth: 0.2,
+      textColor: [0, 0, 0],
+    },
+    headStyles: {
+      fillColor: [255, 255, 255],
+      textColor: [0, 0, 0],
+      fontStyle: "bold",
+    },
+    columnStyles: {
+      0: { cellWidth: 32 },
+      1: { cellWidth: 46 },
+      2: { cellWidth: 32 },
+      3: { cellWidth: 40 },
+      4: { cellWidth: 44 },
+    },
+  });
+
+  let ySig = (doc as any).lastAutoTable.finalY + 14;
+  if (ySig > 122) {
+    doc.addPage();
+    ySig = 20;
+  }
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10.5);
+  doc.text(`Al-Zaytun, ${fmtTanggalPanjang(data.sampaiISO)}`, 8, ySig);
+  doc.text("Mudabbir Persahabatan", 8, ySig + 5);
+  doc.text("Khairul Amri Pratama, S.Pd.", 8, ySig + 24);
+
+  const namaFile =
+    data.dariISO === data.sampaiISO
+      ? `Laporan Rekap Loundry ${data.dariISO}.pdf`
+      : `Laporan Rekap Loundry ${data.dariISO} sd ${data.sampaiISO}.pdf`;
+  doc.save(namaFile);
+}
+
 export default function DaftarPendataanLaundry() {
   const [admin, setAdmin] = useState<any>(null);
   const [dari, setDari] = useState(todayISO());
@@ -864,11 +944,12 @@ export default function DaftarPendataanLaundry() {
         return;
       }
 
+      const dataRekap: RekapData = { dariISO: dari, sampaiISO: sampai, tingkat, status, rows };
       setCetakList([]);
       setCetakLabel("");
       setLaporanData(null);
-      setRekapData({ dariISO: dari, sampaiISO: sampai, tingkat, status, rows });
-      setTimeout(() => window.print(), 350);
+      setRekapData(dataRekap);
+      buatPdfRekap(dataRekap);
     } catch (e: any) {
       setMsg(e.message || "Gagal buat Laporan Rekap.");
     } finally {
@@ -989,7 +1070,7 @@ export default function DaftarPendataanLaundry() {
                 <span>
                   Laporan Rekap siap: <b>{fmtTanggal(rekapData.dariISO)}</b> sampai <b>{fmtTanggal(rekapData.sampaiISO)}</b> - {rekapData.tingkat ? fmtTingkat(rekapData.tingkat) : "Semua Tingkat"} - {rekapData.status || "Semua Status"} - {rekapData.rows.length} baris, kertas A5 landscape.
                 </span>
-                <button onClick={() => window.print()} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Print lagi</button>
+                <button onClick={() => buatPdfRekap(rekapData)} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Download PDF lagi</button>
                 <button onClick={() => setRekapData(null)} className="rounded-md border px-3 py-1.5 text-xs font-semibold">Tutup Rekap</button>
               </div>
             )}
