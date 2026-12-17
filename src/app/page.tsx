@@ -83,10 +83,10 @@ export default function Dashboard() {
     { name: 'Berat', jumlah: ksb, fill: '#DC2626' },
   ]
 
-  // LINE: 7 hari terakhir, 3 garis
+  // LINE: 30 hari terakhir (1 bulan), 3 garis
   const lineData = (() => {
     const arr: { tanggal: string; Ringan: number; Sedang: number; Berat: number }[] = []
-    for (let i = 6; i >= 0; i--) {
+    for (let i = 29; i >= 0; i--) {
       const d = new Date()
       d.setDate(d.getDate() - i)
       const label = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })
@@ -171,19 +171,19 @@ export default function Dashboard() {
 
         {/* LINE CHART */}
         <div className="card" style={{ margin: 0 }}>
-          <h3 style={{ margin: '0 0 4px' }}>Tren 7 Hari Terakhir</h3>
+          <h3 style={{ margin: '0 0 4px' }}>Tren 30 Hari Terakhir</h3>
           <p style={{ color: '#6B7280', fontSize: 13, margin: '0 0 12px' }}>Hijau = Ringan • Orange = Sedang • Merah = Berat</p>
           <div style={{ width: '100%', height: 280 }}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={lineData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="tanggal" />
+                <XAxis dataKey="tanggal" interval={4} tick={{ fontSize: 11 }} />
                 <YAxis allowDecimals={false} />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey="Ringan" stroke="#16A34A" strokeWidth={2.5} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="Sedang" stroke="#D97706" strokeWidth={2.5} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="Berat" stroke="#DC2626" strokeWidth={2.5} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="Ringan" stroke="#16A34A" strokeWidth={2.5} dot={{ r: 2 }} activeDot={{ r: 4 }} />
+                <Line type="monotone" dataKey="Sedang" stroke="#D97706" strokeWidth={2.5} dot={{ r: 2 }} activeDot={{ r: 4 }} />
+                <Line type="monotone" dataKey="Berat" stroke="#DC2626" strokeWidth={2.5} dot={{ r: 2 }} activeDot={{ r: 4 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
