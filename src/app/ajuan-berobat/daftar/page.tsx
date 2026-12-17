@@ -54,6 +54,10 @@ function getAdmin() {
 function fmtTgl(iso: string) {
   if (!iso) return '-';
   if (iso.includes('Januari') || iso.includes('Februari') || iso.includes('Maret') || iso.includes('April') || iso.includes('Mei') || iso.includes('Juni') || iso.includes('Juli') || iso.includes('Agustus') || iso.includes('September') || iso.includes('Oktober') || iso.includes('November') || iso.includes('Desember')) return iso;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const p = iso.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+  }
   const d = new Date(iso);
   if (isNaN(d.getTime())) return iso;
   return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
@@ -63,14 +67,14 @@ function hariIni() {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`; // 2026-12-16
+  return `${y}-${m}-${day}`;
 }
 
 function fmtDisplay(iso: string) {
   if (!iso) return '';
   const p = iso.split('-');
   if (p.length !== 3) return iso;
-  return `${p[2]}/${p[1]}/${p[0]}`; // 2026-12-16 -> 16/12/2026
+  return `${p[2]}/${p[1]}/${p[0]}`;
 }
 
 function InputTanggal({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
@@ -89,7 +93,8 @@ function InputTanggal({ value, onChange }: { value: string; onChange: (iso: stri
       const dd = digits.slice(0, 2);
       const mm = digits.slice(2, 4);
       const yyyy = digits.slice(4, 8);
-      if (Number(dd) >= 1 && Number(dd) <= 31 && Number(mm) >= 1 && Number(mm) <= 12) {
+      const cek = new Date(Number(yyyy), Number(mm) - 1, Number(dd));
+      if (cek.getFullYear() === Number(yyyy) && cek.getMonth() === Number(mm) - 1 && cek.getDate() === Number(dd)) {
         onChange(`${yyyy}-${mm}-${dd}`);
       }
     }
@@ -167,16 +172,22 @@ export default function DaftarAjuanBerobat() {
 
   useEffect(() => { loadData(); }, [asrama, tingkat, kelas, dari, sampai]);
 
-  async function loadData() {
+  async function loadData(override?: { asrama?: string; tingkat?: string; kelas?: string; dari?: string; sampai?: string; search?: string }) {
+    const fAsrama = override?.asrama ?? asrama;
+    const fTingkat = override?.tingkat ?? tingkat;
+    const fKelas = override?.kelas ?? kelas;
+    const fDari = override?.dari ?? dari;
+    const fSampai = override?.sampai ?? sampai;
+    const fSearch = override?.search ?? search;
     setLoading(true);
     try {
       const q = new URLSearchParams();
-      if (asrama) q.set('asrama', asrama);
-      if (tingkat) q.set('tingkat', tingkat);
-      if (kelas.trim()) q.set('kelas', kelas.trim());
-      if (dari) q.set('dari', dari);
-      if (sampai) q.set('sampai', sampai);
-      if (search.trim()) q.set('cari', search.trim());
+      if (fAsrama) q.set('asrama', fAsrama);
+      if (fTingkat) q.set('tingkat', fTingkat);
+      if (fKelas.trim()) q.set('kelas', fKelas.trim());
+      if (fDari) q.set('dari', fDari);
+      if (fSampai) q.set('sampai', fSampai);
+      if (fSearch.trim()) q.set('cari', fSearch.trim());
       const r = await fetch(`${API}/api/ajuan-berobat?${q.toString()}`);
       const j = await r.json();
       if (!r.ok) { setPesan(j.message || j.error || 'Gagal load data'); setRows([]); return; }
@@ -189,10 +200,11 @@ export default function DaftarAjuanBerobat() {
   function cari() { loadData(); }
   function resetFilter() {
     const adm = getAdmin();
-    setTingkat(''); setKelas(''); setDari(hariIni()); setSampai(hariIni()); setSearch('');
-    if (adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin) setAsrama(adm.asramaAdmin);
-    else setAsrama('');
-    setTimeout(loadData, 50);
+    const asramaBaru = adm.level && adm.level !== 'CREATOR' && adm.asramaAdmin ? adm.asramaAdmin : '';
+    const tgl = hariIni();
+    setAsrama(asramaBaru);
+    setTingkat(''); setKelas(''); setDari(tgl); setSampai(tgl); setSearch('');
+    loadData({ asrama: asramaBaru, tingkat: '', kelas: '', dari: tgl, sampai: tgl, search: '' });
   }
 
   function bukaEdit(x: Row) {
@@ -259,7 +271,7 @@ export default function DaftarAjuanBerobat() {
     const jabatanSurat = x.Jabatan || 'Wakil Mudabbir';
     w.document.write(`<html><head><title>Surat Ajuan Berobat ${x.NoAjuanBerobat}</title><style>
       @page{size:A4;margin:15mm} *{box-sizing:border-box}
-      body{font-family:'Times New Roman',Times,serif;font-size:14px;line-height:1.45;color:#000;margin:0;padding:32px 38px;max-width:720px;margin:auto}
+      body{font-family:'Times New Roman',Times,serif;font-size:14px;line-height:1.45;color:#000;padding:32px 38px;max-width:720px;margin:auto}
       .bismillah{text-align:center;font-size:20px;margin-bottom:6px}
       .kop{text-align:center;line-height:1.3}
       .kop h2{margin:0;font-size:17px;letter-spacing:.3px}
@@ -442,7 +454,7 @@ export default function DaftarAjuanBerobat() {
       <h1 className="text-xl font-bold">Daftar Ajuan Berobat</h1>
       {pesan && <div className="bg-yellow-100 border border-yellow-400 p-3 rounded text-sm">{pesan}</div>}
 
-      <div className="bg-white rounded shadow p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="bg-white rounded shadow p-3 md:p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
         <div>
           <label className="block text-sm font-medium mb-1">Asrama</label>
           <select value={asrama} onChange={e => setAsrama(e.target.value)} disabled={!!asramaTerkunci} className="w-full border rounded px-3 py-2 disabled:bg-gray-100">
@@ -470,11 +482,11 @@ export default function DaftarAjuanBerobat() {
           <label className="block text-sm font-medium mb-1">Sampai Tanggal</label>
           <InputTanggal value={sampai} onChange={setSampai} />
         </div>
-        <div className="sm:col-span-2 md:col-span-2">
+        <div className="md:col-span-2">
           <label className="block text-sm font-medium mb-1">Cari Nama / ID / No Ajuan</label>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && cari()} placeholder="Ketik nama / ID / No Ajuan" className="w-full sm:flex-1 min-w-0 border rounded px-3 py-2" />
-            <div className="grid grid-cols-2 gap-2 sm:flex">
+          <div className="flex flex-col md:flex-row gap-2">
+            <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && cari()} placeholder="Ketik nama / ID / No Ajuan" className="w-full md:flex-1 min-w-0 border rounded px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2 md:flex">
               <button onClick={cari} className="bg-blue-600 text-white px-4 py-2 rounded">Cari</button>
               <button onClick={resetFilter} className="bg-gray-200 px-4 py-2 rounded">Reset</button>
             </div>
@@ -485,22 +497,22 @@ export default function DaftarAjuanBerobat() {
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={exportExcel} className="bg-green-700 text-white px-4 py-2 rounded text-sm">Export Excel</button>
         <button onClick={exportPDF} className="bg-red-700 text-white px-4 py-2 rounded text-sm">Export PDF</button>
-        <span className="text-sm w-full sm:w-auto">Total: {rows.length} data</span>
+        <span className="text-sm w-full md:w-auto">Total: {rows.length} data</span>
       </div>
 
-      <div className="bg-white rounded shadow overflow-x-auto overflow-y-auto max-h- overscroll-x-contain">
-        <table className="w-full text-sm min-w- border-collapse">
+      <div className="bg-white rounded shadow overflow-x-auto overflow-y-auto overscroll-x-contain" style={{ maxHeight: '70vh' }}>
+        <table className="w-full text-sm border-collapse" style={{ minWidth: 1150 }}>
           <thead className="bg-green-800 text-white">
             <tr>
-              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">No Ajuan</th>
-              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Berangkat</th>
-              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Nama / ID</th>
-              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Tingkat / Kelas</th>
-              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Kamar / Asrama</th>
-              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Keperluan</th>
-              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Tujuan</th>
-              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Kembali</th>
-              <th className="px-3 py-2 text-left whitespace-nowrap w- min-w- sticky top-0 right-0 z-20 bg-green-800">Aksi</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 170 }}>No Ajuan</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 150 }}>Berangkat</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 190 }}>Nama / ID</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 120 }}>Tingkat / Kelas</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 130 }}>Kamar / Asrama</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 180 }}>Keperluan</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 180 }}>Tujuan</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 150 }}>Kembali</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ width: 220, minWidth: 220 }}>Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -516,7 +528,7 @@ export default function DaftarAjuanBerobat() {
                 <td className="px-3 py-2 break-words align-top">{x.KetAjuan}</td>
                 <td className="px-3 py-2 break-words align-top">{x.TujuanAjuan}</td>
                 <td className="px-3 py-2 whitespace-nowrap align-top">{x.Kembali}</td>
-                <td className="px-3 py-2 whitespace-nowrap sticky right-0 z-10 bg-white shadow-[-4px_0_8px_rgba(0,0,0,0.08)]">
+                <td className="px-3 py-2 whitespace-nowrap align-top">
                   <div className="flex gap-1">
                     <button onClick={() => setDetail(x)} className="bg-blue-600 text-white px-2 py-1 rounded text-xs">Detail</button>
                     <button onClick={() => bukaEdit(x)} className="bg-yellow-500 text-white px-2 py-1 rounded text-xs">Edit</button>
@@ -532,7 +544,7 @@ export default function DaftarAjuanBerobat() {
 
       {detail && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setDetail(null)}>
-          <div className="bg-white rounded shadow max-w-2xl w-full p-4 space-y-2 text-sm max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+          <div className="bg-white rounded shadow max-w-2xl w-full p-4 space-y-2 text-sm overflow-y-auto" style={{ maxHeight: '90vh' }} onClick={e => e.stopPropagation()}>
             <h2 className="font-bold text-lg">Detail Ajuan - {detail.NoAjuanBerobat}</h2>
             <p><b>Tgl Ajuan:</b> {detail.TglAjuan} {detail.JamAjuan}</p>
             <p><b>Nama:</b> {detail.Nama} ({detail.Id}) - {detail.Gender}</p>
@@ -552,7 +564,7 @@ export default function DaftarAjuanBerobat() {
 
       {editTarget && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setEditTarget(null)}>
-          <div className="bg-white rounded shadow max-w-2xl w-full p-4 space-y-3 text-sm max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+          <div className="bg-white rounded shadow max-w-2xl w-full p-4 space-y-3 text-sm overflow-y-auto" style={{ maxHeight: '90vh' }} onClick={e => e.stopPropagation()}>
             <h2 className="font-bold text-lg">Edit Ajuan - {editTarget.NoAjuanBerobat}</h2>
             <p className="text-gray-500">No Ajuan, Nama, ID, Tgl Ajuan tidak bisa diubah. Yang bisa diubah cuma data di bawah ini.</p>
             <div><label className="font-medium">Keperluan / KetAjuan</label><input value={eKetAjuan} onChange={e => setEKetAjuan(e.target.value)} className="w-full border rounded px-3 py-2" /></div>
