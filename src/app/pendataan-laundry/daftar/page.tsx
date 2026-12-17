@@ -457,7 +457,7 @@ function LaporanRekapLaundry({ data }: { data: RekapData }) {
     <div
       style={{
         width: "210mm",
-        minHeight: "148mm",
+        minHeight: "147mm",
         padding: "8mm 8mm 8mm 8mm",
         fontFamily: "Arial, Helvetica, sans-serif",
         color: "#000",
@@ -929,16 +929,21 @@ export default function DaftarPendataanLaundry() {
     <>
       <style>{`
         .print-area { display: none; }
-        @page { size: ${rekapData ? "A5 landscape" : laporanData ? "A4 portrait" : "105mm 297mm"}; margin: 0; }
+        @page nota { size: 105mm 297mm; margin: 0; }
+        @page laporan { size: 210mm 297mm; margin: 0; }
+        @page rekap { size: 210mm 148mm; margin: 0; }
         @media print {
           html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
           body * { visibility: hidden !important; }
           .print-area, .print-area * { visibility: visible !important; }
           .print-area { display: block !important; position: absolute !important; left: 0 !important; top: 0 !important; width: ${rekapData ? "210mm" : laporanData ? "210mm" : "105mm"} !important; }
+          .nota-print { page: nota; }
+          .laporan-print { page: laporan; }
+          .rekap-print { page: rekap; }
           .nota-page { width: 105mm !important; height: 297mm !important; page-break-after: always !important; overflow: hidden !important; }
           .nota-page:last-child { page-break-after: auto !important; }
           .laporan-page { width: 210mm !important; min-height: 297mm !important; overflow: visible !important; }
-          .rekap-page { width: 210mm !important; min-height: 148mm !important; overflow: visible !important; }
+          .rekap-page { width: 210mm !important; min-height: 147mm !important; overflow: visible !important; }
           .laporan-page thead, .rekap-page thead { display: table-header-group !important; }
           .laporan-page tr, .rekap-page tr { page-break-inside: avoid !important; }
           .no-print { display: none !important; }
@@ -1233,7 +1238,7 @@ export default function DaftarPendataanLaundry() {
       </div>
 
       {cetakList.length > 0 && (
-        <div className="print-area">
+        <div className="print-area nota-print">
           {cetakList.flatMap((data, i) => [
             <div key={`${data.header.NoTransaksi}-${i}-1`} className="nota-page">
               <NotaLaundry data={data} />
@@ -1246,7 +1251,7 @@ export default function DaftarPendataanLaundry() {
       )}
 
       {laporanData && (
-        <div className="print-area">
+        <div className="print-area laporan-print">
           <div className="laporan-page">
             <LaporanDetailLaundry data={laporanData} />
           </div>
@@ -1254,7 +1259,7 @@ export default function DaftarPendataanLaundry() {
       )}
 
       {rekapData && (
-        <div className="print-area">
+        <div className="print-area rekap-print">
           <div className="rekap-page">
             <LaporanRekapLaundry data={rekapData} />
           </div>
