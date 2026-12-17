@@ -664,9 +664,9 @@ export default function DaftarPendataanLaundry() {
                       </td>
                       <td className="px-3 py-2 text-sm font-medium text-slate-900">{r.NoTransaksi}</td>
                       <td className="px-3 py-2 text-sm">{fmtTanggal(r.TglTransaksiDate || r.TglTransaksi)}</td>
-                      <td className="px-3 py-2 text-sm">{r.TingkatMI}</td>
+                      <td className="px-3 py-2 text-sm whitespace-nowrap">Kelas {String(r.TingkatMI || "").padStart(2, "0")}</td>
                       <td className="px-3 py-2 text-sm">{r.KamarMI}</td>
-                      <td className="px-3 py-2 text-sm">{r.NoTas}</td>
+                      <td className="px-3 py-2 text-sm whitespace-nowrap">Tas {String(r.NoTas || "").padStart(2, "0")}</td>
                       <td className="px-3 py-2 text-sm">
                         <span className={`rounded-full px-2 py-1 text-xs font-semibold ${r.StatusLaundry === "Seragam" ? "bg-violet-100 text-violet-800" : "bg-sky-100 text-sky-800"}`}>{r.StatusLaundry || "-"}</span>
                       </td>
@@ -713,7 +713,7 @@ export default function DaftarPendataanLaundry() {
                 <>
                   <div className="mt-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
                     <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Tanggal</span><b>{fmtTanggal(detailData.header.TglTransaksiDate || detailData.header.TglTransaksi)}</b></div>
-                    <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Tingkat / Kamar / NoTas</span><b>{detailData.header.TingkatMI} / {detailData.header.KamarMI} / {detailData.header.NoTas}</b></div>
+                                        <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Tingkat / Kamar / NoTas</span><b>Kelas {String(detailData.header.TingkatMI || "").padStart(2, "0")} / {detailData.header.KamarMI} / Tas {String(detailData.header.NoTas || "").padStart(2, "0")}</b></div>
                     <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Status / Jumlah</span><b>{detailData.header.StatusLaundry || "-"} / {detailData.header.Jumlah}</b></div>
                     <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">JumlahPakaian / Total</span><b>{detailData.header.JumlahPakaian} / Rp {fmtRupiah(detailData.header.TotalHargaPakaian)}</b></div>
                   </div>
