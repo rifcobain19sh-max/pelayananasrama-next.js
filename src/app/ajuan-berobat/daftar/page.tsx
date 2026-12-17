@@ -442,78 +442,80 @@ export default function DaftarAjuanBerobat() {
       <h1 className="text-xl font-bold">Daftar Ajuan Berobat</h1>
       {pesan && <div className="bg-yellow-100 border border-yellow-400 p-3 rounded text-sm">{pesan}</div>}
 
-      <div className="bg-white rounded shadow p-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="bg-white rounded shadow p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
         <div>
-          <label className="text-sm font-medium">Asrama</label>
+          <label className="block text-sm font-medium mb-1">Asrama</label>
           <select value={asrama} onChange={e => setAsrama(e.target.value)} disabled={!!asramaTerkunci} className="w-full border rounded px-3 py-2 disabled:bg-gray-100">
             <option value="">Semua Asrama</option>
             {LIST_ASRAMA.map(x => <option key={x} value={x}>{x}</option>)}
           </select>
-          {asramaTerkunci && <p className="text-xs text-gray-500">Dikunci Asrama {admin.asramaAdmin}</p>}
+          {asramaTerkunci && <p className="text-xs text-gray-500 mt-1">Dikunci Asrama {admin.asramaAdmin}</p>}
         </div>
         <div>
-          <label className="text-sm font-medium">Tingkat</label>
+          <label className="block text-sm font-medium mb-1">Tingkat</label>
           <select value={tingkat} onChange={e => setTingkat(e.target.value)} className="w-full border rounded px-3 py-2">
             <option value="">Semua Tingkat</option>
             {LIST_TINGKAT.map(x => <option key={x} value={x}>{x}</option>)}
           </select>
         </div>
         <div>
-          <label className="text-sm font-medium">Kelas</label>
+          <label className="block text-sm font-medium mb-1">Kelas</label>
           <input value={kelas} onChange={e => setKelas(e.target.value)} placeholder="misal X.A / 8-B-05" className="w-full border rounded px-3 py-2" />
         </div>
         <div>
-          <label className="text-sm font-medium">Dari Tanggal</label>
+          <label className="block text-sm font-medium mb-1">Dari Tanggal</label>
           <InputTanggal value={dari} onChange={setDari} />
         </div>
         <div>
-          <label className="text-sm font-medium">Sampai Tanggal</label>
+          <label className="block text-sm font-medium mb-1">Sampai Tanggal</label>
           <InputTanggal value={sampai} onChange={setSampai} />
         </div>
-        <div className="md:col-span-2">
-          <label className="text-sm font-medium">Cari Nama / ID / No Ajuan</label>
-          <div className="flex gap-2">
-            <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && cari()} placeholder="Ketik nama / ID / No Ajuan" className="flex-1 border rounded px-3 py-2" />
-            <button onClick={cari} className="bg-blue-600 text-white px-4 py-2 rounded">Cari</button>
-            <button onClick={resetFilter} className="bg-gray-200 px-4 py-2 rounded">Reset</button>
+        <div className="sm:col-span-2 md:col-span-2">
+          <label className="block text-sm font-medium mb-1">Cari Nama / ID / No Ajuan</label>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && cari()} placeholder="Ketik nama / ID / No Ajuan" className="w-full sm:flex-1 min-w-0 border rounded px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              <button onClick={cari} className="bg-blue-600 text-white px-4 py-2 rounded">Cari</button>
+              <button onClick={resetFilter} className="bg-gray-200 px-4 py-2 rounded">Reset</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button onClick={exportExcel} className="bg-green-700 text-white px-4 py-2 rounded text-sm">Export Excel</button>
         <button onClick={exportPDF} className="bg-red-700 text-white px-4 py-2 rounded text-sm">Export PDF</button>
-        <span className="text-sm self-center">Total: {rows.length} data</span>
+        <span className="text-sm w-full sm:w-auto">Total: {rows.length} data</span>
       </div>
 
-      <div className="bg-white rounded shadow overflow-auto max-h-">
+      <div className="bg-white rounded shadow overflow-x-auto overflow-y-auto max-h- overscroll-x-contain">
         <table className="w-full text-sm min-w- border-collapse">
           <thead className="bg-green-800 text-white">
             <tr>
-              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">No Ajuan</th>
-              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Berangkat</th>
-              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Nama / ID</th>
-              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Tingkat / Kelas</th>
-              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Kamar / Asrama</th>
-              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Keperluan</th>
-              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Tujuan</th>
-              <th className="px-3 py-2 text-left sticky top-0 z-10 bg-green-800">Kembali</th>
-              <th className="px-3 py-2 text-left sticky top-0 right-0 z-20 bg-green-800 w-">Aksi</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">No Ajuan</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Berangkat</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Nama / ID</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Tingkat / Kelas</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Kamar / Asrama</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Keperluan</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Tujuan</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap min-w- sticky top-0 z-10 bg-green-800">Kembali</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap w- min-w- sticky top-0 right-0 z-20 bg-green-800">Aksi</th>
             </tr>
           </thead>
           <tbody>
             {loading && <tr><td colSpan={9} className="px-3 py-4 text-center">Memuat...</td></tr>}
             {!loading && !rows.length && <tr><td colSpan={9} className="px-3 py-4 text-center">Tidak ada data</td></tr>}
             {rows.map(x => (
-              <tr key={x.IdAjuanBerobat} className="border-t">
-                <td className="px-3 py-2 font-mono text-xs">{x.NoAjuanBerobat}</td>
-                <td className="px-3 py-2">{x.Berangkat}</td>
-                <td className="px-3 py-2"><b>{x.Nama}</b><br /><span className="text-xs text-gray-500">{x.Id}</span></td>
-                <td className="px-3 py-2">{x.Tingkat}<br />{x.Kelas}</td>
-                <td className="px-3 py-2">{x.Kamar}<br />{x.Asrama}</td>
-                <td className="px-3 py-2">{x.KetAjuan}</td>
-                <td className="px-3 py-2">{x.TujuanAjuan}</td>
-                <td className="px-3 py-2">{x.Kembali}</td>
+              <tr key={x.IdAjuanBerobat} className="border-t hover:bg-gray-50">
+                <td className="px-3 py-2 font-mono text-xs whitespace-nowrap align-top">{x.NoAjuanBerobat}</td>
+                <td className="px-3 py-2 whitespace-nowrap align-top">{x.Berangkat}</td>
+                <td className="px-3 py-2 break-words align-top"><b>{x.Nama}</b><br /><span className="text-xs text-gray-500">{x.Id}</span></td>
+                <td className="px-3 py-2 whitespace-nowrap align-top">{x.Tingkat}<br />{x.Kelas}</td>
+                <td className="px-3 py-2 whitespace-nowrap align-top">{x.Kamar}<br />{x.Asrama}</td>
+                <td className="px-3 py-2 break-words align-top">{x.KetAjuan}</td>
+                <td className="px-3 py-2 break-words align-top">{x.TujuanAjuan}</td>
+                <td className="px-3 py-2 whitespace-nowrap align-top">{x.Kembali}</td>
                 <td className="px-3 py-2 whitespace-nowrap sticky right-0 z-10 bg-white shadow-[-4px_0_8px_rgba(0,0,0,0.08)]">
                   <div className="flex gap-1">
                     <button onClick={() => setDetail(x)} className="bg-blue-600 text-white px-2 py-1 rounded text-xs">Detail</button>
@@ -530,7 +532,7 @@ export default function DaftarAjuanBerobat() {
 
       {detail && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setDetail(null)}>
-          <div className="bg-white rounded shadow max-w-2xl w-full p-4 space-y-2 text-sm max-h- overflow-y-auto" onClick={e => e.stopPropagation()}>
+          <div className="bg-white rounded shadow max-w-2xl w-full p-4 space-y-2 text-sm max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <h2 className="font-bold text-lg">Detail Ajuan - {detail.NoAjuanBerobat}</h2>
             <p><b>Tgl Ajuan:</b> {detail.TglAjuan} {detail.JamAjuan}</p>
             <p><b>Nama:</b> {detail.Nama} ({detail.Id}) - {detail.Gender}</p>
@@ -550,19 +552,19 @@ export default function DaftarAjuanBerobat() {
 
       {editTarget && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setEditTarget(null)}>
-          <div className="bg-white rounded shadow max-w-2xl w-full p-4 space-y-3 text-sm max-h- overflow-y-auto" onClick={e => e.stopPropagation()}>
+          <div className="bg-white rounded shadow max-w-2xl w-full p-4 space-y-3 text-sm max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <h2 className="font-bold text-lg">Edit Ajuan - {editTarget.NoAjuanBerobat}</h2>
             <p className="text-gray-500">No Ajuan, Nama, ID, Tgl Ajuan tidak bisa diubah. Yang bisa diubah cuma data di bawah ini.</p>
             <div><label className="font-medium">Keperluan / KetAjuan</label><input value={eKetAjuan} onChange={e => setEKetAjuan(e.target.value)} className="w-full border rounded px-3 py-2" /></div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><label className="font-medium">Tujuan</label><input value={eTujuanAjuan} onChange={e => setETujuanAjuan(e.target.value)} className="w-full border rounded px-3 py-2" /></div>
               <div><label className="font-medium">Pendamping</label><input value={ePendamping} onChange={e => setEPendamping(e.target.value)} className="w-full border rounded px-3 py-2" /></div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><label className="font-medium">Berangkat</label><input type="datetime-local" value={eBerangkat} onChange={e => setEBerangkat(e.target.value)} className="w-full border rounded px-3 py-2" /></div>
               <div><label className="font-medium">Kembali</label><input type="datetime-local" value={eKembali} onChange={e => setEKembali(e.target.value)} className="w-full border rounded px-3 py-2" /></div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><label className="font-medium">Pejabat</label><input value={ePejabat} onChange={e => setEPejabat(e.target.value)} className="w-full border rounded px-3 py-2" /></div>
               <div><label className="font-medium">Jabatan</label><input value={eJabatan} onChange={e => setEJabatan(e.target.value)} className="w-full border rounded px-3 py-2" /></div>
             </div>
