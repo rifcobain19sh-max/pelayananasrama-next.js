@@ -87,6 +87,21 @@ type RekapData = {
   rows: RekapRow[];
 };
 
+type CeklisRow = {
+  NoTransaksi: string;
+  KamarMI: string;
+  NoTas: string;
+  JumlahPakaian: number;
+  TotalHargaPakaian: number;
+};
+
+type CeklisData = {
+  tanggalISO: string;
+  tingkat: string;
+  status: string;
+  rows: CeklisRow[];
+};
+
 function todayISO() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -591,7 +606,115 @@ function buatPdfRekap(data: RekapData) {
       : `Laporan Rekap Loundry ${data.dariISO} sd ${data.sampaiISO}.pdf`;
   doc.save(namaFile);
 }
+function buatPdfCeklis(data: CeklisData) {
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const totalPakaian = data.rows.reduce((s, x) => s + Number(x.JumlahPakaian || 0), 0);
+  const totalHarga = data.rows.reduce((s, x) => s + Number(x.TotalHargaPakaian || 0), 0);
+  const tanggalPanjang = fmtTanggalPanjang(data.tanggalISO);
 
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(13);
+  doc.text("MANAJEMEN ASRAMA 130 PERSAHABATAN", 105, 15, { align: "center" });
+  doc.text("CEKLIST PENGEMBALIAN LAUNDRY", 105, 21, { align: "center" });
+
+  doc.setFontSize(11);
+  doc.text("Tanggal Laundry", 10, 32);
+  doc.text(":", 45, 32);
+  doc.text(tanggalPanjang, 48, 32);
+  doc.text("Tingkat", 10, 38);
+  doc.text(":", 45, 38);
+  doc.text(fmtTingkat(data.tingkat), 48, 38);
+  doc.text("Jenis", 10, 44);
+  doc.text(":", 45, 44);
+  doc.text(data.status, 48, 44);
+
+  autoTable(doc, {
+    startY: 50,
+    margin: { left: 10, right: 10 },
+    head: [["No.", "No.Transaksi", "Kamar", "No. Tas", "Pakaian", "Harga", "Pengambil", "Tanggal", "Ceklist"]],
+    body: data.rows.map((r, i) => [
+      String(i + 1),
+      r.NoTransaksi,
+      r.KamarMI,
+      fmtNoTas(r.NoTas),
+      String(r.JumlahPakaian),
+      `Rp ${fmtRupiah(r.TotalHargaPakaian)}`,
+      "",
+      "",
+      "",
+    ]),
+    theme: "grid",
+    styles: {
+      font: "helvetica",
+      fontSize: 10,
+      halign: "center",
+      valign: "middle",
+      minCellHeight: 9.5,
+      cellPadding: { top: 2.2, bottom: 2.2, left: 1.5, right: 1.5 },
+      lineColor: [0, 0, 0],
+      lineWidth: 0.2,
+      textColor: [0, 0, 0],
+    },
+    headStyles: {
+      fillColor: [255, 255, 255],
+      textColor: [0, 0, 0],
+      fontStyle: "normal",
+    },
+    columnStyles: {
+      0: { cellWidth: 10 },
+      1: { cellWidth: 42 },
+      2: { cellWidth: 16 },
+      3: { cellWidth: 16 },
+      4: { cellWidth: 18 },
+      5: { cellWidth: 24 },
+      6: { cellWidth: 28 },
+      7: { cellWidth: 24 },
+      8: { cellWidth: 12 },
+    },
+    didDrawCell: (cellData: any) => {
+      if (cellData.section !== "body") return;
+      const kolom = cellData.column.index;
+      if (kolom !== 6 && kolom !== 7 && kolom !== 8) return;
+      const { x, y, width, height } = cellData.cell;
+      doc.setDrawColor(0, 0, 0);
+      doc.setLineWidth(0.2);
+      if (kolom === 8) {
+        doc.rect(x + (width - 7) / 2, y + 1.8, 7, height - 3.6);
+      } else {
+        doc.rect(x + 1.2, y + 1.8, width - 2.4, height - 3.6);
+      }
+    },
+  });
+
+  const finalY = (doc as any).lastAutoTable.finalY;
+
+  doc.setLineDashPattern([1.2, 1.2], 0);
+  doc.setLineWidth(0.2);
+  doc.line(128, finalY + 4, 200, finalY + 4);
+  doc.line(128, finalY + 20, 200, finalY + 20);
+  doc.setLineDashPattern([], 0);
+
+  doc.setFontSize(11);
+  doc.text("Total Pakaian", 130, finalY + 10);
+  doc.text(":", 158, finalY + 10);
+  doc.text(String(totalPakaian), 161, finalY + 10);
+  doc.text("Total Harga", 130, finalY + 16);
+  doc.text(":", 158, finalY + 16);
+  doc.text(`Rp.${fmtRupiah(totalHarga)},-`, 161, finalY + 16);
+
+  let ySig = finalY + 30;
+  if (ySig > 245) {
+    doc.addPage();
+    ySig = 20;
+  }
+  doc.text(`Al-Zaytun, ${tanggalPanjang.replace(/ /g, "-")}`, 12, ySig);
+  doc.text("Mudabbir Persahabatan", 12, ySig + 6);
+  doc.text("Khairul Amri Pratama, S.Pd.", 12, ySig + 28);
+  doc.text("Penjab Laundry Persahabatan", 140, ySig + 6);
+  doc.text("Annisa Isnaeni Sofariyah", 140, ySig + 28);
+
+  doc.save(`Laporan Ceklis Pengembalian Loundry ${data.tanggalISO}.pdf`);
+}
 export default function DaftarPendataanLaundry() {
   const [admin, setAdmin] = useState<any>(null);
   const [dari, setDari] = useState(todayISO());
@@ -623,8 +746,9 @@ export default function DaftarPendataanLaundry() {
   const [laporanData, setLaporanData] = useState<LaporanData | null>(null);
   const [laporanLoading, setLaporanLoading] = useState(false);
   const [rekapData, setRekapData] = useState<RekapData | null>(null);
-  const [rekapLoading, setRekapLoading] = useState(false);
-
+   const [rekapLoading, setRekapLoading] = useState(false);
+  const [ceklisData, setCeklisData] = useState<CeklisData | null>(null);
+  const [ceklisLoading, setCeklisLoading] = useState(false);
   useEffect(() => {
     setAdmin(getAdmin());
   }, []);
@@ -956,6 +1080,79 @@ export default function DaftarPendataanLaundry() {
       setRekapLoading(false);
     }
   }
+  async function handleLaporanCeklis() {
+    if (!tingkat || !status) {
+      setMsg("Laporan Cek Pengembalian wajib pilih Tingkat dan Status dulu.");
+      return;
+    }
+    if (dari !== sampai) {
+      setMsg("Laporan Cek Pengembalian satu tanggal saja, samakan Dari dan Sampai.");
+      return;
+    }
+    setCeklisLoading(true);
+    setMsg("");
+    try {
+      const pageSizeCeklis = 100;
+      let pageCeklis = 1;
+      let totalNota = 0;
+      const notaList: LaundryRow[] = [];
+
+      do {
+        const qs = new URLSearchParams({
+          asrama: "Persahabatan",
+          tingkat,
+          kamar: "",
+          status,
+          dari,
+          sampai: dari,
+          search: "",
+          page: String(pageCeklis),
+          pageSize: String(pageSizeCeklis),
+        });
+        const res = await fetch(`${API}/api/laundry/daftar?${qs.toString()}`);
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.message || j.error || "Gagal load daftar untuk cek pengembalian.");
+        totalNota = Number(j.total || 0);
+        const batch: LaundryRow[] = j.data || [];
+        if (batch.length === 0) break;
+        notaList.push(...batch);
+        pageCeklis += 1;
+      } while (notaList.length < totalNota);
+
+      const rows: CeklisRow[] = notaList
+        .map((nota) => ({
+          NoTransaksi: nota.NoTransaksi,
+          KamarMI: nota.KamarMI,
+          NoTas: nota.NoTas,
+          JumlahPakaian: Number(nota.JumlahPakaian || 0),
+          TotalHargaPakaian: Number(nota.TotalHargaPakaian || 0),
+        }))
+        .sort(
+          (a, b) =>
+            (parseInt(a.KamarMI, 10) || 0) - (parseInt(b.KamarMI, 10) || 0) ||
+            (parseInt(String(a.NoTas).replace(/\D/g, ""), 10) || 0) -
+              (parseInt(String(b.NoTas).replace(/\D/g, ""), 10) || 0) ||
+            a.NoTransaksi.localeCompare(b.NoTransaksi)
+        );
+
+      if (rows.length === 0) {
+        setMsg("Tidak ada nota laundry untuk tanggal, tingkat, dan status itu.");
+        return;
+      }
+
+      const dataCeklis: CeklisData = { tanggalISO: dari, tingkat, status, rows };
+      setCetakList([]);
+      setCetakLabel("");
+      setLaporanData(null);
+      setRekapData(null);
+      setCeklisData(dataCeklis);
+      buatPdfCeklis(dataCeklis);
+    } catch (e: any) {
+      setMsg(e.message || "Gagal buat Laporan Cek Pengembalian.");
+    } finally {
+      setCeklisLoading(false);
+    }
+  }
 
   async function handleHapus() {
     if (!hapusAlasan.trim()) {
@@ -1074,6 +1271,15 @@ export default function DaftarPendataanLaundry() {
                 <button onClick={() => setRekapData(null)} className="rounded-md border px-3 py-1.5 text-xs font-semibold">Tutup Rekap</button>
               </div>
             )}
+            {ceklisData && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-800">
+                <span>
+                  Laporan Cek Pengembalian siap: <b>{fmtTanggal(ceklisData.tanggalISO)}</b> - {fmtTingkat(ceklisData.tingkat)} - {ceklisData.status} - {ceklisData.rows.length} nota, PDF A4 portrait.
+                </span>
+                <button onClick={() => buatPdfCeklis(ceklisData)} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Download PDF lagi</button>
+                <button onClick={() => setCeklisData(null)} className="rounded-md border px-3 py-1.5 text-xs font-semibold">Tutup Ceklis</button>
+              </div>
+            )}
           </div>
 
           <div className="rounded-2xl border bg-white p-4 shadow-sm md:p-5">
@@ -1140,7 +1346,10 @@ export default function DaftarPendataanLaundry() {
               <button onClick={handleLaporanRekap} disabled={rekapLoading} className="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
                 {rekapLoading ? "Menyiapkan Rekap..." : "Laporan Rekap"}
               </button>
-              <span className="text-xs text-slate-500">Detail: samakan Dari dan Sampai, wajib Tingkat dan Status. Rekap: boleh rentang, Tingkat dan Status boleh kosong.</span>
+              <button onClick={handleLaporanCeklis} disabled={ceklisLoading} className="rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+                {ceklisLoading ? "Menyiapkan Ceklis..." : "Laporan Cek Pengembalian"}
+              </button>
+              <span className="text-xs text-slate-500">Detail dan Cek Pengembalian: samakan Dari dan Sampai, wajib Tingkat dan Status. Rekap: boleh rentang, Tingkat dan Status boleh kosong.</span>
             </div>
           </div>
 
