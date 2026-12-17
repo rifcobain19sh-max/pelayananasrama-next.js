@@ -291,8 +291,9 @@ export default function DaftarPendataanLaundry() {
   const [hapusAlasan, setHapusAlasan] = useState("");
   const [hapusSaving, setHapusSaving] = useState(false);
 
-  const [cetakData, setCetakData] = useState<CetakData | null>(null);
-  const [cetakNo, setCetakNo] = useState("");
+  const [checked, setChecked] = useState<string[]>([]);
+  const [cetakList, setCetakList] = useState<CetakData[]>([]);
+  const [cetakLabel, setCetakLabel] = useState("");
   const [cetakLoading, setCetakLoading] = useState(false);
 
   useEffect(() => {
@@ -332,6 +333,7 @@ export default function DaftarPendataanLaundry() {
       if (!res.ok) throw new Error(j.message || j.error || "Gagal load daftar.");
       setList(j.data || []);
       setTotal(j.total || 0);
+      setChecked([]);
     } catch (e: any) {
       setMsg(e.message || "Gagal load daftar.");
       setList([]);
@@ -373,53 +375,95 @@ export default function DaftarPendataanLaundry() {
     }
   }
 
+  const allChecked = list.length > 0 && list.every((r) => checked.includes(r.NoTransaksi));
+
+  function toggleCheck(no: string) {
+    setChecked((prev) => (prev.includes(no) ? prev.filter((x) => x !== no) : [...prev, no]));
+  }
+
+  function toggleCheckAll() {
+    setChecked(allChecked ? [] : list.map((r) => r.NoTransaksi));
+  }
+
+  function printSetelahLogoSiap() {
+    let sudahPrint = false;
+    const doPrint = () => {
+      if (!sudahPrint) {
+        sudahPrint = true;
+        setTimeout(() => window.print(), 150);
+      }
+    };
+    const preload = new Image();
+    preload.src = "/logo-mahad.png";
+    preload.onload = doPrint;
+    preload.onerror = doPrint;
+    setTimeout(doPrint, 900);
+  }
+
+  async function loadCetakData(no: string): Promise<CetakData> {
+    const res = await fetch(`${API}/api/laundry/detail?noTransaksi=${encodeURIComponent(no)}`);
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.message || "Gagal load detail untuk cetak.");
+    const d: DetailData = j.data || j;
+    const h = d.header;
+    const tglISO = (h.TglTransaksiDate || h.TglTransaksi || "").split("T")[0].split(" ")[0];
+    const loadRes = await fetch(
+      `${API}/api/laundry/load?tingkat=${h.TingkatMI}&kamar=${encodeURIComponent(h.KamarMI)}&status=${h.StatusLaundry || "Harian"}&tanggal=${tglISO}`
+    );
+    const lj = await loadRes.json();
+    const pakaian: PakaianMaster[] = (lj.pakaian || []).map((x: any) => ({
+      JenisPakaian: x.JenisPakaian,
+      HargaPakaian: Number(x.HargaPakaian || 0),
+    }));
+    const qtyMap = new Map((d.perJenis || []).map((x) => [x.JenisPakaian, Number(x.Jumlah || 0)]));
+    let rows: NotaRow[] = pakaian.map((p) => {
+      const qty = qtyMap.get(p.JenisPakaian) || 0;
+      return { Jenis: p.JenisPakaian, Harga: p.HargaPakaian, Qty: qty, Total: qty * p.HargaPakaian };
+    });
+    if (rows.length === 0) {
+      rows = (d.perJenis || []).map((x) => ({
+        Jenis: x.JenisPakaian,
+        Harga: Number(x.Jumlah || 0) > 0 ? Number(x.TotalHarga || 0) / Number(x.Jumlah || 1) : 0,
+        Qty: Number(x.Jumlah || 0),
+        Total: Number(x.TotalHarga || 0),
+      }));
+    }
+    return { header: h, rows };
+  }
+
   async function handleCetak(no: string) {
     setCetakLoading(true);
     setMsg("");
     try {
-      const res = await fetch(`${API}/api/laundry/detail?noTransaksi=${encodeURIComponent(no)}`);
-      const j = await res.json();
-      if (!res.ok) throw new Error(j.message || "Gagal load detail untuk cetak.");
-      const d: DetailData = j.data || j;
-      const h = d.header;
-      const tglISO = (h.TglTransaksiDate || h.TglTransaksi || "").split("T")[0].split(" ")[0];
-      const loadRes = await fetch(
-        `${API}/api/laundry/load?tingkat=${h.TingkatMI}&kamar=${encodeURIComponent(h.KamarMI)}&status=${h.StatusLaundry || "Harian"}&tanggal=${tglISO}`
-      );
-      const lj = await loadRes.json();
-      const pakaian: PakaianMaster[] = (lj.pakaian || []).map((x: any) => ({
-        JenisPakaian: x.JenisPakaian,
-        HargaPakaian: Number(x.HargaPakaian || 0),
-      }));
-      const qtyMap = new Map((d.perJenis || []).map((x) => [x.JenisPakaian, Number(x.Jumlah || 0)]));
-      let rows: NotaRow[] = pakaian.map((p) => {
-        const qty = qtyMap.get(p.JenisPakaian) || 0;
-        return { Jenis: p.JenisPakaian, Harga: p.HargaPakaian, Qty: qty, Total: qty * p.HargaPakaian };
-      });
-      if (rows.length === 0) {
-        rows = (d.perJenis || []).map((x) => ({
-          Jenis: x.JenisPakaian,
-          Harga: Number(x.Jumlah || 0) > 0 ? Number(x.TotalHarga || 0) / Number(x.Jumlah || 1) : 0,
-          Qty: Number(x.Jumlah || 0),
-          Total: Number(x.TotalHarga || 0),
-        }));
-      }
-      setCetakData({ header: h, rows });
-      setCetakNo(no);
-      let sudahPrint = false;
-      const doPrint = () => {
-        if (!sudahPrint) {
-          sudahPrint = true;
-          setTimeout(() => window.print(), 150);
-        }
-      };
-      const preload = new Image();
-      preload.src = "/logo-mahad.png";
-      preload.onload = doPrint;
-      preload.onerror = doPrint;
-      setTimeout(doPrint, 900);
+      const data = await loadCetakData(no);
+      setCetakList([data]);
+      setCetakLabel(no);
+      printSetelahLogoSiap();
     } catch (e: any) {
       setMsg(e.message || "Gagal cetak.");
+    } finally {
+      setCetakLoading(false);
+    }
+  }
+
+  async function handleCetakChecked() {
+    if (checked.length === 0) {
+      setMsg("Ceklis dulu nota yang mau dicetak.");
+      return;
+    }
+    setCetakLoading(true);
+    setMsg("");
+    try {
+      const urut = list.filter((r) => checked.includes(r.NoTransaksi)).map((r) => r.NoTransaksi);
+      const hasil: CetakData[] = [];
+      for (const no of urut) {
+        hasil.push(await loadCetakData(no));
+      }
+      setCetakList(hasil);
+      setCetakLabel(`${hasil.length} nota terceklist`);
+      printSetelahLogoSiap();
+    } catch (e: any) {
+      setMsg(e.message || "Gagal cetak nota terceklist.");
     } finally {
       setCetakLoading(false);
     }
@@ -506,13 +550,13 @@ export default function DaftarPendataanLaundry() {
               </p>
             )}
             {msg && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{msg}</div>}
-            {cetakData && (
+            {cetakList.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
                 <span>
-                  Nota siap: <b>{cetakNo}</b> - Kertas Loundry 105 x 297 mm, 1x klik Cetak = 2 lembar (2 halaman), kertas sudah dipotong.
+                  Nota siap: <b>{cetakLabel}</b> - Kertas Loundry 105 x 297 mm, total {cetakList.length * 2} halaman, tiap nota 2 lembar sama, kertas sudah dipotong.
                 </span>
                 <button onClick={() => window.print()} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Print lagi</button>
-                <button onClick={() => { setCetakData(null); setCetakNo(""); }} className="rounded-md border px-3 py-1.5 text-xs font-semibold">Tutup Cetak</button>
+                <button onClick={() => { setCetakList([]); setCetakLabel(""); }} className="rounded-md border px-3 py-1.5 text-xs font-semibold">Tutup Cetak</button>
               </div>
             )}
           </div>
@@ -580,10 +624,25 @@ export default function DaftarPendataanLaundry() {
           </div>
 
           <div className="rounded-2xl border bg-white p-4 shadow-sm md:p-5">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <button onClick={toggleCheckAll} disabled={list.length === 0} className="rounded-lg border px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">
+                {allChecked ? "Batal Ceklis Semua" : "Ceklis Semua"}
+              </button>
+              <button onClick={() => setChecked([])} disabled={checked.length === 0} className="rounded-lg border px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">
+                Batal Ceklis
+              </button>
+              <button onClick={handleCetakChecked} disabled={cetakLoading || checked.length === 0} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                {cetakLoading ? "Menyiapkan..." : `Print Checked (${checked.length})`}
+              </button>
+              <span className="text-xs text-slate-500">{checked.length} nota terceklist, hasil print {checked.length * 2} halaman.</span>
+            </div>
             <div className="overflow-auto rounded-xl border">
               <table className="w-full border-collapse" style={{ minWidth: 1150 }}>
                 <thead>
                   <tr className="bg-slate-100">
+                    <th className="w-10 px-3 py-2 text-center text-xs font-bold text-slate-700">
+                      <input type="checkbox" checked={allChecked} onChange={toggleCheckAll} className="h-4 w-4 cursor-pointer" />
+                    </th>
                     <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">NoTransaksi</th>
                     <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">Tanggal</th>
                     <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">Tingkat</th>
@@ -599,7 +658,10 @@ export default function DaftarPendataanLaundry() {
                 </thead>
                 <tbody>
                   {list.map((r) => (
-                    <tr key={r.NoTransaksi} className="border-t">
+                    <tr key={r.NoTransaksi} className={`border-t ${checked.includes(r.NoTransaksi) ? "bg-blue-50" : ""}`}>
+                      <td className="px-3 py-2 text-center">
+                        <input type="checkbox" checked={checked.includes(r.NoTransaksi)} onChange={() => toggleCheck(r.NoTransaksi)} className="h-4 w-4 cursor-pointer" />
+                      </td>
                       <td className="px-3 py-2 text-sm font-medium text-slate-900">{r.NoTransaksi}</td>
                       <td className="px-3 py-2 text-sm">{fmtTanggal(r.TglTransaksiDate || r.TglTransaksi)}</td>
                       <td className="px-3 py-2 text-sm">{r.TingkatMI}</td>
@@ -622,7 +684,7 @@ export default function DaftarPendataanLaundry() {
                     </tr>
                   ))}
                   {list.length === 0 && !loading && (
-                    <tr><td colSpan={11} className="px-3 py-4 text-center text-sm text-slate-500">Tidak ada data.</td></tr>
+                                        <tr><td colSpan={12} className="px-3 py-4 text-center text-sm text-slate-500">Tidak ada data.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -735,14 +797,16 @@ export default function DaftarPendataanLaundry() {
         </div>
       </div>
 
-      {cetakData && (
+      {cetakList.length > 0 && (
         <div className="print-area">
-          <div className="nota-page">
-            <NotaLaundry data={cetakData} />
-          </div>
-          <div className="nota-page">
-            <NotaLaundry data={cetakData} />
-          </div>
+          {cetakList.flatMap((data, i) => [
+            <div key={`${data.header.NoTransaksi}-${i}-1`} className="nota-page">
+              <NotaLaundry data={data} />
+            </div>,
+            <div key={`${data.header.NoTransaksi}-${i}-2`} className="nota-page">
+              <NotaLaundry data={data} />
+            </div>,
+          ])}
         </div>
       )}
     </>
