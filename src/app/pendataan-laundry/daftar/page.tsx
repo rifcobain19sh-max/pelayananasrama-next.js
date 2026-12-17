@@ -35,6 +35,23 @@ type DetailData = {
   perJenis: { JenisPakaian: string; Jumlah: number; TotalHarga: number }[];
 };
 
+type PakaianMaster = {
+  JenisPakaian: string;
+  HargaPakaian: number;
+};
+
+type NotaRow = {
+  Jenis: string;
+  Harga: number;
+  Qty: number;
+  Total: number;
+};
+
+type CetakData = {
+  header: LaundryRow;
+  rows: NotaRow[];
+};
+
 function todayISO() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -49,9 +66,174 @@ function fmtTanggal(val: string) {
   return `${d}/${m}/${y}`;
 }
 
+function fmtTanggalPanjang(val: string) {
+  const s = (val || "").split("T")[0].split(" ")[0];
+  const [y, m, d] = s.split("-");
+  if (!y || !m || !d) return val || "-";
+  const bulan = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  return `${parseInt(d, 10)} ${bulan[parseInt(m, 10) - 1] || m} ${y}`;
+}
+
 function fmtRupiah(val: string | number) {
   const n = Number(val || 0);
   return n.toLocaleString("id-ID");
+}
+
+function fmtHargaSatuan(val: number) {
+  return Number(val || 0).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function getKetByIndex(idx: number) {
+  if (idx < 25) return "Rijal";
+  if (idx < 40) return "Nisa";
+  return "Umum";
+}
+
+function NotaLaundry({ data }: { data: CetakData }) {
+  const h = data.header;
+  const rows = data.rows;
+  const totalQty = rows.reduce((s, x) => s + x.Qty, 0);
+  const totalRp = rows.reduce((s, x) => s + x.Total, 0);
+  const noTas = String(h.NoTas || "").padStart(2, "0");
+
+  return (
+    <div
+      className="nota"
+      style={{
+        width: "105mm",
+        minHeight: "297mm",
+        padding: "5mm 5mm 4mm 5mm",
+        fontFamily: "'Times New Roman', Times, serif",
+        color: "#000",
+        background: "#fff",
+        flexShrink: 0,
+        boxSizing: "border-box",
+      }}
+    >
+      {/* Header */}
+      <div style={{ display: "flex", alignItems: "center", gap: "4mm" }}>
+        <div
+          style={{
+            width: "14mm",
+            height: "14mm",
+            borderRadius: "50%",
+            overflow: "hidden",
+            flexShrink: 0,
+            background: "linear-gradient(to bottom, #d32f2f 50%, #2e7d32 50%)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "#fff",
+            fontSize: "7pt",
+            fontWeight: "bold",
+            textAlign: "center",
+            lineHeight: 1,
+          }}
+        >
+          AL
+          <br />
+          ZAYTUN
+        </div>
+        <div style={{ flex: 1, textAlign: "center" }}>
+          <div style={{ fontSize: "14pt", fontWeight: "bold", letterSpacing: "0.5px", lineHeight: 1.1 }}>MA&apos;HAD AL-ZAYTUN</div>
+          <div style={{ fontSize: "12pt", fontWeight: "bold", letterSpacing: "1px", lineHeight: 1.2 }}>NOTA LAUNDRY</div>
+        </div>
+        <div style={{ width: "14mm", flexShrink: 0 }} />
+      </div>
+      <div style={{ borderTop: "1.5px solid #000", marginTop: "2mm" }} />
+
+      {/* Meta */}
+      <div style={{ fontSize: "9.5pt", lineHeight: 1.45, marginTop: "2mm" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "0.5px solid #000", paddingBottom: "0.5mm" }}>
+          <span>Kamar&nbsp;&nbsp;: {h.KamarMI} Persahabatan</span>
+          <span>ID : {h.NoTransaksi}</span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "0.5px solid #000", paddingBottom: "0.5mm", paddingTop: "0.5mm" }}>
+          <span>Jumlah&nbsp;&nbsp;: {h.Jumlah} Siswa</span>
+          <span>Level : Kelas {h.TingkatMI}</span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "0.5px solid #000", paddingBottom: "0.5mm", paddingTop: "0.5mm" }}>
+          <span>Tanggal&nbsp;&nbsp;: {fmtTanggalPanjang(h.TglTransaksiDate || h.TglTransaksi)}</span>
+          <span>No. Tas : Tas {noTas}</span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "0.5px solid #000", paddingBottom: "0.5mm", paddingTop: "0.5mm" }}>
+          <span>Tanggal Terima&nbsp;&nbsp;: :</span>
+          <span>Tanggal Selesai&nbsp;&nbsp;: :</span>
+          <span>{h.StatusLaundry || "Harian"}</span>
+        </div>
+      </div>
+
+      {/* Tabel 54 jenis */}
+      <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "2.5mm", fontSize: "8.5pt" }}>
+        <thead>
+          <tr>
+            <th style={{ border: "0.7px solid #000", padding: "1px 2px", width: "10mm", textAlign: "center" }}>Ket</th>
+            <th style={{ border: "0.7px solid #000", padding: "1px 2px", width: "7mm", textAlign: "center" }}>No</th>
+            <th style={{ border: "0.7px solid #000", padding: "1px 2px", textAlign: "center" }}>Nama Barang</th>
+            <th style={{ border: "0.7px solid #000", padding: "1px 2px", width: "16mm", textAlign: "center" }}>Jumlah Barang</th>
+            <th style={{ border: "0.7px solid #000", padding: "1px 2px", width: "17mm", textAlign: "center" }}>Harga Satuan</th>
+            <th style={{ border: "0.7px solid #000", padding: "1px 2px", width: "16mm", textAlign: "center" }}>Jumlah (Rp)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, idx) => {
+            const ket = getKetByIndex(idx);
+            const isFirstInGroup = idx === 0 || getKetByIndex(idx - 1) !== ket;
+            const rowSpan = rows.filter((_, i) => getKetByIndex(i) === ket).length;
+            return (
+              <tr key={r.Jenis}>
+                {isFirstInGroup && (
+                  <td rowSpan={rowSpan} style={{ border: "0.7px solid #000", padding: "1px", textAlign: "center", verticalAlign: "middle" }}>
+                    <span style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", letterSpacing: "1px", fontSize: "8.5pt" }}>{ket}</span>
+                  </td>
+                )}
+                <td style={{ border: "0.7px solid #000", padding: "1px 2px", textAlign: "center" }}>{idx + 1}</td>
+                <td style={{ border: "0.7px solid #000", padding: "1px 3px" }}>{r.Jenis}</td>
+                <td style={{ border: "0.7px solid #000", padding: "1px 2px", textAlign: "center" }}>{r.Qty > 0 ? r.Qty : ""}</td>
+                <td style={{ border: "0.7px solid #000", padding: "1px 2px", textAlign: "right" }}>{fmtHargaSatuan(r.Harga)}</td>
+                <td style={{ border: "0.7px solid #000", padding: "1px 2px", textAlign: "right" }}>{r.Total > 0 ? String(r.Total) : ""}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colSpan={3} style={{ border: "0.7px solid #000", padding: "2px", textAlign: "center", fontWeight: "bold", fontSize: "10pt" }}>Jumlah</td>
+            <td style={{ border: "0.7px solid #000", padding: "2px", textAlign: "center", fontWeight: "bold", fontSize: "10pt" }}>{totalQty}</td>
+            <td colSpan={2} style={{ border: "0.7px solid #000", padding: "2px", textAlign: "center", fontWeight: "bold", fontSize: "10pt" }}>Rp&nbsp;&nbsp;{totalRp.toLocaleString("id-ID")},-</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      {/* Footer */}
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: "2mm", gap: "4mm" }}>
+        <table style={{ borderCollapse: "collapse", fontSize: "9pt", width: "48mm" }}>
+          <tbody>
+            <tr>
+              <td style={{ border: "0.7px solid #000", padding: "1.5px 3px", width: "18mm" }}>No.Nota</td>
+              <td style={{ border: "0.7px solid #000", padding: "1.5px 3px" }}>&nbsp;</td>
+            </tr>
+            <tr>
+              <td style={{ border: "0.7px solid #000", padding: "1.5px 3px" }}>Kode</td>
+              <td style={{ border: "0.7px solid #000", padding: "1.5px 3px" }}>&nbsp;</td>
+            </tr>
+            <tr>
+              <td style={{ border: "0.7px solid #000", padding: "1.5px 3px" }}>NAG</td>
+              <td style={{ border: "0.7px solid #000", padding: "1.5px 3px" }}>&nbsp;</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style={{ textAlign: "center", fontSize: "9pt", paddingTop: "1mm" }}>Hormat Kami</div>
+      </div>
+
+      <div style={{ marginTop: "3mm", fontSize: "8pt", lineHeight: 1.35 }}>
+        <div>Perhatian :</div>
+        <div style={{ fontStyle: "italic" }}>
+          Dalam jangka waktu 3 bulan laundrynya tidak diambil maka bila terjadi kerusakan ataupun kehilangan bukan tanggung jawab kami.
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function DaftarPendataanLaundry() {
@@ -77,6 +259,10 @@ export default function DaftarPendataanLaundry() {
   const [hapusNo, setHapusNo] = useState("");
   const [hapusAlasan, setHapusAlasan] = useState("");
   const [hapusSaving, setHapusSaving] = useState(false);
+
+  const [cetakData, setCetakData] = useState<CetakData | null>(null);
+  const [cetakNo, setCetakNo] = useState("");
+  const [cetakLoading, setCetakLoading] = useState(false);
 
   useEffect(() => {
     setAdmin(getAdmin());
@@ -156,6 +342,47 @@ export default function DaftarPendataanLaundry() {
     }
   }
 
+  async function handleCetak(no: string) {
+    setCetakLoading(true);
+    setMsg("");
+    try {
+      const res = await fetch(`${API}/api/laundry/detail?noTransaksi=${encodeURIComponent(no)}`);
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.message || "Gagal load detail untuk cetak.");
+      const d: DetailData = j.data || j;
+      const h = d.header;
+      const tglISO = (h.TglTransaksiDate || h.TglTransaksi || "").split("T")[0].split(" ")[0];
+      const loadRes = await fetch(
+        `${API}/api/laundry/load?tingkat=${h.TingkatMI}&kamar=${encodeURIComponent(h.KamarMI)}&status=${h.StatusLaundry || "Harian"}&tanggal=${tglISO}`
+      );
+      const lj = await loadRes.json();
+      const pakaian: PakaianMaster[] = (lj.pakaian || []).map((x: any) => ({
+        JenisPakaian: x.JenisPakaian,
+        HargaPakaian: Number(x.HargaPakaian || 0),
+      }));
+      const qtyMap = new Map((d.perJenis || []).map((x) => [x.JenisPakaian, Number(x.Jumlah || 0)]));
+      let rows: NotaRow[] = pakaian.map((p) => {
+        const qty = qtyMap.get(p.JenisPakaian) || 0;
+        return { Jenis: p.JenisPakaian, Harga: p.HargaPakaian, Qty: qty, Total: qty * p.HargaPakaian };
+      });
+      if (rows.length === 0) {
+        rows = (d.perJenis || []).map((x) => ({
+          Jenis: x.JenisPakaian,
+          Harga: Number(x.Jumlah || 0) > 0 ? Number(x.TotalHarga || 0) / Number(x.Jumlah || 1) : 0,
+          Qty: Number(x.Jumlah || 0),
+          Total: Number(x.TotalHarga || 0),
+        }));
+      }
+      setCetakData({ header: h, rows });
+      setCetakNo(no);
+      setTimeout(() => window.print(), 350);
+    } catch (e: any) {
+      setMsg(e.message || "Gagal cetak.");
+    } finally {
+      setCetakLoading(false);
+    }
+  }
+
   async function handleHapus() {
     if (!hapusAlasan.trim()) {
       setMsg("Alasan hapus wajib diisi (log pola web).");
@@ -192,7 +419,7 @@ export default function DaftarPendataanLaundry() {
   if (admin && !allowedDaftar) {
     return (
       <div className="min-h-screen bg-slate-100 p-4 md:p-6">
-        <div className="mx-auto max-w- rounded-2xl border bg-white p-5 shadow-sm">
+        <div className="mx-auto max-w-7xl rounded-2xl border bg-white p-5 shadow-sm">
           <h1 className="text-xl font-bold">Daftar Pendataan Loundry</h1>
           <p className="mt-2 text-sm text-slate-600">
             Akun <b>{admin?.NamaAdmin || admin?.namaAdmin}</b> level <b>{level}</b> tidak boleh buka Daftar. Daftar hanya untuk Creator / Supervisor / Administrator.
@@ -206,238 +433,268 @@ export default function DaftarPendataanLaundry() {
   const labelCls = "mb-1 block text-xs font-semibold text-slate-700";
 
   return (
-    <div className="min-h-screen bg-slate-100 p-4 md:p-6">
-      <div className="mx-auto max-w- space-y-4">
-        <div className="rounded-2xl border bg-white p-4 shadow-sm md:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h1 className="text-xl font-bold text-slate-900">Daftar Pendataan Loundry</h1>
-              <p className="mt-1 text-sm text-slate-600">MI - Persahabatan - filter tanggal default hari ini</p>
-            </div>
-            <div className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">
-              Total: {total} nota
-            </div>
-          </div>
-          {admin && (
-            <p className="mt-3 text-sm text-slate-600">
-              Petugas: <b className="text-slate-900">{admin.NamaAdmin || admin.namaAdmin}</b> - {level} - {admin.AsramaAdmin || admin.asramaAdmin}
-            </p>
-          )}
-          {msg && (
-            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{msg}</div>
-          )}
-        </div>
+    <>
+      <style>{`
+        .print-area { display: none; }
+        @page { size: A4 portrait; margin: 0; }
+        @media print {
+          .no-print { display: none !important; }
+          .print-area { display: flex !important; width: 210mm; height: 297mm; overflow: hidden; }
+          .print-area .nota:first-child { border-right: 0.7px dashed #000; }
+        }
+      `}</style>
 
-        <div className="rounded-2xl border bg-white p-4 shadow-sm md:p-5">
-          <h2 className="text-base font-bold text-slate-900">Filter</h2>
-          <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
-            <label className="block">
-              <span className={labelCls}>Asrama</span>
-              <input value="Persahabatan" disabled className={`${inputCls} bg-slate-100`} />
-            </label>
-            <label className="block">
-              <span className={labelCls}>Tingkat MI</span>
-              <select value={tingkat} onChange={(e) => { setTingkat(e.target.value); setKamar(""); }} className={inputCls}>
-                <option value="">Semua Tingkat</option>
-                {["01", "02", "03", "04", "05", "06"].map((t) => (
-                  <option key={t} value={t}>Kelas {t}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className={labelCls}>Kamar</span>
-              <select value={kamar} onChange={(e) => setKamar(e.target.value)} className={inputCls}>
-                <option value="">Semua Kamar</option>
-                {kamarList.map((k) => (
-                  <option key={k} value={k}>{k}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className={labelCls}>Status</span>
-              <select value={status} onChange={(e) => setStatus(e.target.value)} className={inputCls}>
-                <option value="">Semua Status</option>
-                <option value="Harian">Harian</option>
-                <option value="Seragam">Seragam</option>
-              </select>
-            </label>
-            <label className="block">
-              <span className={labelCls}>Dari</span>
-              <input type="date" value={dari} onChange={(e) => setDari(e.target.value)} className={inputCls} />
-              <span className="mt-1 block text-xs text-slate-500">Tampil: {fmtTanggal(dari)}</span>
-            </label>
-            <label className="block">
-              <span className={labelCls}>Sampai</span>
-              <input type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} className={inputCls} />
-              <span className="mt-1 block text-xs text-slate-500">Tampil: {fmtTanggal(sampai)}</span>
-            </label>
-            <label className="col-span-2 block md:col-span-2">
-              <span className={labelCls}>Search Nama / ID / NoTransaksi</span>
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") handleCari(); }}
-                placeholder="NamaMI / IdMI / NoTransaksi"
-                className={inputCls}
-              />
-            </label>
-          </div>
-          <div className="mt-4 flex items-center gap-3">
-            <button onClick={handleCari} disabled={loading} className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
-              {loading ? "Loading..." : "Cari"}
-            </button>
-            <span className="text-xs text-slate-500">Enter di kolom Search juga bisa.</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border bg-white p-4 shadow-sm md:p-5">
-          <div className="overflow-auto rounded-xl border">
-            <table className="w-full border-collapse" style={{ minWidth: 1100 }}>
-              <thead>
-                <tr className="bg-slate-100">
-                  <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">NoTransaksi</th>
-                  <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">Tanggal</th>
-                  <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">Tingkat</th>
-                  <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">Kamar</th>
-                  <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">NoTas</th>
-                  <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">Status</th>
-                  <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">Jumlah</th>
-                  <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">JumlahPakaian</th>
-                  <th className="px-3 py-2 text-right text-xs font-bold text-slate-700">TotalHarga</th>
-                  <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">NamaAdmin</th>
-                  <th className="sticky right-0 bg-slate-100 px-3 py-2 text-left text-xs font-bold text-slate-700">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((r) => (
-                  <tr key={r.NoTransaksi} className="border-t">
-                    <td className="px-3 py-2 text-sm font-medium text-slate-900">{r.NoTransaksi}</td>
-                    <td className="px-3 py-2 text-sm">{fmtTanggal(r.TglTransaksiDate || r.TglTransaksi)}</td>
-                    <td className="px-3 py-2 text-sm">{r.TingkatMI}</td>
-                    <td className="px-3 py-2 text-sm">{r.KamarMI}</td>
-                    <td className="px-3 py-2 text-sm">{r.NoTas}</td>
-                    <td className="px-3 py-2 text-sm">
-                      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${r.StatusLaundry === "Seragam" ? "bg-violet-100 text-violet-800" : "bg-sky-100 text-sky-800"}`}>
-                        {r.StatusLaundry || "-"}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-sm">{r.Jumlah}</td>
-                    <td className="px-3 py-2 text-sm">{r.JumlahPakaian}</td>
-                    <td className="px-3 py-2 text-right text-sm">{fmtRupiah(r.TotalHargaPakaian)}</td>
-                    <td className="px-3 py-2 text-sm">{r.NamaAdmin}</td>
-                    <td className="sticky right-0 bg-white px-3 py-2 whitespace-nowrap">
-                      <button onClick={() => handleDetail(r.NoTransaksi)} className="rounded-md border px-3 py-1.5 text-xs font-semibold text-slate-700">Detail</button>{" "}
-                      <button onClick={() => { setHapusNo(r.NoTransaksi); setHapusAlasan(""); }} className="rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">Hapus</button>
-                    </td>
-                  </tr>
-                ))}
-                {list.length === 0 && !loading && (
-                  <tr><td colSpan={11} className="px-3 py-4 text-center text-sm text-slate-500">Tidak ada data.</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="mt-4 flex items-center gap-3">
-            <button onClick={() => handlePage(page - 1)} disabled={page <= 1} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">Prev</button>
-            <span className="text-sm text-slate-600">Halaman {page} / {totalPage}</span>
-            <button onClick={() => handlePage(page + 1)} disabled={page >= totalPage} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">Next</button>
-          </div>
-        </div>
-
-        {detailNo && (
+      <div className="no-print min-h-screen bg-slate-100 p-4 md:p-6">
+        <div className="mx-auto max-w-7xl space-y-4">
           <div className="rounded-2xl border bg-white p-4 shadow-sm md:p-5">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-bold text-slate-900">Detail: {detailNo}</h2>
-              <button onClick={() => { setDetailNo(""); setDetailData(null); }} className="rounded-lg border px-4 py-2 text-sm font-semibold">Tutup</button>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h1 className="text-xl font-bold text-slate-900">Daftar Pendataan Loundry</h1>
+                <p className="mt-1 text-sm text-slate-600">MI - Persahabatan - filter tanggal default hari ini</p>
+              </div>
+              <div className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Total: {total} nota</div>
             </div>
-            {detailLoading && <p className="mt-3 text-sm text-slate-500">Loading detail...</p>}
-            {detailData && (
-              <>
-                <div className="mt-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-                  <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Tanggal</span><b>{fmtTanggal(detailData.header.TglTransaksiDate || detailData.header.TglTransaksi)}</b></div>
-                  <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Tingkat / Kamar / NoTas</span><b>{detailData.header.TingkatMI} / {detailData.header.KamarMI} / {detailData.header.NoTas}</b></div>
-                  <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Status / Jumlah</span><b>{detailData.header.StatusLaundry || "-"} / {detailData.header.Jumlah}</b></div>
-                  <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">JumlahPakaian / Total</span><b>{detailData.header.JumlahPakaian} / Rp {fmtRupiah(detailData.header.TotalHargaPakaian)}</b></div>
-                </div>
-                <p className="mt-3 text-sm text-slate-600">Admin: <b className="text-slate-900">{detailData.header.NamaAdmin}</b></p>
-
-                <h3 className="mt-5 text-sm font-bold text-slate-900">Per Jenis (qty lebih dari 0)</h3>
-                <div className="mt-2 overflow-auto rounded-xl border">
-                  <table className="w-full border-collapse" style={{ minWidth: 600 }}>
-                    <thead>
-                      <tr className="bg-slate-100">
-                        <th className="px-3 py-2 text-left text-xs font-bold">JenisPakaian</th>
-                        <th className="px-3 py-2 text-center text-xs font-bold">Jumlah</th>
-                        <th className="px-3 py-2 text-right text-xs font-bold">Harga Satuan</th>
-                        <th className="px-3 py-2 text-right text-xs font-bold">TotalHarga</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(detailData.perJenis || []).filter((x) => x.Jumlah > 0).map((x) => (
-                        <tr key={x.JenisPakaian} className="border-t">
-                          <td className="px-3 py-2 text-sm">{x.JenisPakaian}</td>
-                          <td className="px-3 py-2 text-center text-sm">{x.Jumlah}</td>
-                          <td className="px-3 py-2 text-right text-sm">{fmtRupiah(x.TotalHarga / Math.max(1, x.Jumlah))}</td>
-                          <td className="px-3 py-2 text-right text-sm">{fmtRupiah(x.TotalHarga)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <h3 className="mt-5 text-sm font-bold text-slate-900">Per Siswa (urut NoUrut)</h3>
-                <div className="mt-2 overflow-auto rounded-xl border">
-                  <table className="w-full border-collapse" style={{ minWidth: 600 }}>
-                    <thead>
-                      <tr className="bg-slate-100">
-                        <th className="px-3 py-2 text-left text-xs font-bold">NoUrut</th>
-                        <th className="px-3 py-2 text-left text-xs font-bold">IdMI</th>
-                        <th className="px-3 py-2 text-left text-xs font-bold">NamaMI</th>
-                        <th className="px-3 py-2 text-center text-xs font-bold">JmlPakaian</th>
-                        <th className="px-3 py-2 text-right text-xs font-bold">JmlHarga</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detailData.detail.map((d) => (
-                        <tr key={d.NoUrut} className="border-t">
-                          <td className="px-3 py-2 text-sm">{d.NoUrut}</td>
-                          <td className="px-3 py-2 text-sm">{d.IdMI}</td>
-                          <td className="px-3 py-2 text-sm">{d.NamaMI}</td>
-                          <td className="px-3 py-2 text-center text-sm">{d.JmlPakaianSiswa}</td>
-                          <td className="px-3 py-2 text-right text-sm">{fmtRupiah(d.JmlHargaSiswa)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="mt-3 text-xs text-slate-500">Catatan: <b>NoUrut</b> di Detail ini adalah NoUrut tersimpan per grup Tingkat + Status + Tanggal, bukan nomor urut 1..N di nota ini, sama kayak desktop.</p>
-              </>
+            {admin && (
+              <p className="mt-3 text-sm text-slate-600">
+                Petugas: <b className="text-slate-900">{admin.NamaAdmin || admin.namaAdmin}</b> - {level} - {admin.AsramaAdmin || admin.asramaAdmin}
+              </p>
+            )}
+            {msg && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{msg}</div>}
+            {cetakData && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
+                <span>
+                  Nota siap: <b>{cetakNo}</b> - 1 lembar A4 jadi 2 nota (105 x 297 mm), potong di garis tengah.
+                </span>
+                <button onClick={() => window.print()} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Print lagi</button>
+                <button onClick={() => { setCetakData(null); setCetakNo(""); }} className="rounded-md border px-3 py-1.5 text-xs font-semibold">Tutup Cetak</button>
+              </div>
             )}
           </div>
-        )}
 
-        {hapusNo && (
-          <div className="rounded-2xl border border-red-200 bg-white p-4 shadow-sm md:p-5">
-            <h2 className="text-base font-bold text-red-700">Hapus: {hapusNo}</h2>
-            <p className="mt-2 text-sm text-slate-600">Hapus ini akan hapus header + detail, kurangi rekap, rapihin NoUrut, dan catat log pola web. Tidak bisa di-undo.</p>
-            <label className="mt-4 block">
-              <span className="mb-1 block text-xs font-semibold text-slate-700">Alasan hapus (wajib, masuk log web)</span>
-              <textarea
-                value={hapusAlasan}
-                onChange={(e) => setHapusAlasan(e.target.value)}
-                rows={3}
-                className="w-full max-w- rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-red-500 focus:outline-none"
-                placeholder="Contoh: Salah kamar / salah tanggal / duplikat input"
-              />
-            </label>
-            <div className="mt-3 flex gap-3">
-              <button onClick={() => { setHapusNo(""); setHapusAlasan(""); }} className="rounded-lg border px-4 py-2 text-sm font-semibold">Batal</button>
-              <button onClick={handleHapus} disabled={hapusSaving} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hapusSaving ? "Menghapus..." : "Ya, Hapus"}</button>
+          <div className="rounded-2xl border bg-white p-4 shadow-sm md:p-5">
+            <h2 className="text-base font-bold text-slate-900">Filter</h2>
+            <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
+              <label className="block">
+                <span className={labelCls}>Asrama</span>
+                <input value="Persahabatan" disabled className={`${inputCls} bg-slate-100`} />
+              </label>
+              <label className="block">
+                <span className={labelCls}>Tingkat MI</span>
+                <select value={tingkat} onChange={(e) => { setTingkat(e.target.value); setKamar(""); }} className={inputCls}>
+                  <option value="">Semua Tingkat</option>
+                  {["01", "02", "03", "04", "05", "06"].map((t) => (
+                    <option key={t} value={t}>Kelas {t}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className={labelCls}>Kamar</span>
+                <select value={kamar} onChange={(e) => setKamar(e.target.value)} className={inputCls}>
+                  <option value="">Semua Kamar</option>
+                  {kamarList.map((k) => (
+                    <option key={k} value={k}>{k}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className={labelCls}>Status</span>
+                <select value={status} onChange={(e) => setStatus(e.target.value)} className={inputCls}>
+                  <option value="">Semua Status</option>
+                  <option value="Harian">Harian</option>
+                  <option value="Seragam">Seragam</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className={labelCls}>Dari</span>
+                <input type="date" value={dari} onChange={(e) => setDari(e.target.value)} className={inputCls} />
+                <span className="mt-1 block text-xs text-slate-500">Tampil: {fmtTanggal(dari)}</span>
+              </label>
+              <label className="block">
+                <span className={labelCls}>Sampai</span>
+                <input type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} className={inputCls} />
+                <span className="mt-1 block text-xs text-slate-500">Tampil: {fmtTanggal(sampai)}</span>
+              </label>
+              <label className="col-span-2 block md:col-span-2">
+                <span className={labelCls}>Search Nama / ID / NoTransaksi</span>
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") handleCari(); }}
+                  placeholder="NamaMI / IdMI / NoTransaksi"
+                  className={inputCls}
+                />
+              </label>
+            </div>
+            <div className="mt-4 flex items-center gap-3">
+              <button onClick={handleCari} disabled={loading} className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+                {loading ? "Loading..." : "Cari"}
+              </button>
+              <span className="text-xs text-slate-500">Enter di kolom Search juga bisa.</span>
             </div>
           </div>
-        )}
+
+          <div className="rounded-2xl border bg-white p-4 shadow-sm md:p-5">
+            <div className="overflow-auto rounded-xl border">
+              <table className="w-full border-collapse" style={{ minWidth: 1150 }}>
+                <thead>
+                  <tr className="bg-slate-100">
+                    <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">NoTransaksi</th>
+                    <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">Tanggal</th>
+                    <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">Tingkat</th>
+                    <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">Kamar</th>
+                    <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">NoTas</th>
+                    <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">Status</th>
+                    <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">Jumlah</th>
+                    <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">JumlahPakaian</th>
+                    <th className="px-3 py-2 text-right text-xs font-bold text-slate-700">TotalHarga</th>
+                    <th className="px-3 py-2 text-left text-xs font-bold text-slate-700">NamaAdmin</th>
+                    <th className="sticky right-0 bg-slate-100 px-3 py-2 text-left text-xs font-bold text-slate-700">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((r) => (
+                    <tr key={r.NoTransaksi} className="border-t">
+                      <td className="px-3 py-2 text-sm font-medium text-slate-900">{r.NoTransaksi}</td>
+                      <td className="px-3 py-2 text-sm">{fmtTanggal(r.TglTransaksiDate || r.TglTransaksi)}</td>
+                      <td className="px-3 py-2 text-sm">{r.TingkatMI}</td>
+                      <td className="px-3 py-2 text-sm">{r.KamarMI}</td>
+                      <td className="px-3 py-2 text-sm">{r.NoTas}</td>
+                      <td className="px-3 py-2 text-sm">
+                        <span className={`rounded-full px-2 py-1 text-xs font-semibold ${r.StatusLaundry === "Seragam" ? "bg-violet-100 text-violet-800" : "bg-sky-100 text-sky-800"}`}>{r.StatusLaundry || "-"}</span>
+                      </td>
+                      <td className="px-3 py-2 text-sm">{r.Jumlah}</td>
+                      <td className="px-3 py-2 text-sm">{r.JumlahPakaian}</td>
+                      <td className="px-3 py-2 text-right text-sm">{fmtRupiah(r.TotalHargaPakaian)}</td>
+                      <td className="px-3 py-2 text-sm">{r.NamaAdmin}</td>
+                      <td className="sticky right-0 bg-white px-3 py-2 whitespace-nowrap">
+                        <button onClick={() => handleDetail(r.NoTransaksi)} className="rounded-md border px-3 py-1.5 text-xs font-semibold text-slate-700">Detail</button>{" "}
+                        <button onClick={() => handleCetak(r.NoTransaksi)} disabled={cetakLoading} className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 disabled:opacity-50">
+                          {cetakLoading ? "Siap..." : "Cetak"}
+                        </button>{" "}
+                        <button onClick={() => { setHapusNo(r.NoTransaksi); setHapusAlasan(""); }} className="rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">Hapus</button>
+                      </td>
+                    </tr>
+                  ))}
+                  {list.length === 0 && !loading && (
+                    <tr><td colSpan={11} className="px-3 py-4 text-center text-sm text-slate-500">Tidak ada data.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-4 flex items-center gap-3">
+              <button onClick={() => handlePage(page - 1)} disabled={page <= 1} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">Prev</button>
+              <span className="text-sm text-slate-600">Halaman {page} / {totalPage}</span>
+              <button onClick={() => handlePage(page + 1)} disabled={page >= totalPage} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">Next</button>
+            </div>
+          </div>
+
+          {detailNo && (
+            <div className="rounded-2xl border bg-white p-4 shadow-sm md:p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-base font-bold text-slate-900">Detail: {detailNo}</h2>
+                <div className="flex gap-2">
+                  <button onClick={() => handleCetak(detailNo)} disabled={cetakLoading} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                    {cetakLoading ? "Siap..." : "Cetak Nota"}
+                  </button>
+                  <button onClick={() => { setDetailNo(""); setDetailData(null); }} className="rounded-lg border px-4 py-2 text-sm font-semibold">Tutup</button>
+                </div>
+              </div>
+              {detailLoading && <p className="mt-3 text-sm text-slate-500">Loading detail...</p>}
+              {detailData && (
+                <>
+                  <div className="mt-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+                    <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Tanggal</span><b>{fmtTanggal(detailData.header.TglTransaksiDate || detailData.header.TglTransaksi)}</b></div>
+                    <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Tingkat / Kamar / NoTas</span><b>{detailData.header.TingkatMI} / {detailData.header.KamarMI} / {detailData.header.NoTas}</b></div>
+                    <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Status / Jumlah</span><b>{detailData.header.StatusLaundry || "-"} / {detailData.header.Jumlah}</b></div>
+                    <div className="rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">JumlahPakaian / Total</span><b>{detailData.header.JumlahPakaian} / Rp {fmtRupiah(detailData.header.TotalHargaPakaian)}</b></div>
+                  </div>
+                  <p className="mt-3 text-sm text-slate-600">Admin: <b className="text-slate-900">{detailData.header.NamaAdmin}</b></p>
+
+                  <h3 className="mt-5 text-sm font-bold text-slate-900">Per Jenis (qty lebih dari 0)</h3>
+                  <div className="mt-2 overflow-auto rounded-xl border">
+                    <table className="w-full border-collapse" style={{ minWidth: 600 }}>
+                      <thead>
+                        <tr className="bg-slate-100">
+                          <th className="px-3 py-2 text-left text-xs font-bold">JenisPakaian</th>
+                          <th className="px-3 py-2 text-center text-xs font-bold">Jumlah</th>
+                          <th className="px-3 py-2 text-right text-xs font-bold">Harga Satuan</th>
+                          <th className="px-3 py-2 text-right text-xs font-bold">TotalHarga</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(detailData.perJenis || []).filter((x) => x.Jumlah > 0).map((x) => (
+                          <tr key={x.JenisPakaian} className="border-t">
+                            <td className="px-3 py-2 text-sm">{x.JenisPakaian}</td>
+                            <td className="px-3 py-2 text-center text-sm">{x.Jumlah}</td>
+                            <td className="px-3 py-2 text-right text-sm">{fmtRupiah(x.TotalHarga / Math.max(1, x.Jumlah))}</td>
+                            <td className="px-3 py-2 text-right text-sm">{fmtRupiah(x.TotalHarga)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <h3 className="mt-5 text-sm font-bold text-slate-900">Per Siswa (urut NoUrut)</h3>
+                  <div className="mt-2 overflow-auto rounded-xl border">
+                    <table className="w-full border-collapse" style={{ minWidth: 600 }}>
+                      <thead>
+                        <tr className="bg-slate-100">
+                          <th className="px-3 py-2 text-left text-xs font-bold">NoUrut</th>
+                          <th className="px-3 py-2 text-left text-xs font-bold">IdMI</th>
+                          <th className="px-3 py-2 text-left text-xs font-bold">NamaMI</th>
+                          <th className="px-3 py-2 text-center text-xs font-bold">JmlPakaian</th>
+                          <th className="px-3 py-2 text-right text-xs font-bold">JmlHarga</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {detailData.detail.map((d) => (
+                          <tr key={d.NoUrut} className="border-t">
+                            <td className="px-3 py-2 text-sm">{d.NoUrut}</td>
+                            <td className="px-3 py-2 text-sm">{d.IdMI}</td>
+                            <td className="px-3 py-2 text-sm">{d.NamaMI}</td>
+                            <td className="px-3 py-2 text-center text-sm">{d.JmlPakaianSiswa}</td>
+                            <td className="px-3 py-2 text-right text-sm">{fmtRupiah(d.JmlHargaSiswa)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="mt-3 text-xs text-slate-500">Catatan: <b>NoUrut</b> di Detail ini adalah NoUrut tersimpan per grup Tingkat + Status + Tanggal, bukan nomor urut 1..N di nota ini, sama kayak desktop.</p>
+                </>
+              )}
+            </div>
+          )}
+
+          {hapusNo && (
+            <div className="rounded-2xl border border-red-200 bg-white p-4 shadow-sm md:p-5">
+              <h2 className="text-base font-bold text-red-700">Hapus: {hapusNo}</h2>
+              <p className="mt-2 text-sm text-slate-600">Hapus ini akan hapus header + detail, kurangi rekap, rapihin NoUrut, dan catat log pola web. Tidak bisa di-undo.</p>
+              <label className="mt-4 block">
+                <span className="mb-1 block text-xs font-semibold text-slate-700">Alasan hapus (wajib, masuk log web)</span>
+                <textarea
+                  value={hapusAlasan}
+                  onChange={(e) => setHapusAlasan(e.target.value)}
+                  rows={3}
+                  className="w-full max-w-7xl rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-red-500 focus:outline-none"
+                  placeholder="Contoh: Salah kamar / salah tanggal / duplikat input"
+                />
+              </label>
+              <div className="mt-3 flex gap-3">
+                <button onClick={() => { setHapusNo(""); setHapusAlasan(""); }} className="rounded-lg border px-4 py-2 text-sm font-semibold">Batal</button>
+                <button onClick={handleHapus} disabled={hapusSaving} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hapusSaving ? "Menghapus..." : "Ya, Hapus"}</button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+
+      {cetakData && (
+        <div className="print-area">
+          <NotaLaundry data={cetakData} />
+          <NotaLaundry data={cetakData} />
+        </div>
+      )}
+    </>
   );
 }
