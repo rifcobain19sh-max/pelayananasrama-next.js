@@ -69,6 +69,22 @@ type LaporanData = {
   rows: LaporanRow[];
 };
 
+type RekapRow = {
+  tingkat: string;
+  tanggalISO: string;
+  jmlNota: number;
+  jmlPakaian: number;
+  jmlHarga: number;
+};
+
+type RekapData = {
+  dariISO: string;
+  sampaiISO: string;
+  tingkat: string;
+  status: string;
+  rows: RekapRow[];
+};
+
 function todayISO() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -433,7 +449,69 @@ function LaporanDetailLaundry({ data }: { data: LaporanData }) {
     </div>
   );
 }
+function LaporanRekapLaundry({ data }: { data: RekapData }) {
+  const th = { border: "0.7px solid #000", padding: "1.5mm 1mm", textAlign: "center", fontWeight: "bold" } as const;
+  const td = { border: "0.7px solid #000", padding: "1.5mm 1mm", textAlign: "center", verticalAlign: "middle" } as const;
 
+  return (
+    <div
+      style={{
+        width: "210mm",
+        minHeight: "148mm",
+        padding: "8mm 8mm 8mm 8mm",
+        fontFamily: "Arial, Helvetica, sans-serif",
+        color: "#000",
+        background: "#fff",
+        boxSizing: "border-box",
+      }}
+    >
+      <div style={{ textAlign: "center", fontSize: "14pt", lineHeight: 1.2 }}>بسم الله الرحمن الرحيم</div>
+      <div style={{ textAlign: "center", fontWeight: "bold", fontSize: "12pt", lineHeight: 1.25, marginTop: "1mm" }}>
+        MANAJEMEN ASRAMA 130 PERSAHABATAN
+      </div>
+      <div style={{ textAlign: "center", fontWeight: "bold", fontSize: "11pt", lineHeight: 1.25 }}>
+        REKAP LAUNDRY LEVEL
+      </div>
+
+      <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "6mm", fontSize: "10pt", lineHeight: 1.3 }}>
+        <colgroup>
+          <col style={{ width: "32mm" }} />
+          <col style={{ width: "46mm" }} />
+          <col style={{ width: "32mm" }} />
+          <col style={{ width: "40mm" }} />
+          <col style={{ width: "44mm" }} />
+        </colgroup>
+        <thead>
+          <tr>
+            <th style={th}>Tingkat</th>
+            <th style={th}>Tanggal</th>
+            <th style={th}>Jumlah Nota</th>
+            <th style={th}>Jumlah Pakaian</th>
+            <th style={th}>Jumlah Harga</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.rows.map((r) => (
+            <tr key={`${r.tingkat}-${r.tanggalISO}`}>
+              <td style={td}>{r.tingkat}</td>
+              <td style={td}>{fmtTanggalPanjang(r.tanggalISO)}</td>
+              <td style={td}>{r.jmlNota}</td>
+              <td style={td}>{r.jmlPakaian}</td>
+              <td style={td}>Rp. {fmtRupiah(r.jmlHarga)},-</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div style={{ marginTop: "12mm", fontSize: "10.5pt", lineHeight: 1.4, pageBreakInside: "avoid" }}>
+        <div>Al-Zaytun, {fmtTanggalPanjang(data.sampaiISO)}</div>
+        <div>Mudabbir Persahabatan</div>
+        <div style={{ height: "14mm" }} />
+        <div>Khairul Amri Pratama, S.Pd.</div>
+      </div>
+    </div>
+  );
+}
 export default function DaftarPendataanLaundry() {
   const [admin, setAdmin] = useState<any>(null);
   const [dari, setDari] = useState(todayISO());
@@ -464,6 +542,8 @@ export default function DaftarPendataanLaundry() {
   const [cetakLoading, setCetakLoading] = useState(false);
   const [laporanData, setLaporanData] = useState<LaporanData | null>(null);
   const [laporanLoading, setLaporanLoading] = useState(false);
+  const [rekapData, setRekapData] = useState<RekapData | null>(null);
+  const [rekapLoading, setRekapLoading] = useState(false);
 
   useEffect(() => {
     setAdmin(getAdmin());
@@ -608,6 +688,7 @@ export default function DaftarPendataanLaundry() {
       setCetakList([data]);
       setCetakLabel(no);
       setLaporanData(null);
+      setRekapData(null);
       printSetelahLogoSiap();
     } catch (e: any) {
       setMsg(e.message || "Gagal cetak.");
@@ -632,6 +713,7 @@ export default function DaftarPendataanLaundry() {
       setCetakList(hasil);
       setCetakLabel(`${hasil.length} nota terceklist`);
       setLaporanData(null);
+      setRekapData(null);
       printSetelahLogoSiap();
     } catch (e: any) {
       setMsg(e.message || "Gagal cetak nota terceklist.");
@@ -711,12 +793,86 @@ export default function DaftarPendataanLaundry() {
 
       setCetakList([]);
       setCetakLabel("");
+      setRekapData(null);
       setLaporanData({ tanggalISO: dari, tingkat, status, rows });
       setTimeout(() => window.print(), 350);
     } catch (e: any) {
       setMsg(e.message || "Gagal buat Laporan Detail.");
     } finally {
       setLaporanLoading(false);
+    }
+  }
+  async function handleLaporanRekap() {
+    if (dari > sampai) {
+      setMsg("Tanggal Dari tidak boleh lebih besar dari Sampai.");
+      return;
+    }
+    setRekapLoading(true);
+    setMsg("");
+    try {
+      const pageSizeRekap = 100;
+      let pageRekap = 1;
+      let totalNota = 0;
+      const notaList: LaundryRow[] = [];
+
+      do {
+        const qs = new URLSearchParams({
+          asrama: "Persahabatan",
+          tingkat,
+          kamar: "",
+          status,
+          dari,
+          sampai,
+          search: "",
+          page: String(pageRekap),
+          pageSize: String(pageSizeRekap),
+        });
+        const res = await fetch(`${API}/api/laundry/daftar?${qs.toString()}`);
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.message || j.error || "Gagal load daftar untuk rekap.");
+        totalNota = Number(j.total || 0);
+        const batch: LaundryRow[] = j.data || [];
+        if (batch.length === 0) break;
+        notaList.push(...batch);
+        pageRekap += 1;
+      } while (notaList.length < totalNota);
+
+      const map = new Map<string, RekapRow>();
+      for (const nota of notaList) {
+        const tingkatLabel = fmtTingkat(nota.TingkatMI);
+        const tanggalISO = (nota.TglTransaksiDate || nota.TglTransaksi || "").split("T")[0].split(" ")[0];
+        const key = `${tingkatLabel}|${tanggalISO}`;
+        const row = map.get(key) || {
+          tingkat: tingkatLabel,
+          tanggalISO,
+          jmlNota: 0,
+          jmlPakaian: 0,
+          jmlHarga: 0,
+        };
+        row.jmlNota += 1;
+        row.jmlPakaian += Number(nota.JumlahPakaian || 0);
+        row.jmlHarga += Number(nota.TotalHargaPakaian || 0);
+        map.set(key, row);
+      }
+
+      const rows = [...map.values()].sort(
+        (a, b) => a.tanggalISO.localeCompare(b.tanggalISO) || a.tingkat.localeCompare(b.tingkat)
+      );
+
+      if (rows.length === 0) {
+        setMsg("Tidak ada data rekap untuk filter itu.");
+        return;
+      }
+
+      setCetakList([]);
+      setCetakLabel("");
+      setLaporanData(null);
+      setRekapData({ dariISO: dari, sampaiISO: sampai, tingkat, status, rows });
+      setTimeout(() => window.print(), 350);
+    } catch (e: any) {
+      setMsg(e.message || "Gagal buat Laporan Rekap.");
+    } finally {
+      setRekapLoading(false);
     }
   }
 
@@ -773,17 +929,18 @@ export default function DaftarPendataanLaundry() {
     <>
       <style>{`
         .print-area { display: none; }
-        @page { size: ${laporanData ? "A4 portrait" : "105mm 297mm"}; margin: 0; }
+        @page { size: ${rekapData ? "A5 landscape" : laporanData ? "A4 portrait" : "105mm 297mm"}; margin: 0; }
         @media print {
           html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
           body * { visibility: hidden !important; }
           .print-area, .print-area * { visibility: visible !important; }
-          .print-area { display: block !important; position: absolute !important; left: 0 !important; top: 0 !important; width: ${laporanData ? "210mm" : "105mm"} !important; }
+          .print-area { display: block !important; position: absolute !important; left: 0 !important; top: 0 !important; width: ${rekapData ? "210mm" : laporanData ? "210mm" : "105mm"} !important; }
           .nota-page { width: 105mm !important; height: 297mm !important; page-break-after: always !important; overflow: hidden !important; }
           .nota-page:last-child { page-break-after: auto !important; }
           .laporan-page { width: 210mm !important; min-height: 297mm !important; overflow: visible !important; }
-          .laporan-page thead { display: table-header-group !important; }
-          .laporan-page tr { page-break-inside: avoid !important; }
+          .rekap-page { width: 210mm !important; min-height: 148mm !important; overflow: visible !important; }
+          .laporan-page thead, .rekap-page thead { display: table-header-group !important; }
+          .laporan-page tr, .rekap-page tr { page-break-inside: avoid !important; }
           .no-print { display: none !important; }
         }
       `}</style>
@@ -820,6 +977,15 @@ export default function DaftarPendataanLaundry() {
                 </span>
                 <button onClick={() => window.print()} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Print lagi</button>
                 <button onClick={() => setLaporanData(null)} className="rounded-md border px-3 py-1.5 text-xs font-semibold">Tutup Laporan</button>
+              </div>
+            )}
+            {rekapData && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-sm text-violet-800">
+                <span>
+                  Laporan Rekap siap: <b>{fmtTanggal(rekapData.dariISO)}</b> sampai <b>{fmtTanggal(rekapData.sampaiISO)}</b> - {rekapData.tingkat ? fmtTingkat(rekapData.tingkat) : "Semua Tingkat"} - {rekapData.status || "Semua Status"} - {rekapData.rows.length} baris, kertas A5 landscape.
+                </span>
+                <button onClick={() => window.print()} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Print lagi</button>
+                <button onClick={() => setRekapData(null)} className="rounded-md border px-3 py-1.5 text-xs font-semibold">Tutup Rekap</button>
               </div>
             )}
           </div>
@@ -885,7 +1051,10 @@ export default function DaftarPendataanLaundry() {
               <button onClick={handleLaporanDetail} disabled={laporanLoading} className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
                 {laporanLoading ? "Menyiapkan Laporan..." : "Laporan Detail"}
               </button>
-              <span className="text-xs text-slate-500">Laporan Detail: samakan Dari dan Sampai, wajib pilih Tingkat dan Status.</span>
+              <button onClick={handleLaporanRekap} disabled={rekapLoading} className="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+                {rekapLoading ? "Menyiapkan Rekap..." : "Laporan Rekap"}
+              </button>
+              <span className="text-xs text-slate-500">Detail: samakan Dari dan Sampai, wajib Tingkat dan Status. Rekap: boleh rentang, Tingkat dan Status boleh kosong.</span>
             </div>
           </div>
 
@@ -1080,6 +1249,14 @@ export default function DaftarPendataanLaundry() {
         <div className="print-area">
           <div className="laporan-page">
             <LaporanDetailLaundry data={laporanData} />
+          </div>
+        </div>
+      )}
+
+      {rekapData && (
+        <div className="print-area">
+          <div className="rekap-page">
+            <LaporanRekapLaundry data={rekapData} />
           </div>
         </div>
       )}
