@@ -69,15 +69,24 @@ export default function InputRekomPage() {
   const [berangkat, setBerangkat] = useState('')
   const [kembali, setKembali] = useState('')
   const [ket, setKet] = useState('')
-  const [namaAdmin, setNamaAdmin] = useState('')
+   const [namaAdmin, setNamaAdmin] = useState('')
+  const [levelAdmin, setLevelAdmin] = useState('')
+  const bolehPendidik = ['creator', 'supervisor', 'administrator'].includes(levelAdmin)
   const [loadingCari, setLoadingCari] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [sukses, setSukses] = useState('')
 
   useEffect(() => {
-    const a = getAdmin()
-    if (a) setNamaAdmin(a.NamaAdmin || '')
+    const a: any = getAdmin()
+    if (a) {
+      setNamaAdmin(a.NamaAdmin || '')
+      const level = String(a.LevelAdmin || a.levelAdmin || '').trim().toLowerCase()
+      setLevelAdmin(level)
+      if (!['creator', 'supervisor', 'administrator'].includes(level)) {
+        setJenis('siswa')
+      }
+    }
 
     fetch(`${API}/api/rekom/master`)
       .then(async (r) => {
@@ -315,7 +324,9 @@ export default function InputRekomPage() {
 
       <section style={cardStyle}>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
-          {(['pendidik', 'siswa'] as Jenis[]).map((j) => (
+                    {(['pendidik', 'siswa'] as Jenis[])
+            .filter((j) => j === 'siswa' || bolehPendidik)
+            .map((j) => (
             <button
               key={j}
               type="button"
