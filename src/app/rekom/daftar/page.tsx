@@ -6,7 +6,7 @@ import { getAdmin } from '@/lib/auth'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.pelayananasrama.my.id'
 
-type JenisFilter = 'semua' | 'pendidik' | 'siswa' | 'mudabbir'
+type JenisFilter = 'semua' | 'pendidik' | 'siswa' | 'khusus' | 'mudabbir'
 
 type Rekom = {
   Jenis: string
@@ -67,6 +67,7 @@ function hariIni() {
 
 function formatRekom(r: Rekom) {
   if (r.Jenis === 'siswa') return 'Rekom Siswa'
+  if (r.Jenis === 'khusus') return 'Rekom Khusus'
   if (r.Jenis === 'mudabbir') return 'Rekom Mudabbir'
   const kelas = (r.Kelas || '').toUpperCase()
   if (kelas === 'ANDALAN') return 'Rekom Guru Andalan'
@@ -107,14 +108,14 @@ function penandaTanganSurat(
     nama: 'Dr. Ali Aminulloh, MPdI., M.E.',
   }
 
-  if (r.Jenis === 'pendidik') {
+  if (r.Jenis === 'pendidik' || r.Jenis === 'khusus') {
     const hasil: PenandaTangan[] = [
       { jabatan: r.Jabatan || 'Mudabbir', nama: r.Pejabat || '' },
     ]
-    if (r.Validator) {
+    if (r.Jenis === 'pendidik' && r.Validator) {
       hasil.push({ jabatan: r.Validasi || 'Kepala Madrasah', nama: r.Validator })
     }
-    if ((r.Kelas || '').toUpperCase() !== 'ANDALAN') {
+    if (r.Jenis === 'pendidik' && (r.Kelas || '').toUpperCase() !== 'ANDALAN') {
       hasil.push(ketuaMpap)
     }
     return hasil
@@ -146,7 +147,7 @@ function htmlSuratRekom(
       : `${r.Tingkat || '-'} - ${r.Kelas || '-'}`
 
   const barisKeperluan: [string, string | null][] =
-    r.Jenis === 'pendidik' || r.Jenis === 'mudabbir'
+        r.Jenis === 'pendidik' || r.Jenis === 'khusus' || r.Jenis === 'mudabbir'
       ? [
           ['Tujuan', r.Tujuan],
           ['Berangkat', r.Berangkat],
@@ -273,6 +274,7 @@ function htmlSuratRekom(
 function labelJenis(jenis: string) {
   if (jenis === 'pendidik') return 'Pendidik'
   if (jenis === 'siswa') return 'Siswa'
+  if (jenis === 'khusus') return 'Khusus'
   if (jenis === 'mudabbir') return 'Mudabbir'
   return jenis
 }
@@ -385,6 +387,7 @@ export default function DaftarRekomPage() {
       total: tampil.length,
       pendidik: tampil.filter((r) => r.Jenis === 'pendidik').length,
       siswa: tampil.filter((r) => r.Jenis === 'siswa').length,
+      khusus: tampil.filter((r) => r.Jenis === 'khusus').length,
       mudabbir: tampil.filter((r) => r.Jenis === 'mudabbir').length,
     }),
     [tampil]
@@ -448,7 +451,7 @@ export default function DaftarRekomPage() {
         <div>
           <h1 style={{ fontSize: 26, margin: '0 0 6px' }}>Daftar Rekom</h1>
           <p style={{ margin: 0, color: '#64748b' }}>
-            Rekom Pendidik, Siswa, dan Mudabbir dalam satu daftar.
+           Rekom Pendidik, Siswa, Khusus, dan Mudabbir dalam satu daftar.
           </p>
         </div>
         <Link
@@ -490,6 +493,7 @@ export default function DaftarRekomPage() {
               <option value="semua">Semua</option>
               <option value="pendidik">Pendidik</option>
               <option value="siswa">Siswa</option>
+              <option value="khusus">Khusus</option>
               <option value="mudabbir">Mudabbir</option>
             </select>
           </div>
@@ -580,6 +584,7 @@ export default function DaftarRekomPage() {
           ['Total Tampil', ringkasan.total],
           ['Pendidik', ringkasan.pendidik],
           ['Siswa', ringkasan.siswa],
+          ['Khusus', ringkasan.khusus],
           ['Mudabbir', ringkasan.mudabbir],
         ].map(([label, nilai]) => (
           <div key={label} style={{ ...cardStyle, marginBottom: 0, padding: 16 }}>

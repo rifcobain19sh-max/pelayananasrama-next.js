@@ -5,7 +5,7 @@ import { getAdmin } from '@/lib/auth'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.pelayananasrama.my.id'
 
-type Jenis = 'pendidik' | 'siswa'
+type Jenis = 'pendidik' | 'siswa' | 'khusus'
 
 type Orang = {
   Sumber: string
@@ -71,6 +71,7 @@ export default function InputRekomPage() {
   const [ket, setKet] = useState('')
    const [namaAdmin, setNamaAdmin] = useState('')
   const [levelAdmin, setLevelAdmin] = useState('')
+  const [asramaAdmin, setAsramaAdmin] = useState('')
   const bolehPendidik = ['creator', 'supervisor', 'administrator'].includes(levelAdmin)
   const [loadingCari, setLoadingCari] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -83,6 +84,7 @@ export default function InputRekomPage() {
       setNamaAdmin(a.NamaAdmin || '')
       const level = String(a.LevelAdmin || a.levelAdmin || '').trim().toLowerCase()
       setLevelAdmin(level)
+      setAsramaAdmin(String(a.AsramaAdmin || a.asramaAdmin || '').trim())
       if (!['creator', 'supervisor', 'administrator'].includes(level)) {
         setJenis('siswa')
       }
@@ -101,6 +103,7 @@ export default function InputRekomPage() {
   const formatRekom = useMemo(() => {
     if (!orang) return ''
     if (jenis === 'siswa') return 'Rekom Siswa'
+    if (jenis === 'khusus') return 'Rekom Khusus'
     if ((orang.Kelas || '').toUpperCase() === 'ANDALAN') return 'Rekom Guru Andalan'
     return `Rekom Guru ${orang.Kelas || ''}-${orang.TipeId || ''}`
   }, [jenis, orang])
@@ -114,6 +117,7 @@ export default function InputRekomPage() {
   const tandaTangan = useMemo(() => {
     if (!orang) return ''
     if (jenis === 'siswa') return 'Mengikuti format Rekom Siswa'
+    if (jenis === 'khusus') return 'Mudabbir / Wakil Mudabbir / Sekretaris Mudabbir'
     if ((orang.Kelas || '').toUpperCase() === 'ANDALAN') return 'Mudabbir'
     if ((orang.Kelas || '').toUpperCase() === 'GSB' && orang.TipeId === 'ID_GS') {
       return 'Mudabbir, Ketua MPAP'
@@ -122,10 +126,23 @@ export default function InputRekomPage() {
   }, [jenis, orang])
 
   const mudabbirOptions = useMemo(() => {
+    if (jenis === 'khusus') {
+      const asramaKhusus =
+        asramaAdmin && asramaAdmin !== 'Semua' ? asramaAdmin : orang?.Asrama || ''
+      return mudabbirList.filter((m) => {
+        const jabatan = (m.JabatanMudabbir || '').trim().toLowerCase()
+        const jabatanBoleh = [
+          'mudabbir',
+          'wakil mudabbir',
+          'sekretaris mudabbir',
+        ].includes(jabatan)
+        return jabatanBoleh && (!asramaKhusus || m.AsramaMudabbir === asramaKhusus)
+      })
+    }
     if (!orang) return mudabbirList
     const samaAsrama = mudabbirList.filter((m) => m.AsramaMudabbir === orang.Asrama)
     return samaAsrama.length ? samaAsrama : mudabbirList
-  }, [mudabbirList, orang])
+  }, [mudabbirList, orang, jenis, asramaAdmin])
 
   const validatorOptions = useMemo(() => {
     const kepala = manajerList.filter((m) =>
@@ -137,7 +154,7 @@ export default function InputRekomPage() {
   }, [manajerList, orang])
 
   useEffect(() => {
-    if (!orang || jenis !== 'pendidik') return
+    if (!orang || jenis === 'siswa') return
     const pilihan =
       mudabbirOptions.find((m) => m.JabatanMudabbir === 'Mudabbir') || mudabbirOptions[0]
     setPejabatKode(pilihan ? pilihan.KodeMudabbir : '')
@@ -154,6 +171,10 @@ export default function InputRekomPage() {
   }, [orang, jenis, perluValidator, validatorOptions])
 
   function gantiJenis(j: Jenis) {
+    if (j !== 'siswa' && !bolehPendidik) {
+      setError('Input Rekom Pendidik dan Khusus hanya untuk Creator, Supervisor, dan Administrator')
+      return
+    }
     setJenis(j)
     setIdInput('')
     setOrangList([])
@@ -203,6 +224,10 @@ export default function InputRekomPage() {
   }
 
   async function simpan() {
+    if (jenis !== 'siswa' && !bolehPendidik) {
+      setError('Input Rekom Pendidik dan Khusus hanya untuk Creator, Supervisor, dan Administrator')
+      return
+    }
     if (!orang) {
       setError('Cari ID dulu sampai datanya muncul')
       return
@@ -211,13 +236,13 @@ export default function InputRekomPage() {
       setError('Keterangan wajib diisi')
       return
     }
-    if (jenis === 'pendidik' && (!tujuan.trim() || !berangkat || !kembali)) {
+     if (jenis !== 'siswa' && (!tujuan.trim() || !berangkat || !kembali)) {
       setError('Tujuan, Berangkat, dan Kembali wajib diisi')
       return
     }
 
     const pejabat = mudabbirList.find((m) => m.KodeMudabbir === pejabatKode)
-    if (jenis === 'pendidik' && !pejabat) {
+    if (jenis !== 'siswa' && !pejabat) {
       setError('Penanda tangan Mudabbir wajib dipilih')
       return
     }
@@ -245,15 +270,17 @@ export default function InputRekomPage() {
           asal: orang.Asal || '',
           kamar: orang.Kamar || '',
           asrama: orang.Asrama || '',
+          asramaAdmin:
+            asramaAdmin && asramaAdmin !== 'Semua' ? asramaAdmin : orang.Asrama || '',
           instansi: orang.Instansi || '',
-          tujuan: jenis === 'pendidik' ? tujuan.trim() : '',
-          berangkat: jenis === 'pendidik' ? formatBerangkatKembali(berangkat) : '',
-          kembali: jenis === 'pendidik' ? formatBerangkatKembali(kembali) : '',
+          tujuan: jenis !== 'siswa' ? tujuan.trim() : '',
+          berangkat: jenis !== 'siswa' ? formatBerangkatKembali(berangkat) : '',
+          kembali: jenis !== 'siswa' ? formatBerangkatKembali(kembali) : '',
           tglRekom: formatTanggalIndonesia(tglRekomDate),
-          jamRekom: jenis === 'pendidik' ? jam.replace(/:/g, '.') : jam,
+          jamRekom: jenis !== 'siswa' ? jam.replace(/:/g, '.') : jam,
           ketRekom: ket.trim(),
-          jabatan: jenis === 'pendidik' ? pejabat?.JabatanMudabbir || '' : '',
-          pejabat: jenis === 'pendidik' ? pejabat?.NamaMudabbir || '' : '',
+          jabatan: jenis !== 'siswa' ? pejabat?.JabatanMudabbir || '' : '',
+          pejabat: jenis !== 'siswa' ? pejabat?.NamaMudabbir || '' : '',
           validasi: jenis === 'pendidik' && validator ? 'Kepala Madrasah' : '',
           validator: jenis === 'pendidik' ? validator?.NamaManajer || '' : '',
           petugasRekom: namaAdmin,
@@ -324,7 +351,7 @@ export default function InputRekomPage() {
 
       <section style={cardStyle}>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
-                    {(['pendidik', 'siswa'] as Jenis[])
+          {(['pendidik', 'siswa', 'khusus'] as Jenis[])
             .filter((j) => j === 'siswa' || bolehPendidik)
             .map((j) => (
             <button
@@ -342,7 +369,7 @@ export default function InputRekomPage() {
                 textTransform: 'capitalize',
               }}
             >
-              {j === 'pendidik' ? 'Pendidik / Guru' : 'Siswa'}
+              {j === 'pendidik' ? 'Pendidik / Guru' : j === 'khusus' ? 'Khusus' : 'Siswa'}
             </button>
           ))}
         </div>
@@ -356,7 +383,7 @@ export default function InputRekomPage() {
             onKeyDown={(e) => {
               if (e.key === 'Enter') cariOrang()
             }}
-            placeholder={jenis === 'pendidik' ? 'Contoh GR1300509 atau GS2000098' : 'Contoh D20230109'}
+            placeholder={jenis !== 'siswa' ? 'Contoh GR1300509 atau GS2000098' : 'Contoh D20230109'}
           />
           <button
             type="button"
@@ -439,7 +466,7 @@ export default function InputRekomPage() {
       </section>
 
       <section style={cardStyle}>
-        {jenis === 'pendidik' && (
+        {jenis !== 'siswa' && (
           <div
             style={{
               display: 'grid',
@@ -478,7 +505,7 @@ export default function InputRekomPage() {
           </div>
         )}
 
-        <div style={{ marginBottom: jenis === 'pendidik' ? 14 : 0 }}>
+        <div style={{ marginBottom: jenis !== 'siswa' ? 14 : 0 }}>
           <label style={labelStyle}>Keterangan</label>
           <textarea
             style={{ ...inputStyle, minHeight: 92, resize: 'vertical' }}
@@ -488,7 +515,7 @@ export default function InputRekomPage() {
           />
         </div>
 
-        {jenis === 'pendidik' && (
+        {jenis !== 'siswa' && (
           <div
             style={{
               display: 'grid',
@@ -497,7 +524,11 @@ export default function InputRekomPage() {
             }}
           >
             <div>
-              <label style={labelStyle}>Mudabbir / Wakil Mudabbir</label>
+              <label style={labelStyle}>
+                {jenis === 'khusus'
+                  ? 'Mudabbir / Wakil / Sekretaris Mudabbir'
+                  : 'Mudabbir / Wakil Mudabbir'}
+              </label>
               <select
                 style={inputStyle}
                 value={pejabatKode}
@@ -511,24 +542,26 @@ export default function InputRekomPage() {
                 ))}
               </select>
             </div>
-            <div>
-              <label style={labelStyle}>Kepala Madrasah</label>
-              <select
-                style={inputStyle}
-                value={validatorKode}
-                onChange={(e) => setValidatorKode(e.target.value)}
-                disabled={!perluValidator}
-              >
-                <option value="">
-                  {perluValidator ? 'Kosong' : 'Tidak ada pada format ini'}
-                </option>
-                {validatorOptions.map((m) => (
-                  <option key={m.KodeManajer} value={m.KodeManajer}>
-                    {m.NamaManajer} - {m.JabatanManajer} - {m.InstansiManajer}
+            {jenis === 'pendidik' && (
+              <div>
+                <label style={labelStyle}>Kepala Madrasah</label>
+                <select
+                  style={inputStyle}
+                  value={validatorKode}
+                  onChange={(e) => setValidatorKode(e.target.value)}
+                  disabled={!perluValidator}
+                >
+                  <option value="">
+                    {perluValidator ? 'Kosong' : 'Tidak ada pada format ini'}
                   </option>
-                ))}
-              </select>
-            </div>
+                  {validatorOptions.map((m) => (
+                    <option key={m.KodeManajer} value={m.KodeManajer}>
+                      {m.NamaManajer} - {m.JabatanManajer} - {m.InstansiManajer}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
         )}
       </section>
