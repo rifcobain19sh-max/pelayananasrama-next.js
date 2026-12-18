@@ -391,7 +391,7 @@ export default function Sidebar() {
       <div className="sidebar-pro-brand">
         <div className="sidebar-pro-badge">◈</div>
         <div>
-          <div className="sidebar-pro-brand-title">Pelayanan Asrama</div>
+          <div className="sidebar-pro-brand-title">Aplikasi Pelayanan Asrama</div>
           <div className="sidebar-pro-brand-subtitle">Ma&apos;had Al-Zaytun</div>
         </div>
       </div>
