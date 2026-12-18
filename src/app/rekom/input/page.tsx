@@ -186,7 +186,7 @@ export default function InputRekomPage() {
   }
 
   async function cariOrang() {
-    const id = idInput.trim()
+       const id = idInput.trim().toUpperCase()
     if (!id) {
       setError('ID wajib diisi')
       return
@@ -203,13 +203,13 @@ export default function InputRekomPage() {
 
       const list: Orang[] = Array.isArray(data) ? data : [data]
       const cocok = list.filter((o) =>
-        jenis === 'pendidik'
+        jenis !== 'siswa'
           ? ['GURU', 'GSB', 'MBT'].includes(o.Sumber)
           : ['MI', 'MA'].includes(o.Sumber)
       )
       if (!cocok.length) {
         throw new Error(
-          jenis === 'pendidik'
+          jenis !== 'siswa'
             ? 'ID ini bukan data Guru, GSB, atau MBT. Periksa lagi jenis rekomnya.'
             : 'ID ini bukan data Siswa MI atau MA. Periksa lagi jenis rekomnya.'
         )
