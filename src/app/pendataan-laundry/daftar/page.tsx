@@ -1347,7 +1347,7 @@ export default function DaftarPendataanLaundry() {
                 {rekapLoading ? "Menyiapkan Rekap..." : "Laporan Rekap"}
               </button>
               <button onClick={handleLaporanCeklis} disabled={ceklisLoading} className="rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
-                {ceklisLoading ? "Menyiapkan Ceklis..." : "Laporan Cek Pengembalian"}
+                {ceklisLoading ? "Menyiapkan Ceklis..." : "Cek Pengembalian"}
               </button>
               <span className="text-xs text-slate-500">Detail dan Cek Pengembalian: samakan Dari dan Sampai, wajib Tingkat dan Status. Rekap: boleh rentang, Tingkat dan Status boleh kosong.</span>
             </div>
