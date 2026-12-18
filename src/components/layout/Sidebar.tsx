@@ -16,11 +16,12 @@ type Menu = {
   Urutan: number
 }
 
-const URUTAN_KATEGORI = ['Menu Utama', 'Master', 'Transaksi', 'Laporan', 'Utility']
+const URUTAN_KATEGORI = ['Menu Utama', 'Master', 'Transaksi', 'Rekomendasi', 'Laporan', 'Utility']
 const LABEL_KATEGORI: Record<string, string> = {
   'Menu Utama': 'MENU UTAMA',
   'Master': 'PENGATURAN',
   'Transaksi': 'CATATAN PELAJAR',
+  'Rekomendasi': 'REKOMENDASI',
   'Laporan': 'LAPORAN',
   'Utility': 'UTILITY',
 }
