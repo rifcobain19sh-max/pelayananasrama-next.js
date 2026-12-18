@@ -37,6 +37,25 @@ type Rekom = {
 
 const ASRAMA = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al Nur']
 
+type Manajer = {
+  KodeManajer: string
+  NamaManajer: string
+  JabatanManajer: string
+  InstansiManajer: string
+}
+
+type MudabbirMaster = {
+  KodeMudabbir: string
+  NamaMudabbir: string
+  JabatanMudabbir: string
+  AsramaMudabbir: string
+}
+
+type PenandaTangan = {
+  jabatan: string
+  nama: string
+}
+
 function pad(n: number) {
   return String(n).padStart(2, '0')
 }
@@ -59,6 +78,200 @@ function formatRekom(r: Rekom) {
   return tipe ? `Rekom Guru ${r.Kelas}-${tipe}` : `Rekom Guru ${r.Kelas || ''}`
 }
 
+function escapeHtml(nilai: string | null | undefined) {
+  return String(nilai || '-')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+}
+
+function cariKetuaMpap(manajerList: Manajer[]) {
+  return (
+    manajerList.find((m) => {
+      const jabatan = (m.JabatanManajer || '').toLowerCase()
+      return jabatan.includes('ketua') && jabatan.includes('mpap')
+    }) ||
+    manajerList.find((m) => (m.JabatanManajer || '').toLowerCase().includes('mpap'))
+  )
+}
+
+function penandaTanganSurat(
+  r: Rekom,
+  manajerList: Manajer[],
+  mudabbirList: MudabbirMaster[]
+): PenandaTangan[] {
+  const ketua = cariKetuaMpap(manajerList)
+  const ketuaMpap: PenandaTangan = {
+    jabatan: 'Ketua MPAP',
+    nama: ketua?.NamaManajer || '',
+  }
+
+  if (r.Jenis === 'pendidik') {
+    const hasil: PenandaTangan[] = [
+      { jabatan: r.Jabatan || 'Mudabbir', nama: r.Pejabat || '' },
+    ]
+    if (r.Validator) {
+      hasil.push({ jabatan: r.Validasi || 'Kepala Madrasah', nama: r.Validator })
+    }
+    if ((r.Kelas || '').toUpperCase() !== 'ANDALAN') {
+      hasil.push(ketuaMpap)
+    }
+    return hasil
+  }
+
+  if (r.Jenis === 'siswa') {
+    const mudabbir =
+      mudabbirList.find(
+        (m) => m.AsramaMudabbir === r.Asrama && m.JabatanMudabbir === 'Mudabbir'
+      ) || mudabbirList.find((m) => m.AsramaMudabbir === r.Asrama)
+    return [
+      {
+        jabatan: mudabbir?.JabatanMudabbir || 'Mudabbir',
+        nama: mudabbir?.NamaMudabbir || '',
+      },
+      ketuaMpap,
+    ]
+  }
+
+  return [ketuaMpap]
+}
+
+function htmlSuratRekom(
+  r: Rekom,
+  manajerList: Manajer[],
+  mudabbirList: MudabbirMaster[]
+) {
+  const format = formatRekom(r)
+  const penanda = penandaTanganSurat(r, manajerList, mudabbirList)
+  const tingkatKelas =
+    r.Jenis === 'siswa'
+      ? `${r.Tingkat || '-'} / ${r.Kelas || '-'}`
+      : `${r.Tingkat || '-'} - ${r.Kelas || '-'}`
+
+  const barisIdentitas: [string, string | null][] = [
+    ['Nama', r.Nama],
+    ['ID', r.Id],
+    ['Gender', r.Gender],
+    ['Tingkat / Kelas', tingkatKelas],
+    ['Asrama / Kamar', `${r.Asrama || '-'} / ${r.Kamar || '-'}`],
+    ['Asal', r.Asal],
+    ['Instansi', r.Instansi],
+  ]
+
+  const barisKeperluan: [string, string | null][] =
+    r.Jenis === 'pendidik' || r.Jenis === 'mudabbir'
+      ? [
+          ['Tujuan', r.Tujuan],
+          ['Berangkat', r.Berangkat],
+          ['Kembali', r.Kembali],
+          ['Keterangan', r.KetRekom],
+        ]
+      : [['Keterangan', r.KetRekom]]
+
+  const tabel = (baris: [string, string | null][]) =>
+    baris
+      .map(
+        ([label, nilai]) =>
+          `<tr><td class="label">${escapeHtml(label)}</td><td class="titik">:</td><td>${escapeHtml(nilai)}</td></tr>`
+      )
+      .join('')
+
+  const kolomTandaTangan = penanda
+    .map(
+      (p) => `
+        <div class="ttd">
+          <div>${escapeHtml(p.jabatan)},</div>
+          <div class="ruang-ttd"></div>
+          <div class="nama-ttd">${escapeHtml(p.nama || '................................')}</div>
+        </div>`
+    )
+    .join('')
+
+  return `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(r.NoRekom)}</title>
+<style>
+  @page { size: A4 portrait; margin: 16mm 17mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: #111827;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 12.5pt;
+    line-height: 1.45;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .kop { text-align: center; }
+  .kop .yayasan { font-size: 13pt; font-weight: 700; letter-spacing: .4px; }
+  .kop .mahad { font-size: 20pt; font-weight: 800; letter-spacing: 1px; line-height: 1.15; }
+  .kop .asrama { font-size: 12.5pt; font-weight: 700; text-transform: uppercase; }
+  .garis { border-top: 3px solid #111827; border-bottom: 1px solid #111827; height: 4px; margin: 10px 0 22px; }
+  .judul { text-align: center; margin-bottom: 20px; }
+  .judul h1 { font-size: 15pt; margin: 0; text-decoration: underline; letter-spacing: .6px; }
+  .judul .nomor { margin-top: 4px; }
+  .format { text-align: center; font-size: 10.5pt; color: #374151; margin-top: 2px; }
+  p { margin: 0 0 12px; text-align: justify; }
+  table { border-collapse: collapse; margin: 8px 0 16px 22px; }
+  td { vertical-align: top; padding: 2px 0; }
+  td.label { width: 145px; }
+  td.titik { width: 18px; text-align: center; }
+  .penutup { margin-top: 16px; }
+  .tanggal { text-align: right; margin: 24px 0 8px; }
+  .tanda-tangan {
+    display: grid;
+    grid-template-columns: repeat(${penanda.length}, 1fr);
+    gap: 22px;
+    ${penanda.length === 1 ? 'width: 260px; margin-left: auto;' : ''}
+  }
+  .ttd { text-align: center; }
+  .ruang-ttd { height: 74px; }
+  .nama-ttd { font-weight: 700; text-decoration: underline; }
+  .petugas {
+    margin-top: 34px;
+    padding-top: 8px;
+    border-top: 1px solid #d1d5db;
+    font-family: Arial, sans-serif;
+    font-size: 8.5pt;
+    color: #6b7280;
+  }
+  @media print { body { margin: 0; } }
+</style>
+</head>
+<body>
+  <div class="kop">
+    <div class="yayasan">YAYASAN PESANTREN INDONESIA</div>
+    <div class="mahad">MA'HAD AL-ZAYTUN</div>
+    <div class="asrama">Asrama ${escapeHtml(r.Asrama)}</div>
+  </div>
+  <div class="garis"></div>
+
+  <div class="judul">
+    <h1>SURAT REKOMENDASI</h1>
+    <div class="nomor">Nomor: ${escapeHtml(r.NoRekom)}</div>
+    <div class="format">${escapeHtml(format)}</div>
+  </div>
+
+  <p>Yang bertanda tangan di bawah ini memberikan rekomendasi kepada:</p>
+  <table>${tabel(barisIdentitas)}</table>
+
+  <p>Untuk keperluan sebagai berikut:</p>
+  <table>${tabel(barisKeperluan)}</table>
+
+  <p class="penutup">Demikian surat rekomendasi ini dibuat untuk dipergunakan sebagaimana mestinya.</p>
+
+  <div class="tanggal">Al-Zaytun, ${escapeHtml(r.TglRekom)}</div>
+  <div class="tanda-tangan">${kolomTandaTangan}</div>
+
+  <div class="petugas">Petugas Rekom: ${escapeHtml(r.PetugasRekom)} &middot; Jam Rekom: ${escapeHtml(r.JamRekom)}</div>
+</body>
+</html>`
+}
+
 function labelJenis(jenis: string) {
   if (jenis === 'pendidik') return 'Pendidik'
   if (jenis === 'siswa') return 'Siswa'
@@ -73,6 +286,8 @@ export default function DaftarRekomPage() {
   const [search, setSearch] = useState('')
   const [asrama, setAsrama] = useState('')
   const [data, setData] = useState<Rekom[]>([])
+  const [manajerList, setManajerList] = useState<Manajer[]>([])
+  const [mudabbirList, setMudabbirList] = useState<MudabbirMaster[]>([])
   const [detail, setDetail] = useState<Rekom | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -98,6 +313,30 @@ export default function DaftarRekomPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  useEffect(() => {
+    fetch(`${API}/api/rekom/master`)
+      .then(async (r) => {
+        const hasil = await r.json()
+        if (!r.ok) throw new Error(hasil.error || 'Gagal ambil master penanda tangan')
+        setManajerList(hasil.manajer || [])
+        setMudabbirList(hasil.mudabbir || [])
+      })
+      .catch((e) => setError(e.message))
+  }, [])
+
+  function cetakSurat(r: Rekom) {
+    const jendela = window.open('', '_blank', 'width=900,height=1100')
+    if (!jendela) {
+      setError('Popup cetak diblokir browser. Izinkan popup untuk halaman ini lalu coba lagi.')
+      return
+    }
+    jendela.document.open()
+    jendela.document.write(htmlSuratRekom(r, manajerList, mudabbirList))
+    jendela.document.close()
+    jendela.focus()
+    window.setTimeout(() => jendela.print(), 350)
   }
 
   useEffect(() => {
@@ -449,20 +688,37 @@ export default function DaftarRekomPage() {
                 <div style={{ fontSize: 22, fontWeight: 900 }}>{detail.NoRekom}</div>
                 <div style={{ color: '#155e75', fontWeight: 800 }}>{formatRekom(detail)}</div>
               </div>
-              <button
-                type="button"
-                onClick={() => setDetail(null)}
-                style={{
-                  padding: '8px 14px',
-                  borderRadius: 9,
-                  border: '1px solid #cbd5e1',
-                  background: '#fff',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                }}
-              >
-                Tutup
-              </button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => cetakSurat(detail)}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: 9,
+                    border: 'none',
+                    background: '#0e7490',
+                    color: '#fff',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cetak Surat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDetail(null)}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: 9,
+                    border: '1px solid #cbd5e1',
+                    background: '#fff',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Tutup
+                </button>
+              </div>
             </div>
 
             <div
