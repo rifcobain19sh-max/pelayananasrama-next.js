@@ -1,4 +1,3 @@
-
 'use client'
 
 import Link from 'next/link'
@@ -185,14 +184,14 @@ function htmlSuratRekom(
 <meta charset="utf-8" />
 <title>${escapeHtml(r.NoRekom)}</title>
 <style>
-  @page { size: 10.7cm 11cm; margin: 5mm 6mm; }
+  @page { size: 10.7cm 11cm; margin: 4mm 5mm; }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     color: #111827;
     font-family: Arial, Helvetica, sans-serif;
-    font-size: 8.6pt;
-    line-height: 1.28;
+    font-size: 8.4pt;
+    line-height: 1.22;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -219,7 +218,7 @@ function htmlSuratRekom(
   td.label { width: 72px; font-weight: 700; }
   td.titik { width: 12px; text-align: center; }
   .penutup { margin-top: 2px; }
-  .tanggal { text-align: right; margin: 7px 0 3px; }
+  .tanggal { text-align: right; margin: 5px 0 2px; }
   .tanda-tangan {
     display: grid;
     grid-template-columns: repeat(${penanda.length}, 1fr);
@@ -228,11 +227,11 @@ function htmlSuratRekom(
     ${penanda.length === 1 ? 'width: 43mm; margin-left: auto;' : ''}
   }
   .ttd { text-align: center; }
-  .ruang-ttd { height: 34px; }
+  .ruang-ttd { height: 24px; }
   .nama-ttd { font-weight: 700; text-decoration: underline; overflow-wrap: anywhere; }
   .petugas {
-    margin-top: 9px;
-    padding-top: 4px;
+    margin-top: 5px;
+    padding-top: 3px;
     border-top: 1px solid #d1d5db;
     font-size: 6.8pt;
     color: #6b7280;
@@ -767,4 +766,3 @@ export default function DaftarRekomPage() {
     </main>
   )
 }
-
