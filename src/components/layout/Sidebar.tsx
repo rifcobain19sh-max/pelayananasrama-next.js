@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { getAdmin } from '@/lib/auth'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.pelayananasrama.my.id'
@@ -16,35 +16,117 @@ type Menu = {
   Urutan: number
 }
 
-const URUTAN_KATEGORI = ['Menu Utama', 'Master', 'Transaksi', 'Rekomendasi', 'Laporan', 'Utility']
+const URUTAN_KATEGORI = [
+  'MENU UTAMA',
+  'KESEHATAN',
+  'KEDISIPLINAN & CATATAN',
+  'PERIZINAN',
+  'OPERASIONAL',
+  'PELAYANAN',
+  'LAPORAN',
+  'PENGATURAN',
+  'UTILITY',
+]
+
 const LABEL_KATEGORI: Record<string, string> = {
   'Menu Utama': 'MENU UTAMA',
-  'Master': 'PENGATURAN',
-  'Transaksi': 'CATATAN PELAJAR',
-  'Rekomendasi': 'REKOMENDASI',
-  'Laporan': 'LAPORAN',
-  'Utility': 'UTILITY',
+  Master: 'PENGATURAN',
+  Transaksi: 'PELAYANAN',
+  Rekomendasi: 'PERIZINAN',
+  Laporan: 'LAPORAN',
+  Utility: 'UTILITY',
 }
 
-function ikonMenu(m: Menu) {
-  if (m.KodeMenu === 'WEB_DASHBOARD') return '⌂'
-  if (m.KodeMenu === 'MASTER_ADMIN') return '◉'
-  if (m.KodeMenu.includes('DAFTAR')) return '▦'
-  if (m.Route.includes('/input')) return '+'
+const KATEGORI_MODUL: Record<string, string> = {
+  dashboard: 'MENU UTAMA',
+  'kesehatan harian': 'KESEHATAN',
+  'ajuan berobat': 'KESEHATAN',
+  'suket berobat': 'KESEHATAN',
+  pelanggaran: 'KEDISIPLINAN & CATATAN',
+  'catatan pelajar': 'KEDISIPLINAN & CATATAN',
+  rekom: 'PERIZINAN',
+  rekomendasi: 'PERIZINAN',
+  'pendataan laundry': 'OPERASIONAL',
+}
+
+const URUTAN_MODUL: Record<string, number> = {
+  dashboard: 1,
+  'kesehatan harian': 10,
+  'ajuan berobat': 11,
+  'suket berobat': 12,
+  pelanggaran: 20,
+  'catatan pelajar': 21,
+  rekom: 30,
+  rekomendasi: 30,
+  'pendataan laundry': 40,
+}
+
+type ModulSidebar = {
+  key: string
+  nama: string
+  kategori: string
+  urutan: number
+  input?: Menu
+  daftar?: Menu
+  tunggal?: Menu
+}
+
+function namaModul(m: Menu) {
+  const nama = m.NamaMenu.replace(/^(input|daftar)\s+/i, '').trim()
+  return nama.toLowerCase() === 'rekom' ? 'Rekomendasi' : nama
+}
+
+function jenisAksi(m: Menu): 'input' | 'daftar' | null {
+  const nama = m.NamaMenu.toLowerCase()
+  const route = m.Route.toLowerCase()
+  const kode = m.KodeMenu.toUpperCase()
+  if (nama.startsWith('input ') || route.endsWith('/input') || kode.includes('INPUT')) {
+    return 'input'
+  }
+  if (nama.startsWith('daftar ') || route.endsWith('/daftar') || kode.includes('DAFTAR')) {
+    return 'daftar'
+  }
+  return null
+}
+
+function ikonModul(nama: string, kode = '') {
+  const n = nama.toLowerCase()
+  if (kode === 'WEB_DASHBOARD' || n === 'dashboard') return '⌂'
+  if (n.includes('kesehatan')) return '♥'
+  if (n.includes('ajuan berobat')) return '✚'
+  if (n.includes('suket')) return '▣'
+  if (n.includes('pelanggaran')) return '⚠'
+  if (n.includes('catatan')) return '✎'
+  if (n.includes('rekom')) return '✓'
+  if (n.includes('laundry')) return '◍'
+  if (n.includes('akses') || kode === 'MASTER_ADMIN') return '◉'
+  if (n.includes('master')) return '▦'
+  if (n.includes('laporan')) return '▥'
+  if (n.includes('setting') || n.includes('pengaturan')) return '⚙'
   return '•'
+}
+
+function routeAktif(pathname: string | null, menu?: Menu) {
+  return Boolean(
+    menu && pathname && (pathname === menu.Route || pathname.startsWith(`${menu.Route}/`))
+  )
 }
 
 export default function Sidebar() {
   const pathname = usePathname()
   const [apiMenus, setApiMenus] = useState<Menu[]>([])
+  const [admin, setAdmin] = useState<any>(null)
+  const [cari, setCari] = useState('')
 
   useEffect(() => {
     const load = () => {
       const a: any = getAdmin()
       if (!a) {
         setApiMenus([])
+        setAdmin(null)
         return
       }
+      setAdmin(a)
       const kodeAdmin = a.KodeAdmin || a.kodeAdmin || ''
       if (!kodeAdmin) return
       // no-store = jangan pakai hasil API lama yang cuma 7 item
@@ -64,49 +146,343 @@ export default function Sidebar() {
     }
   }, [pathname])
 
-  // JANGAN digate pakai levelAdmin lagi. Selama apiMenus ada, tampilkan.
-  // Menu sekarang 100% dari backend, bukan dari cek LevelAdmin di frontend.
-  const menus = URUTAN_KATEGORI
-    .map((kat) => ({
-      section: LABEL_KATEGORI[kat] || kat,
-      items: apiMenus
-        .filter((m) => m.Kategori === kat)
-        .sort((a, b) => (a.Urutan || 0) - (b.Urutan || 0)),
-    }))
-    .filter((group) => group.items.length > 0)
+  // Menu tetap 100% dari backend. Di sini pasangan Input dan Daftar
+  // hanya digabungkan tampilannya menjadi satu modul.
+  const groups = useMemo(() => {
+    const map = new Map<string, ModulSidebar>()
+
+    for (const m of apiMenus) {
+      const nama = namaModul(m)
+      const key = nama.toLowerCase()
+      const aksi = jenisAksi(m)
+      const kategori =
+        KATEGORI_MODUL[key] || LABEL_KATEGORI[m.Kategori] || m.Kategori.toUpperCase()
+      const urutan = URUTAN_MODUL[key] ?? (m.Urutan || 999)
+
+      const modul =
+        map.get(key) ||
+        ({
+          key,
+          nama,
+          kategori,
+          urutan,
+        } as ModulSidebar)
+
+      modul.urutan = Math.min(modul.urutan, urutan)
+      if (aksi === 'input') modul.input = m
+      else if (aksi === 'daftar') modul.daftar = m
+      else modul.tunggal = m
+      map.set(key, modul)
+    }
+
+    const kata = cari.trim().toLowerCase()
+    const modulList = Array.from(map.values()).filter(
+      (modul) =>
+        !kata ||
+        modul.nama.toLowerCase().includes(kata) ||
+        modul.kategori.toLowerCase().includes(kata)
+    )
+
+    const kategoriLain = Array.from(new Set(modulList.map((m) => m.kategori)))
+      .filter((kategori) => !URUTAN_KATEGORI.includes(kategori))
+      .sort()
+
+    return [...URUTAN_KATEGORI, ...kategoriLain]
+      .map((section) => ({
+        section,
+        items: modulList
+          .filter((modul) => modul.kategori === section)
+          .sort((a, b) => a.urutan - b.urutan || a.nama.localeCompare(b.nama)),
+      }))
+      .filter((group) => group.items.length > 0)
+  }, [apiMenus, cari])
+
+  const namaAdmin = admin?.NamaAdmin || admin?.namaAdmin || 'Admin'
+  const levelAdmin = admin?.LevelAdmin || admin?.levelAdmin || ''
+  const asramaAdmin = admin?.AsramaAdmin || admin?.asramaAdmin || ''
 
   return (
     <>
-      <div className="brand">
-        <div className="brand-badge">◈</div>
+      <style jsx global>{`
+        .sidebar-pro-brand {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 4px 6px 16px;
+        }
+        .sidebar-pro-badge {
+          width: 42px;
+          height: 42px;
+          flex: 0 0 42px;
+          display: grid;
+          place-items: center;
+          border-radius: 13px;
+          background: linear-gradient(135deg, #0e7490, #16a34a);
+          color: #fff;
+          font-size: 22px;
+          font-weight: 900;
+          box-shadow: 0 10px 22px rgba(14, 116, 144, 0.35);
+        }
+        .sidebar-pro-brand-title {
+          color: #fff;
+          font-size: 16px;
+          font-weight: 900;
+          line-height: 1.15;
+        }
+        .sidebar-pro-brand-subtitle {
+          margin-top: 3px;
+          color: #94a3b8;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.4px;
+          text-transform: uppercase;
+        }
+        .sidebar-pro-search {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin: 0 2px 14px;
+          padding: 9px 11px;
+          border: 1px solid rgba(148, 163, 184, 0.22);
+          border-radius: 12px;
+          background: rgba(15, 23, 42, 0.28);
+          color: #94a3b8;
+        }
+        .sidebar-pro-search input {
+          width: 100%;
+          border: 0;
+          outline: 0;
+          background: transparent;
+          color: #f8fafc;
+          font-size: 13px;
+        }
+        .sidebar-pro-search input::placeholder {
+          color: #7c8da6;
+        }
+        .sidebar-pro-section {
+          margin: 18px 8px 7px;
+          color: #7c8da6;
+          font-size: 10.5px;
+          font-weight: 900;
+          letter-spacing: 1.2px;
+        }
+        .sidebar-pro-row {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          margin: 2px 0;
+          padding: 4px 5px 4px 4px;
+          border-radius: 13px;
+          color: #dbeafe;
+          transition: background 0.16s ease, color 0.16s ease;
+        }
+        .sidebar-pro-row:hover {
+          background: rgba(148, 163, 184, 0.13);
+          color: #fff;
+        }
+        .sidebar-pro-row.active {
+          background: linear-gradient(90deg, rgba(14, 116, 144, 0.95), rgba(22, 163, 74, 0.72));
+          color: #fff;
+          box-shadow: 0 10px 22px rgba(14, 116, 144, 0.28);
+        }
+        .sidebar-pro-main {
+          min-width: 0;
+          flex: 1;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 5px 4px;
+          color: inherit;
+          text-decoration: none;
+        }
+        .sidebar-pro-icon {
+          width: 30px;
+          height: 30px;
+          flex: 0 0 30px;
+          display: grid;
+          place-items: center;
+          border-radius: 9px;
+          background: rgba(255, 255, 255, 0.09);
+          font-size: 16px;
+          font-weight: 900;
+        }
+        .sidebar-pro-row.active .sidebar-pro-icon {
+          background: rgba(255, 255, 255, 0.18);
+        }
+        .sidebar-pro-name {
+          overflow: hidden;
+          font-size: 13.5px;
+          font-weight: 750;
+          line-height: 1.2;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .sidebar-pro-actions {
+          display: flex;
+          gap: 4px;
+          opacity: 0.58;
+          transition: opacity 0.16s ease;
+        }
+        .sidebar-pro-row:hover .sidebar-pro-actions,
+        .sidebar-pro-row.active .sidebar-pro-actions {
+          opacity: 1;
+        }
+        .sidebar-pro-action {
+          width: 26px;
+          height: 26px;
+          display: grid;
+          place-items: center;
+          border-radius: 8px;
+          background: rgba(255, 255, 255, 0.09);
+          color: inherit;
+          font-size: 14px;
+          font-weight: 900;
+          text-decoration: none;
+        }
+        .sidebar-pro-action:hover {
+          background: rgba(255, 255, 255, 0.2);
+        }
+        .sidebar-pro-action.active {
+          background: #fff;
+          color: #0e7490;
+        }
+        .sidebar-pro-empty {
+          margin: 14px 8px;
+          color: #94a3b8;
+          font-size: 13px;
+        }
+        .sidebar-pro-user {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin: 22px 2px 4px;
+          padding: 12px;
+          border: 1px solid rgba(148, 163, 184, 0.18);
+          border-radius: 14px;
+          background: rgba(15, 23, 42, 0.28);
+        }
+        .sidebar-pro-avatar {
+          width: 36px;
+          height: 36px;
+          flex: 0 0 36px;
+          display: grid;
+          place-items: center;
+          border-radius: 999px;
+          background: #e0f2fe;
+          color: #075985;
+          font-weight: 900;
+        }
+        .sidebar-pro-user-name {
+          overflow: hidden;
+          color: #fff;
+          font-size: 13px;
+          font-weight: 850;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .sidebar-pro-user-meta {
+          margin-top: 2px;
+          color: #94a3b8;
+          font-size: 11px;
+          font-weight: 700;
+        }
+      `}</style>
+
+      <div className="sidebar-pro-brand">
+        <div className="sidebar-pro-badge">◈</div>
         <div>
-          Aplikasi Pelayanan Asrama
+          <div className="sidebar-pro-brand-title">Pelayanan Asrama</div>
+          <div className="sidebar-pro-brand-subtitle">Ma&apos;had Al-Zaytun</div>
         </div>
       </div>
 
-      {menus.length === 0 ? null : (
-        menus.map((group) => (
-          <div key={group.section}>
-            <div className="nav-section">{group.section}</div>
-            {group.items.map((m) => (
-              <Link
-                key={m.IDMenu}
-                href={m.Route}
-                className={`nav-link ${pathname === m.Route ? 'active' : ''}`}
-              >
-                <span className="nav-icon">{ikonMenu(m)}</span>
-                {m.NamaMenu}
-              </Link>
-            ))}
-          </div>
-        ))
-      )}
-
-      <div className="sidebar-footer">
-        Tema: Navy + Teal
-        <br />
-        AdminLTE Style • Next.js
+      <div className="sidebar-pro-search">
+        <span>⌕</span>
+        <input
+          value={cari}
+          onChange={(e) => setCari(e.target.value)}
+          placeholder="Cari menu..."
+        />
       </div>
+
+      <nav>
+        {groups.map((group) => (
+          <div key={group.section}>
+            <div className="sidebar-pro-section">{group.section}</div>
+            {group.items.map((modul) => {
+              const menuUtama = modul.input || modul.daftar || modul.tunggal
+              const aktif =
+                routeAktif(pathname, modul.input) ||
+                routeAktif(pathname, modul.daftar) ||
+                routeAktif(pathname, modul.tunggal)
+
+              return (
+                <div
+                  key={modul.key}
+                  className={`sidebar-pro-row ${aktif ? 'active' : ''}`}
+                >
+                  <Link
+                    href={menuUtama?.Route || '#'}
+                    className="sidebar-pro-main"
+                    title={modul.input ? `Input ${modul.nama}` : modul.nama}
+                  >
+                    <span className="sidebar-pro-icon">
+                      {ikonModul(modul.nama, menuUtama?.KodeMenu)}
+                    </span>
+                    <span className="sidebar-pro-name">{modul.nama}</span>
+                  </Link>
+
+                  {(modul.input || modul.daftar) && (
+                    <div className="sidebar-pro-actions">
+                      {modul.input && (
+                        <Link
+                          href={modul.input.Route}
+                          className={`sidebar-pro-action ${
+                            routeAktif(pathname, modul.input) ? 'active' : ''
+                          }`}
+                          title={`Input ${modul.nama}`}
+                        >
+                          +
+                        </Link>
+                      )}
+                      {modul.daftar && (
+                        <Link
+                          href={modul.daftar.Route}
+                          className={`sidebar-pro-action ${
+                            routeAktif(pathname, modul.daftar) ? 'active' : ''
+                          }`}
+                          title={`Daftar ${modul.nama}`}
+                        >
+                          ☰
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        ))}
+
+        {groups.length === 0 && cari.trim() && (
+          <div className="sidebar-pro-empty">Menu tidak ditemukan.</div>
+        )}
+      </nav>
+
+      {admin && (
+        <div className="sidebar-pro-user">
+          <div className="sidebar-pro-avatar">
+            {String(namaAdmin).charAt(0).toUpperCase()}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div className="sidebar-pro-user-name">{namaAdmin}</div>
+            <div className="sidebar-pro-user-meta">
+              {[levelAdmin, asramaAdmin].filter(Boolean).join(' • ')}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   )
+
 }
