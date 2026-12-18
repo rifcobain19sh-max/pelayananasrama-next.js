@@ -143,22 +143,13 @@ function htmlSuratRekom(
   manajerList: Manajer[],
   mudabbirList: MudabbirMaster[]
 ) {
-  const format = formatRekom(r)
   const penanda = penandaTanganSurat(r, manajerList, mudabbirList)
+  const judulSurat =
+    r.Jenis === 'siswa' ? 'SURAT IZIN KELUAR ASRAMA' : 'SURAT IZIN KELUAR KAMPUS'
   const tingkatKelas =
     r.Jenis === 'siswa'
       ? `${r.Tingkat || '-'} / ${r.Kelas || '-'}`
       : `${r.Tingkat || '-'} - ${r.Kelas || '-'}`
-
-  const barisIdentitas: [string, string | null][] = [
-    ['Nama', r.Nama],
-    ['ID', r.Id],
-    ['Gender', r.Gender],
-    ['Tingkat / Kelas', tingkatKelas],
-    ['Asrama / Kamar', `${r.Asrama || '-'} / ${r.Kamar || '-'}`],
-    ['Asal', r.Asal],
-    ['Instansi', r.Instansi],
-  ]
 
   const barisKeperluan: [string, string | null][] =
     r.Jenis === 'pendidik' || r.Jenis === 'mudabbir'
@@ -170,13 +161,12 @@ function htmlSuratRekom(
         ]
       : [['Keterangan', r.KetRekom]]
 
-  const tabel = (baris: [string, string | null][]) =>
-    baris
-      .map(
-        ([label, nilai]) =>
-          `<tr><td class="label">${escapeHtml(label)}</td><td class="titik">:</td><td>${escapeHtml(nilai)}</td></tr>`
-      )
-      .join('')
+  const tabelKeperluan = barisKeperluan
+    .map(
+      ([label, nilai]) =>
+        `<tr><td class="label">${escapeHtml(label)}</td><td class="titik">:</td><td>${escapeHtml(nilai)}</td></tr>`
+    )
+    .join('')
 
   const kolomTandaTangan = penanda
     .map(
@@ -195,48 +185,56 @@ function htmlSuratRekom(
 <meta charset="utf-8" />
 <title>${escapeHtml(r.NoRekom)}</title>
 <style>
-  @page { size: A4 portrait; margin: 16mm 17mm; }
+  @page { size: 10.7cm 11cm; margin: 5mm 6mm; }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     color: #111827;
-    font-family: "Times New Roman", Times, serif;
-    font-size: 12.5pt;
-    line-height: 1.45;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 8.6pt;
+    line-height: 1.28;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .kop { text-align: center; }
-  .kop .yayasan { font-size: 13pt; font-weight: 700; letter-spacing: .4px; }
-  .kop .mahad { font-size: 20pt; font-weight: 800; letter-spacing: 1px; line-height: 1.15; }
-  .kop .asrama { font-size: 12.5pt; font-weight: 700; text-transform: uppercase; }
-  .garis { border-top: 3px solid #111827; border-bottom: 1px solid #111827; height: 4px; margin: 10px 0 22px; }
-  .judul { text-align: center; margin-bottom: 20px; }
-  .judul h1 { font-size: 15pt; margin: 0; text-decoration: underline; letter-spacing: .6px; }
-  .judul .nomor { margin-top: 4px; }
-  .format { text-align: center; font-size: 10.5pt; color: #374151; margin-top: 2px; }
-  p { margin: 0 0 12px; text-align: justify; }
-  table { border-collapse: collapse; margin: 8px 0 16px 22px; }
-  td { vertical-align: top; padding: 2px 0; }
-  td.label { width: 145px; }
-  td.titik { width: 18px; text-align: center; }
-  .penutup { margin-top: 16px; }
-  .tanggal { text-align: right; margin: 24px 0 8px; }
+  .kop { text-align: center; color: #07823a; font-family: "Times New Roman", Times, serif; }
+  .kop .yayasan { font-size: 8.5pt; font-weight: 700; letter-spacing: .3px; line-height: 1.15; }
+  .kop .mahad { font-size: 13pt; font-weight: 800; letter-spacing: .8px; line-height: 1.12; }
+  .kop .asrama { font-size: 8.5pt; font-weight: 700; text-transform: uppercase; line-height: 1.15; }
+  .garis { border-top: 2.5px solid #07823a; border-bottom: 1px solid #07823a; height: 3px; margin: 5px 0 8px; }
+  .judul { text-align: center; margin-bottom: 7px; font-family: "Times New Roman", Times, serif; }
+  .judul h1 { font-size: 10.5pt; margin: 0; text-decoration: underline; letter-spacing: .3px; line-height: 1.15; }
+  .judul .nomor { margin-top: 2px; font-size: 8.6pt; }
+  p { margin: 0 0 5px; }
+  .identitas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 10px;
+    row-gap: 2px;
+    margin-bottom: 7px;
+  }
+  .identitas .full { grid-column: 1 / -1; }
+  .identitas span { font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 6px; }
+  td { vertical-align: top; padding: 1px 0; }
+  td.label { width: 72px; font-weight: 700; }
+  td.titik { width: 12px; text-align: center; }
+  .penutup { margin-top: 2px; }
+  .tanggal { text-align: right; margin: 7px 0 3px; }
   .tanda-tangan {
     display: grid;
     grid-template-columns: repeat(${penanda.length}, 1fr);
-    gap: 22px;
-    ${penanda.length === 1 ? 'width: 260px; margin-left: auto;' : ''}
+    gap: 8px;
+    font-size: 7.9pt;
+    ${penanda.length === 1 ? 'width: 43mm; margin-left: auto;' : ''}
   }
   .ttd { text-align: center; }
-  .ruang-ttd { height: 74px; }
-  .nama-ttd { font-weight: 700; text-decoration: underline; }
+  .ruang-ttd { height: 34px; }
+  .nama-ttd { font-weight: 700; text-decoration: underline; overflow-wrap: anywhere; }
   .petugas {
-    margin-top: 34px;
-    padding-top: 8px;
+    margin-top: 9px;
+    padding-top: 4px;
     border-top: 1px solid #d1d5db;
-    font-family: Arial, sans-serif;
-    font-size: 8.5pt;
+    font-size: 6.8pt;
     color: #6b7280;
   }
   @media print { body { margin: 0; } }
@@ -251,18 +249,24 @@ function htmlSuratRekom(
   <div class="garis"></div>
 
   <div class="judul">
-    <h1>SURAT REKOMENDASI</h1>
+    <h1>${judulSurat}</h1>
     <div class="nomor">Nomor: ${escapeHtml(r.NoRekom)}</div>
-    <div class="format">${escapeHtml(format)}</div>
   </div>
 
-  <p>Yang bertanda tangan di bawah ini memberikan rekomendasi kepada:</p>
-  <table>${tabel(barisIdentitas)}</table>
+  <p>Diberikan izin kepada:</p>
+  <div class="identitas">
+    <div class="full"><span>Nama</span> : <strong>${escapeHtml(r.Nama)}</strong></div>
+    <div><span>ID</span> : ${escapeHtml(r.Id)}</div>
+    <div><span>Tingkat/Kelas</span> : ${escapeHtml(tingkatKelas)}</div>
+    <div><span>Gender</span> : ${escapeHtml(r.Gender)}</div>
+    <div><span>Instansi</span> : ${escapeHtml(r.Instansi)}</div>
+    <div><span>Asrama/Kamar</span> : ${escapeHtml(r.Asrama)} / ${escapeHtml(r.Kamar)}</div>
+    <div><span>Asal</span> : ${escapeHtml(r.Asal)}</div>
+  </div>
 
-  <p>Untuk keperluan sebagai berikut:</p>
-  <table>${tabel(barisKeperluan)}</table>
+  <table>${tabelKeperluan}</table>
 
-  <p class="penutup">Demikian surat rekomendasi ini dibuat untuk dipergunakan sebagaimana mestinya.</p>
+  <p class="penutup">Demikian untuk dipergunakan sebagaimana mestinya.</p>
 
   <div class="tanggal">Al-Zaytun, ${escapeHtml(r.TglRekom)}</div>
   <div class="tanda-tangan">${kolomTandaTangan}</div>
