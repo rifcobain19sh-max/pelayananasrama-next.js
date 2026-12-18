@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { getAdmin } from '@/lib/auth'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.pelayananasrama.my.id'
 
@@ -281,7 +282,11 @@ export default function DaftarRekomPage() {
   const [dari, setDari] = useState('')
   const [sampai, setSampai] = useState('')
   const [search, setSearch] = useState('')
-  const [asrama, setAsrama] = useState('')
+    const [asrama, setAsrama] = useState('')
+  const [levelAdmin, setLevelAdmin] = useState('')
+  const [asramaAdmin, setAsramaAdmin] = useState('')
+  const [aksesSiap, setAksesSiap] = useState(false)
+  const bolehSemuaAsrama = levelAdmin === 'creator'
   const [data, setData] = useState<Rekom[]>([])
   const [manajerList, setManajerList] = useState<Manajer[]>([])
   const [mudabbirList, setMudabbirList] = useState<MudabbirMaster[]>([])
@@ -311,6 +316,20 @@ export default function DaftarRekomPage() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    const a: any = getAdmin()
+    if (a) {
+      const level = String(a.LevelAdmin || a.levelAdmin || '').trim().toLowerCase()
+      const asramaLogin = String(a.AsramaAdmin || a.asramaAdmin || '').trim()
+      setLevelAdmin(level)
+      setAsramaAdmin(asramaLogin)
+      if (level !== 'creator' && asramaLogin) {
+        setAsrama(asramaLogin)
+      }
+    }
+    setAksesSiap(true)
+  }, [])
 
   useEffect(() => {
     fetch(`${API}/api/rekom/master`)
@@ -349,9 +368,17 @@ export default function DaftarRekomPage() {
   }, [jenis, dari, sampai])
 
   const tampil = useMemo(() => {
-    if (!asrama) return data
-    return data.filter((r) => r.Asrama === asrama)
-  }, [data, asrama])
+    if (!aksesSiap) return []
+    let hasil = data
+    if (levelAdmin !== 'creator') {
+      if (!asramaAdmin) return []
+      hasil = hasil.filter((r) => r.Asrama === asramaAdmin)
+    }
+    if (asrama) {
+      hasil = hasil.filter((r) => r.Asrama === asrama)
+    }
+    return hasil
+  }, [data, asrama, levelAdmin, asramaAdmin, aksesSiap])
 
   const ringkasan = useMemo(
     () => ({
@@ -468,9 +495,21 @@ export default function DaftarRekomPage() {
           </div>
           <div>
             <label style={labelStyle}>Asrama</label>
-            <select style={inputStyle} value={asrama} onChange={(e) => setAsrama(e.target.value)}>
-              <option value="">Semua Asrama</option>
-              {ASRAMA.map((a) => (
+            <select
+              style={{
+                ...inputStyle,
+                background: bolehSemuaAsrama ? '#fff' : '#f1f5f9',
+                color: bolehSemuaAsrama ? '#0f172a' : '#475569',
+              }}
+              value={asrama}
+              disabled={!bolehSemuaAsrama}
+              onChange={(e) => setAsrama(e.target.value)}
+            >
+              {bolehSemuaAsrama && <option value="">Semua Asrama</option>}
+              {!bolehSemuaAsrama && !asramaAdmin && (
+                <option value="">AsramaAdmin belum diatur</option>
+              )}
+              {(bolehSemuaAsrama ? ASRAMA : asramaAdmin ? [asramaAdmin] : []).map((a) => (
                 <option key={a} value={a}>
                   {a}
                 </option>
