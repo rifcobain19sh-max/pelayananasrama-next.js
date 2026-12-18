@@ -5,7 +5,7 @@ import { getAdmin } from '@/lib/auth'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.pelayananasrama.my.id'
 
-type Jenis = 'pendidik' | 'siswa' | 'khusus'
+type Jenis = 'pendidik' | 'siswa' | 'khusus' | 'mudabbir'
 
 type Orang = {
   Sumber: string
@@ -104,6 +104,7 @@ export default function InputRekomPage() {
     if (!orang) return ''
     if (jenis === 'siswa') return 'Rekom Siswa'
     if (jenis === 'khusus') return 'Rekom Khusus'
+    if (jenis === 'mudabbir') return 'Rekom Mudabbir'
     if ((orang.Kelas || '').toUpperCase() === 'ANDALAN') return 'Rekom Guru Andalan'
     return `Rekom Guru ${orang.Kelas || ''}-${orang.TipeId || ''}`
   }, [jenis, orang])
@@ -118,6 +119,7 @@ export default function InputRekomPage() {
     if (!orang) return ''
     if (jenis === 'siswa') return 'Mengikuti format Rekom Siswa'
     if (jenis === 'khusus') return 'Mudabbir / Wakil Mudabbir / Sekretaris Mudabbir'
+    if (jenis === 'mudabbir') return 'Ketua MPAP'
     if ((orang.Kelas || '').toUpperCase() === 'ANDALAN') return 'Mudabbir'
     if ((orang.Kelas || '').toUpperCase() === 'GSB' && orang.TipeId === 'ID_GS') {
       return 'Mudabbir, Ketua MPAP'
@@ -154,7 +156,7 @@ export default function InputRekomPage() {
   }, [manajerList, orang])
 
   useEffect(() => {
-    if (!orang || jenis === 'siswa') return
+    if (!orang || (jenis !== 'pendidik' && jenis !== 'khusus')) return
     const pilihan =
       mudabbirOptions.find((m) => m.JabatanMudabbir === 'Mudabbir') || mudabbirOptions[0]
     setPejabatKode(pilihan ? pilihan.KodeMudabbir : '')
@@ -172,7 +174,7 @@ export default function InputRekomPage() {
 
   function gantiJenis(j: Jenis) {
     if (j !== 'siswa' && !bolehPendidik) {
-      setError('Input Rekom Pendidik dan Khusus hanya untuk Creator, Supervisor, dan Administrator')
+      setError('Input Rekom Pendidik, Khusus, dan Mudabbir hanya untuk Creator, Supervisor, dan Administrator')
       return
     }
     setJenis(j)
@@ -197,21 +199,29 @@ export default function InputRekomPage() {
     setOrang(null)
     setOrangList([])
     try {
-      const r = await fetch(`${API}/api/rekom/orang/${encodeURIComponent(id)}`)
+      const endpointCari =
+        jenis === 'mudabbir'
+          ? `${API}/api/rekom/mudabbir/${encodeURIComponent(id)}`
+          : `${API}/api/rekom/orang/${encodeURIComponent(id)}`
+      const r = await fetch(endpointCari)
       const data = await r.json()
       if (!r.ok) throw new Error(data.error || 'Data tidak ditemukan')
 
       const list: Orang[] = Array.isArray(data) ? data : [data]
       const cocok = list.filter((o) =>
-        jenis !== 'siswa'
-          ? ['GURU', 'GSB', 'MBT'].includes(o.Sumber)
-          : ['MI', 'MA'].includes(o.Sumber)
+        jenis === 'siswa'
+          ? ['MI', 'MA'].includes(o.Sumber)
+          : jenis === 'mudabbir'
+            ? o.Sumber === 'MUDABBIR'
+            : ['GURU', 'GSB', 'MBT'].includes(o.Sumber)
       )
       if (!cocok.length) {
         throw new Error(
-          jenis !== 'siswa'
-            ? 'ID ini bukan data Guru, GSB, atau MBT. Periksa lagi jenis rekomnya.'
-            : 'ID ini bukan data Siswa MI atau MA. Periksa lagi jenis rekomnya.'
+          jenis === 'siswa'
+            ? 'ID ini bukan data Siswa MI atau MA. Periksa lagi jenis rekomnya.'
+            : jenis === 'mudabbir'
+              ? 'ID ini tidak ada di TBL_DATA_MUDABBIR.'
+              : 'ID ini bukan data Guru, GSB, atau MBT. Periksa lagi jenis rekomnya.'
         )
       }
       setOrangList(cocok)
@@ -233,7 +243,7 @@ export default function InputRekomPage() {
       return
     }
     if (!ket.trim()) {
-      setError('Keterangan wajib diisi')
+           setError(jenis === 'mudabbir' ? 'Keperluan wajib diisi' : 'Keterangan wajib diisi')
       return
     }
      if (jenis !== 'siswa' && (!tujuan.trim() || !berangkat || !kembali)) {
@@ -242,7 +252,7 @@ export default function InputRekomPage() {
     }
 
     const pejabat = mudabbirList.find((m) => m.KodeMudabbir === pejabatKode)
-    if (jenis !== 'siswa' && !pejabat) {
+    if ((jenis === 'pendidik' || jenis === 'khusus') && !pejabat) {
       setError('Penanda tangan Mudabbir wajib dipilih')
       return
     }
@@ -279,8 +289,14 @@ export default function InputRekomPage() {
           tglRekom: formatTanggalIndonesia(tglRekomDate),
           jamRekom: jenis !== 'siswa' ? jam.replace(/:/g, '.') : jam,
           ketRekom: ket.trim(),
-          jabatan: jenis !== 'siswa' ? pejabat?.JabatanMudabbir || '' : '',
-          pejabat: jenis !== 'siswa' ? pejabat?.NamaMudabbir || '' : '',
+          jabatan:
+            jenis === 'pendidik' || jenis === 'khusus'
+              ? pejabat?.JabatanMudabbir || ''
+              : '',
+          pejabat:
+            jenis === 'pendidik' || jenis === 'khusus'
+              ? pejabat?.NamaMudabbir || ''
+              : '',
           validasi: jenis === 'pendidik' && validator ? 'Kepala Madrasah' : '',
           validator: jenis === 'pendidik' ? validator?.NamaManajer || '' : '',
           petugasRekom: namaAdmin,
@@ -351,7 +367,7 @@ export default function InputRekomPage() {
 
       <section style={cardStyle}>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
-          {(['pendidik', 'siswa', 'khusus'] as Jenis[])
+          {(['pendidik', 'siswa', 'khusus', 'mudabbir'] as Jenis[])
             .filter((j) => j === 'siswa' || bolehPendidik)
             .map((j) => (
             <button
@@ -369,7 +385,13 @@ export default function InputRekomPage() {
                 textTransform: 'capitalize',
               }}
             >
-              {j === 'pendidik' ? 'Pendidik / Guru' : j === 'khusus' ? 'Khusus' : 'Siswa'}
+              {j === 'pendidik'
+                ? 'Pendidik / Guru'
+                : j === 'khusus'
+                  ? 'Khusus'
+                  : j === 'mudabbir'
+                    ? 'Mudabbir'
+                    : 'Siswa'}
             </button>
           ))}
         </div>
@@ -383,7 +405,13 @@ export default function InputRekomPage() {
             onKeyDown={(e) => {
               if (e.key === 'Enter') cariOrang()
             }}
-            placeholder={jenis !== 'siswa' ? 'Contoh GR1300509 atau GS2000098' : 'Contoh D20230109'}
+            placeholder={
+              jenis === 'mudabbir'
+                ? 'Contoh GR1300485'
+                : jenis === 'siswa'
+                  ? 'Contoh D20230109'
+                  : 'Contoh GR1300509 atau GS2000098'
+            }
           />
           <button
             type="button"
@@ -452,7 +480,9 @@ export default function InputRekomPage() {
                 ['Tingkat / Kelas', `${orang.Tingkat || '-'} / ${orang.Kelas || '-'}`],
                 ['Asrama / Kamar', `${orang.Asrama || '-'} / ${orang.Kamar || '-'}`],
                 ['Instansi / Gender', `${orang.Instansi || '-'} / ${orang.Gender || '-'}`],
-                ['Asal', orang.Asal || '-'],
+                jenis === 'mudabbir'
+                  ? ['Jabatan / Asal', `${orang.Jabatan || '-'} / ${orang.Asal || '-'}`]
+                  : ['Asal', orang.Asal || '-'],
                 ['Tanda tangan', tandaTangan],
               ].map(([label, nilai]) => (
                 <div key={label}>
@@ -506,16 +536,31 @@ export default function InputRekomPage() {
         )}
 
         <div style={{ marginBottom: jenis !== 'siswa' ? 14 : 0 }}>
-          <label style={labelStyle}>Keterangan</label>
+          <label style={labelStyle}>{jenis === 'mudabbir' ? 'Keperluan' : 'Keterangan'}</label>
           <textarea
             style={{ ...inputStyle, minHeight: 92, resize: 'vertical' }}
             value={ket}
             onChange={(e) => setKet(e.target.value)}
-            placeholder="Contoh Izin menghadiri munakahat"
+            placeholder={jenis === 'mudabbir' ? 'Contoh Izin ke puskesmas' : 'Contoh Izin menghadiri munakahat'}
           />
         </div>
 
-        {jenis !== 'siswa' && (
+        {jenis === 'mudabbir' && (
+          <div
+            style={{
+              padding: '12px 14px',
+              borderRadius: 12,
+              background: '#f0fdf4',
+              border: '1px solid #bbf7d0',
+              color: '#166534',
+              fontWeight: 700,
+            }}
+          >
+            Penanda tangan: Ketua MPAP, Dr. Ali Aminulloh, MPdI., M.E.
+          </div>
+        )}
+
+        {(jenis === 'pendidik' || jenis === 'khusus') && (
           <div
             style={{
               display: 'grid',
