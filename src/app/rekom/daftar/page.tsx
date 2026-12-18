@@ -121,16 +121,11 @@ function penandaTanganSurat(
   }
 
   if (r.Jenis === 'siswa') {
-    const mudabbir =
-      mudabbirList.find(
-        (m) => m.AsramaMudabbir === r.Asrama && m.JabatanMudabbir === 'Mudabbir'
-      ) || mudabbirList.find((m) => m.AsramaMudabbir === r.Asrama)
     return [
       {
-        jabatan: mudabbir?.JabatanMudabbir || 'Mudabbir',
-        nama: mudabbir?.NamaMudabbir || '',
+        jabatan: 'Petugas Piket',
+        nama: r.PetugasRekom || '',
       },
-      ketuaMpap,
     ]
   }
 
@@ -259,7 +254,7 @@ function htmlSuratRekom(
     <div><span>Tingkat/Kelas</span> : ${escapeHtml(tingkatKelas)}</div>
     <div><span>Gender</span> : ${escapeHtml(r.Gender)}</div>
     <div><span>Instansi</span> : ${escapeHtml(r.Instansi)}</div>
-    <div><span>Asrama/Kamar</span> : ${escapeHtml(r.Asrama)} / ${escapeHtml(r.Kamar)}</div>
+    <div><span>Kamar</span> : ${escapeHtml(`${r.Kamar || '-'} ${r.Asrama || ''}`.trim())}</div>
     <div><span>Asal</span> : ${escapeHtml(r.Asal)}</div>
   </div>
 
