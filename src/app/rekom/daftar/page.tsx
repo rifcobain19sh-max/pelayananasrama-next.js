@@ -101,10 +101,9 @@ function penandaTanganSurat(
   manajerList: Manajer[],
   mudabbirList: MudabbirMaster[]
 ): PenandaTangan[] {
-  const ketua = cariKetuaMpap(manajerList)
   const ketuaMpap: PenandaTangan = {
     jabatan: 'Ketua MPAP',
-    nama: ketua?.NamaManajer || '',
+    nama: 'Dr. Ali Aminulloh, MPdI., M.E.',
   }
 
   if (r.Jenis === 'pendidik') {
