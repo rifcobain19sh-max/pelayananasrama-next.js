@@ -459,6 +459,18 @@ export default function InputRekomPage() {
       setError('Tujuan, Berangkat, dan Kembali wajib diisi')
       return
     }
+    if (jenis !== 'siswa') {
+      const waktuBerangkat = new Date(berangkat).getTime()
+      const waktuKembali = new Date(kembali).getTime()
+      if (waktuKembali <= waktuBerangkat) {
+        setError('Waktu Kembali harus setelah Berangkat. Cek tanggalnya dulu, lalu jamnya.')
+        return
+      }
+      if (waktuKembali - waktuBerangkat < 60 * 60 * 1000) {
+        setError('Selisih Kembali dari Berangkat minimal 1 jam.')
+        return
+      }
+    }
 
     const pejabat = mudabbirList.find((m) => m.KodeMudabbir === pejabatKode)
     if ((jenis === 'pendidik' || jenis === 'khusus') && !pejabat) {
