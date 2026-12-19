@@ -305,7 +305,7 @@ export default function DaftarTitipanUangPage() {
                 <th style={thStyle}>Koordinator</th>
                 <th style={thStyle}>Nominal</th>
                 <th style={thStyle}>Petugas</th>
-                <th style={thStyle}>Aksi</th>
+                <th style={thStyle} className="md:sticky md:right-0 md:z-[3] md:shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.35)]">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -333,7 +333,7 @@ export default function DaftarTitipanUangPage() {
                     {t.NominalTitipan || '-'}
                   </td>
                   <td style={tdStyle}>{t.PetugasTitipan || '-'}</td>
-                  <td style={tdStyle}>
+                  <td style={tdStyle} className="md:sticky md:right-0 md:z-[2] md:bg-white md:shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.25)]">
                     <button
                       type="button"
                       onClick={() => setDetail(t)}
