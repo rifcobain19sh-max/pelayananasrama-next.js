@@ -1185,7 +1185,8 @@ export default function DaftarPendataanLaundry() {
   }
 
   const level = admin?.LevelAdmin || admin?.levelAdmin || "";
-  const allowedDaftar = ["Creator", "Supervisor", "Administrator"].includes(level);
+  const allowedDaftar = ["Creator", "Supervisor", "Administrator", "Piket"].includes(level);
+  const bolehHapus = ["Creator", "Supervisor", "Administrator"].includes(level);
 
   if (admin && !allowedDaftar) {
     return (
@@ -1193,7 +1194,7 @@ export default function DaftarPendataanLaundry() {
         <div className="mx-auto max-w-7xl rounded-2xl border bg-white p-5 shadow-sm">
           <h1 className="text-xl font-bold">Daftar Pendataan Loundry</h1>
           <p className="mt-2 text-sm text-slate-600">
-            Akun <b>{admin?.NamaAdmin || admin?.namaAdmin}</b> level <b>{level}</b> tidak boleh buka Daftar. Daftar hanya untuk Creator / Supervisor / Administrator.
+             Akun <b>{admin?.NamaAdmin || admin?.namaAdmin}</b> level <b>{level}</b> tidak boleh buka Daftar. Daftar hanya untuk Creator / Supervisor / Administrator / Piket.
           </p>
         </div>
       </div>
@@ -1409,7 +1410,9 @@ export default function DaftarPendataanLaundry() {
                         <button onClick={() => handleCetak(r.NoTransaksi)} disabled={cetakLoading} className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 disabled:opacity-50">
                           {cetakLoading ? "Siap..." : "Cetak"}
                         </button>{" "}
-                        <button onClick={() => { setHapusNo(r.NoTransaksi); setHapusAlasan(""); }} className="rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">Hapus</button>
+                        {bolehHapus && (
+                          <button onClick={() => { setHapusNo(r.NoTransaksi); setHapusAlasan(""); }} className="rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">Hapus</button>
+                        )}
                       </td>
                     </tr>
                   ))}
