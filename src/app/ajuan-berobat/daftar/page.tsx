@@ -516,14 +516,14 @@ export default function DaftarAjuanBerobat() {
               <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 180 }}>Keperluan</th>
               <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 180 }}>Tujuan</th>
               <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ minWidth: 150 }}>Kembali</th>
-              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 z-10 bg-green-800" style={{ width: 220, minWidth: 220 }}>Aksi</th>
+              <th className="px-3 py-2 text-left whitespace-nowrap sticky top-0 md:right-0 z-20 bg-green-800 md:shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.35)]" style={{ width: 220, minWidth: 220 }}>Aksi</th>
             </tr>
           </thead>
           <tbody>
             {loading && <tr><td colSpan={9} className="px-3 py-4 text-center">Memuat...</td></tr>}
             {!loading && !rows.length && <tr><td colSpan={9} className="px-3 py-4 text-center">Tidak ada data</td></tr>}
             {rows.map(x => (
-              <tr key={x.IdAjuanBerobat} className="border-t hover:bg-gray-50">
+                <tr key={x.IdAjuanBerobat} className="group border-t hover:bg-gray-50">
                 <td className="px-3 py-2 font-mono text-xs whitespace-nowrap align-top">{x.NoAjuanBerobat}</td>
                 <td className="px-3 py-2 whitespace-nowrap align-top">{x.Berangkat}</td>
                 <td className="px-3 py-2 break-words align-top">
@@ -548,7 +548,7 @@ export default function DaftarAjuanBerobat() {
                 <td className="px-3 py-2 break-words align-top">{x.KetAjuan}</td>
                 <td className="px-3 py-2 break-words align-top">{x.TujuanAjuan}</td>
                 <td className="px-3 py-2 whitespace-nowrap align-top">{x.Kembali}</td>
-                <td className="px-3 py-2 whitespace-nowrap align-top">
+                <td className="px-3 py-2 whitespace-nowrap align-top md:sticky md:right-0 md:z-[5] md:bg-white group-hover:bg-gray-50 md:shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.25)]">
                   <div className="flex gap-1">
                     <button onClick={() => setDetail(x)} className="bg-blue-600 text-white px-2 py-1 rounded text-xs">Detail</button>
                     <button onClick={() => bukaEdit(x)} className="bg-yellow-500 text-white px-2 py-1 rounded text-xs">Edit</button>
