@@ -769,9 +769,9 @@ export default function DaftarRekomPage() {
                 <th style={thStyle}>NoRekom</th>
                 <th style={thStyle}>Tanggal</th>
                 <th style={thStyle}>Nama</th>
-                <th style={thStyle}>Tujuan</th>
                 <th style={thStyle}>Tingkat / Kelas</th>
                 <th style={thStyle}>Asrama</th>
+                <th style={thStyle}>Tujuan</th>
                 <th style={thStyle}>Keterangan</th>
                 <th style={thStyle}>Petugas</th>
                 <th style={thStyle}>Aksi</th>
@@ -792,7 +792,6 @@ export default function DaftarRekomPage() {
                       {r.Id || '-'} · {labelJenis(r.Jenis)}
                     </div>
                   </td>
-                  <td style={{ ...tdStyle, minWidth: 150 }}>{r.Tujuan || '-'}</td>
                   <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                     {r.Tingkat || '-'} / {r.Kelas || '-'}
                   </td>
@@ -800,6 +799,7 @@ export default function DaftarRekomPage() {
                     <div>{r.Asrama || '-'}</div>
                     <div style={{ color: '#64748b', fontSize: 12 }}>Kamar {r.Kamar || '-'}</div>
                   </td>
+                  <td style={{ ...tdStyle, minWidth: 150 }}>{r.Tujuan || '-'}</td>
                   <td style={{ ...tdStyle, minWidth: 220 }}>{r.KetRekom || '-'}</td>
                   <td style={tdStyle}>{r.PetugasRekom || '-'}</td>
                   <td style={tdStyle}>
