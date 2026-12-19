@@ -184,6 +184,7 @@ export default function LaporanRekapPage() {
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [exporting, setExporting] = useState('')
 
   async function muat(kode: string, d: string, s: string, asrama: string) {
     if (!kode) {
@@ -249,7 +250,505 @@ export default function LaporanRekapPage() {
     setAsramaPilih(v)
     muat(kodeAdmin, dari, sampai, v)
   }
+  function namaFileExport(ext: string) {
+    const cakupan = String(data?.scope?.asrama || 'Semua Asrama').replace(/\s+/g, '-')
+    return `Laporan-Rekap_${data.periode.dari}_${data.periode.sampai}_${cakupan}.${ext}`
+  }
 
+  function buatDaftarTabelExport(): any[] {
+    if (!data) return []
+    const r = data.ringkasan
+    const p = data.penghuni
+    const d = data.detail
+
+    const asramaRekom: string[] = Array.from(
+      new Set(d.rekom.perAsrama.map((x: any) => x.Asrama))
+    )
+    const rowsRekomPerAsrama = asramaRekom.map((asrama) => {
+      const ambil = (jenis: string) =>
+        Number(
+          d.rekom.perAsrama.find((x: any) => x.Asrama === asrama && x.Jenis === jenis)?.Total || 0
+        )
+      const siswa = ambil('Siswa')
+      const pendidik = ambil('Pendidik')
+      const khusus = ambil('Khusus')
+      const mudabbir = ambil('Mudabbir')
+      return [asrama, siswa, pendidik, khusus, mudabbir, siswa + pendidik + khusus + mudabbir]
+    })
+
+    return [
+      {
+        sheet: 'Ringkasan',
+        judul: 'Ringkasan Periode',
+        headers: ['Modul', 'Periode Ini', 'Periode Sebelumnya', 'Selisih', 'Perubahan', 'Keterangan'],
+        rows: [
+          ['Kesehatan Harian', r.kesehatan.total, r.kesehatan.sebelumnya, r.kesehatan.selisih, persenTeks(r.kesehatan),
+            `MI ${fmt(r.kesehatan.mi)} | MTs ${fmt(r.kesehatan.mts)} | MA ${fmt(r.kesehatan.ma)}`],
+          ['Ajuan Berobat', r.ajuan.total, r.ajuan.sebelumnya, r.ajuan.selisih, persenTeks(r.ajuan),
+            `MI ${fmt(r.ajuan.mi)} | MTs ${fmt(r.ajuan.mts)} | MA ${fmt(r.ajuan.ma)}`],
+          ['Suket Berobat', r.suket.total, r.suket.sebelumnya, r.suket.selisih, persenTeks(r.suket),
+            `MI ${fmt(r.suket.mi)} | MTs ${fmt(r.suket.mts)} | MA ${fmt(r.suket.ma)}`],
+          ['Catatan Pelajar', r.catatan.total, r.catatan.sebelumnya, r.catatan.selisih, persenTeks(r.catatan),
+            `Ringan ${fmt(r.catatan.ringan)} | Sedang ${fmt(r.catatan.sedang)} | Berat ${fmt(r.catatan.berat)}`],
+          ['Rekomendasi', r.rekom.total, r.rekom.sebelumnya, r.rekom.selisih, persenTeks(r.rekom),
+            `Siswa ${fmt(r.rekom.siswa)} | Pendidik ${fmt(r.rekom.pendidik)} | Khusus ${fmt(r.rekom.khusus)} | Mudabbir ${fmt(r.rekom.mudabbir)}`],
+          ['Laundry (transaksi)', r.laundry.total, r.laundry.sebelumnya, r.laundry.selisih, persenTeks(r.laundry),
+            `Santri ${fmt(r.laundry.santri)} | Kamar ${fmt(r.laundry.kamar)} | Pakaian ${fmt(r.laundry.pakaian)} | Pendapatan ${rupiah(r.laundry.pendapatan)}`],
+          ['Titipan Uang (transaksi)', r.titipanUang.total, r.titipanUang.sebelumnya, r.titipanUang.selisih, persenTeks(r.titipanUang),
+            `Nominal ${rupiah(r.titipanUang.nominal)} | Sebelumnya ${rupiah(r.titipanUang.nominalSebelumnya)}`],
+          ['Titipan Barang (transaksi)', r.titipanBarang.total, r.titipanBarang.sebelumnya, r.titipanBarang.selisih, persenTeks(r.titipanBarang),
+            `Santri ${fmt(r.titipanBarang.santri)}`],
+        ],
+      },
+      {
+        sheet: 'Ringkasan',
+        judul: 'Ringkasan Penghuni Aktif',
+        headers: ['Keterangan', 'Laki-laki', 'Perempuan', 'Total'],
+        rows: [
+          ['Santri', p.santri.lakiLaki, p.santri.perempuan, p.santri.total],
+          ['Pendidik', p.pendidik.lakiLaki, p.pendidik.perempuan, p.pendidik.total],
+          ['Rasio santri : pendidik', '', '',
+            p.rasioSantriPendidik === null ? '-' : `${String(p.rasioSantriPendidik).replace('.', ',')} : 1`],
+        ],
+      },
+      {
+        sheet: 'Penghuni',
+        judul: 'Santri per Asrama',
+        headers: ['Asrama', 'Laki-laki', 'Perempuan', 'MI', 'MTs', 'MA', 'Total'],
+        rows: p.santri.perAsrama.map((x: any) => [
+          x.Asrama, x.LakiLaki, x.Perempuan, x.MI, x.MTs, x.MA, x.Total,
+        ]),
+        footer: ['Total', p.santri.lakiLaki, p.santri.perempuan,
+          p.santri.perJenjang.find((x: any) => x.Jenjang === 'MI')?.Total || 0,
+          p.santri.perJenjang.find((x: any) => x.Jenjang === 'MTs')?.Total || 0,
+          p.santri.perJenjang.find((x: any) => x.Jenjang === 'MA')?.Total || 0,
+          p.santri.total],
+      },
+      {
+        sheet: 'Penghuni',
+        judul: 'Santri per Jenjang',
+        headers: ['Jenjang', 'Laki-laki', 'Perempuan', 'Total'],
+        rows: p.santri.perJenjang.map((x: any) => [x.Jenjang, x.LakiLaki, x.Perempuan, x.Total]),
+        footer: ['Total', p.santri.lakiLaki, p.santri.perempuan, p.santri.total],
+      },
+      {
+        sheet: 'Penghuni',
+        judul: 'Santri per Tingkat',
+        headers: ['Tingkat', 'Jenjang', 'Laki-laki', 'Perempuan', 'Total'],
+        rows: p.santri.perTingkat.map((x: any) => [
+          x.Tingkat, x.Jenjang, x.LakiLaki, x.Perempuan, x.Total,
+        ]),
+        footer: ['Total', '', p.santri.lakiLaki, p.santri.perempuan, p.santri.total],
+      },
+      {
+        sheet: 'Penghuni',
+        judul: 'Santri per Asal / Koordinator',
+        headers: ['Asal', 'Laki-laki', 'Perempuan', 'Total'],
+        rows: p.santri.perAsal.map((x: any) => [x.Asal, x.LakiLaki, x.Perempuan, x.Total]),
+        footer: ['Total', p.santri.lakiLaki, p.santri.perempuan, p.santri.total],
+      },
+      {
+        sheet: 'Penghuni',
+        judul: 'Pendidik per Unsur',
+        headers: ['Unsur', 'Laki-laki', 'Perempuan', 'Total'],
+        rows: p.pendidik.perUnsur.map((x: any) => [x.Unsur, x.LakiLaki, x.Perempuan, x.Total]),
+        footer: ['Total', p.pendidik.lakiLaki, p.pendidik.perempuan, p.pendidik.total],
+      },
+      {
+        sheet: 'Penghuni',
+        judul: 'Pendidik per Tingkat',
+        headers: ['Tingkat', 'Laki-laki', 'Perempuan', 'Total'],
+        rows: p.pendidik.perTingkat.map((x: any) => [x.Tingkat, x.LakiLaki, x.Perempuan, x.Total]),
+        footer: ['Total', p.pendidik.lakiLaki, p.pendidik.perempuan, p.pendidik.total],
+      },
+      {
+        sheet: 'Penghuni',
+        judul: 'Pendidik per Asrama',
+        headers: ['Asrama', 'Andalan', 'MBT', 'GSB', 'Total'],
+        rows: p.pendidik.perAsrama.map((x: any) => [x.Asrama, x.Andalan, x.MBT, x.GSB, x.Total]),
+        footer: ['Total',
+          p.pendidik.perUnsur.find((x: any) => x.Unsur === 'Andalan')?.Total || 0,
+          p.pendidik.perUnsur.find((x: any) => x.Unsur === 'MBT')?.Total || 0,
+          p.pendidik.perUnsur.find((x: any) => x.Unsur === 'GSB')?.Total || 0,
+          p.pendidik.total],
+      },
+      {
+        sheet: 'Rombel',
+        judul: 'Santri per Rombel',
+        headers: ['Tingkat', 'Jenjang', 'Rombel', 'Laki-laki', 'Perempuan', 'Total'],
+        rows: p.santri.perRombel.map((x: any) => [
+          x.Tingkat, x.Jenjang, x.Kelas, x.LakiLaki, x.Perempuan, x.Total,
+        ]),
+        footer: ['Total', '', '', p.santri.lakiLaki, p.santri.perempuan, p.santri.total],
+      },
+      {
+        sheet: 'Kesehatan',
+        judul: 'Kesehatan Harian per Asrama',
+        headers: ['Asrama', 'MI', 'MTs', 'MA', 'Total'],
+        rows: d.kesehatan.perAsrama.map((x: any) => [x.Asrama, x.MI, x.MTs, x.MA, x.Total]),
+      },
+      {
+        sheet: 'Kesehatan',
+        judul: 'Jenis Sakit Terbanyak',
+        headers: ['No', 'Jenis Sakit', 'Total'],
+        rows: d.kesehatan.jenisTerbanyak.map((x: any, i: number) => [i + 1, x.JenisSakit, x.Total]),
+      },
+      {
+        sheet: 'Kesehatan',
+        judul: 'Ajuan Berobat per Asrama',
+        headers: ['Asrama', 'MI', 'MTs', 'MA', 'Total'],
+        rows: d.ajuan.perAsrama.map((x: any) => [x.Asrama, x.MI, x.MTs, x.MA, x.Total]),
+      },
+      {
+        sheet: 'Kesehatan',
+        judul: 'Tujuan Ajuan Terbanyak',
+        headers: ['No', 'Tujuan', 'Total'],
+        rows: d.ajuan.tujuanTerbanyak.map((x: any, i: number) => [i + 1, x.TujuanAjuan, x.Total]),
+      },
+      {
+        sheet: 'Kesehatan',
+        judul: 'Suket Berobat per Asrama',
+        headers: ['Asrama', 'MI', 'MTs', 'MA', 'Total'],
+        rows: d.suket.perAsrama.map((x: any) => [x.Asrama, x.MI, x.MTs, x.MA, x.Total]),
+      },
+      {
+        sheet: 'Catatan-Rekom',
+        judul: 'Catatan Pelajar per Asrama',
+        headers: ['Asrama', 'Ringan', 'Sedang', 'Berat', 'Total'],
+        rows: d.catatan.perAsrama.map((x: any) => [x.Asrama, x.Ringan, x.Sedang, x.Berat, x.Total]),
+      },
+      {
+        sheet: 'Catatan-Rekom',
+        judul: 'Kasus Terbanyak',
+        headers: ['No', 'Kode', 'Kasus', 'Total'],
+        rows: d.catatan.kasusTerbanyak.map((x: any, i: number) => [
+          i + 1, x.KodeKasus, x.NamaKasus, x.Total,
+        ]),
+      },
+      {
+        sheet: 'Catatan-Rekom',
+        judul: 'Rekomendasi per Asrama',
+        headers: ['Asrama', 'Siswa', 'Pendidik', 'Khusus', 'Mudabbir', 'Total'],
+        rows: rowsRekomPerAsrama,
+      },
+      {
+        sheet: 'Catatan-Rekom',
+        judul: 'Tujuan Rekomendasi Terbanyak',
+        headers: ['No', 'Tujuan', 'Total'],
+        rows: d.rekom.tujuanTerbanyak.map((x: any, i: number) => [i + 1, x.Tujuan, x.Total]),
+      },
+      {
+        sheet: 'Laundry-Titipan',
+        judul: 'Laundry per Status',
+        headers: ['Status', 'Transaksi', 'Santri', 'Pakaian', 'Pendapatan (Rp)'],
+        rows: d.laundry.status.map((x: any) => [
+          x.Status, x.Transaksi, x.Santri, x.Pakaian, x.Pendapatan,
+        ]),
+      },
+      {
+        sheet: 'Laundry-Titipan',
+        judul: 'Jenis Pakaian Terbanyak',
+        headers: ['No', 'Jenis', 'Jumlah', 'Pendapatan (Rp)'],
+        rows: d.laundry.jenisTerbanyak.map((x: any, i: number) => [
+          i + 1, x.Jenis, x.Jumlah, x.Pendapatan,
+        ]),
+      },
+      {
+        sheet: 'Laundry-Titipan',
+        judul: 'Kamar Laundry Terbanyak',
+        headers: ['Kamar', 'Transaksi', 'Santri', 'Pakaian', 'Pendapatan (Rp)'],
+        rows: d.laundry.kamarTerbanyak.map((x: any) => [
+          x.Kamar, x.Transaksi, x.Santri, x.Pakaian, x.Pendapatan,
+        ]),
+      },
+      {
+        sheet: 'Laundry-Titipan',
+        judul: 'Titipan Uang per Asrama',
+        headers: ['Asrama', 'Transaksi', 'Nominal (Rp)'],
+        rows: d.titipanUang.perAsrama.map((x: any) => [x.Asrama, x.Transaksi, x.Nominal]),
+      },
+      {
+        sheet: 'Laundry-Titipan',
+        judul: 'Titipan Barang per Asrama',
+        headers: ['Asrama', 'Transaksi', 'Santri'],
+        rows: d.titipanBarang.perAsrama.map((x: any) => [x.Asrama, x.Transaksi, x.Santri]),
+      },
+      {
+        sheet: 'Tren',
+        judul: 'Tren Harian Semua Modul',
+        headers: ['Tanggal', 'Kesehatan', 'Ajuan', 'Suket', 'Catatan', 'Rekom', 'Laundry',
+          'Titipan Uang', 'Titipan Barang', 'Total'],
+        rows: (data.tren || []).map((x: any) => [
+          x.tanggal, x.kesehatan, x.ajuan, x.suket, x.catatan, x.rekom, x.laundry,
+          x.titipanUang, x.titipanBarang, x.total,
+        ]),
+      },
+    ]
+  }
+
+  async function exportExcel() {
+    if (!data || exporting) return
+    setExporting('excel')
+    setError('')
+    try {
+      const modulExcel: any = await import('exceljs')
+      const ExcelJS = modulExcel.default || modulExcel
+      const modulSaver: any = await import('file-saver')
+      const saveAs = modulSaver.saveAs || modulSaver.default
+
+      const wb = new ExcelJS.Workbook()
+      wb.creator = data.scope.namaAdmin || namaAdmin || 'Pelayanan Asrama'
+      wb.created = new Date()
+
+      const grup = new Map<string, any[]>()
+      buatDaftarTabelExport().forEach((tabel) => {
+        if (!grup.has(tabel.sheet)) grup.set(tabel.sheet, [])
+        grup.get(tabel.sheet)?.push(tabel)
+      })
+
+      const garis = {
+        top: { style: 'thin', color: { argb: 'E2E8F0' } },
+        left: { style: 'thin', color: { argb: 'E2E8F0' } },
+        bottom: { style: 'thin', color: { argb: 'E2E8F0' } },
+        right: { style: 'thin', color: { argb: 'E2E8F0' } },
+      }
+
+      for (const [namaSheet, tabels] of Array.from(grup.entries())) {
+        const ws = wb.addWorksheet(namaSheet)
+        const maksKolom = Math.max(6, ...tabels.map((t: any) => t.headers.length))
+        const lebar = Array(maksKolom).fill(12)
+        const catatLebar = (row: any[]) => {
+          row.forEach((cell, i) => {
+            const panjang = String(cell ?? '').length + 2
+            lebar[i] = Math.min(44, Math.max(lebar[i] || 12, panjang))
+          })
+        }
+
+        ws.mergeCells(1, 1, 1, maksKolom)
+        const kop1 = ws.getCell(1, 1)
+        kop1.value = 'PELAYANAN ASRAMA'
+        kop1.font = { size: 16, bold: true, color: { argb: '0F172A' } }
+        kop1.alignment = { horizontal: 'center', vertical: 'middle' }
+        ws.getRow(1).height = 24
+
+        ws.mergeCells(2, 1, 2, maksKolom)
+        const kop2 = ws.getCell(2, 1)
+        kop2.value = 'LAPORAN REKAP SEMUA MODUL'
+        kop2.font = { size: 13, bold: true, color: { argb: '047857' } }
+        kop2.alignment = { horizontal: 'center', vertical: 'middle' }
+        ws.getRow(2).height = 20
+
+        ws.mergeCells(3, 1, 3, maksKolom)
+        ws.getCell(3, 1).value =
+          `Periode: ${tanggalIndo(data.periode.dari)} sampai ${tanggalIndo(data.periode.sampai)}` +
+          ` | Pembanding: ${tanggalIndo(data.periode.pembanding.dari)} sampai ${tanggalIndo(data.periode.pembanding.sampai)}`
+        ws.getCell(3, 1).alignment = { horizontal: 'center' }
+
+        ws.mergeCells(4, 1, 4, maksKolom)
+        ws.getCell(4, 1).value =
+          `Cakupan: ${data.scope.asrama} | Penyusun: ${data.scope.namaAdmin || namaAdmin}`
+        ws.getCell(4, 1).alignment = { horizontal: 'center' }
+
+        let baris = 6
+        for (const tabel of tabels) {
+          ws.mergeCells(baris, 1, baris, Math.max(tabel.headers.length, 1))
+          const judulCell = ws.getCell(baris, 1)
+          judulCell.value = tabel.judul
+          judulCell.font = { size: 12, bold: true, color: { argb: '065F46' } }
+          judulCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'D1FAE5' } }
+          judulCell.alignment = { vertical: 'middle' }
+          ws.getRow(baris).height = 22
+          baris++
+
+          if (!tabel.rows.length) {
+            ws.mergeCells(baris, 1, baris, Math.max(tabel.headers.length, 1))
+            const kosong = ws.getCell(baris, 1)
+            kosong.value = 'Tidak ada data pada periode ini.'
+            kosong.font = { italic: true, color: { argb: '64748B' } }
+            baris += 2
+            continue
+          }
+
+          tabel.headers.forEach((h: string, i: number) => {
+            const cell = ws.getCell(baris, i + 1)
+            cell.value = h
+            cell.font = { bold: true, color: { argb: 'FFFFFF' } }
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '047857' } }
+            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+            cell.border = garis
+          })
+          catatLebar(tabel.headers)
+          baris++
+
+          const semuaBaris = [...tabel.rows, ...(tabel.footer ? [tabel.footer] : [])]
+          semuaBaris.forEach((row: any[], ri: number) => {
+            const isFooter = Boolean(tabel.footer) && ri === semuaBaris.length - 1
+            row.forEach((nilai: any, i: number) => {
+              const cell = ws.getCell(baris, i + 1)
+              cell.value = nilai
+              cell.border = garis
+              cell.alignment = {
+                vertical: 'middle',
+                wrapText: true,
+                horizontal: typeof nilai === 'number' ? 'right' : 'left',
+              }
+              if (typeof nilai === 'number') cell.numFmt = '#,##0'
+              if (isFooter) {
+                cell.font = { bold: true, color: { argb: '0F172A' } }
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'F1F5F9' } }
+              }
+            })
+            catatLebar(row.map((c: any) => (typeof c === 'number' ? fmt(c) : c)))
+            baris++
+          })
+          baris++
+        }
+
+        lebar.forEach((w, i) => {
+          ws.getColumn(i + 1).width = w
+        })
+        ws.pageSetup = {
+          orientation: 'landscape',
+          paperSize: 9,
+          fitToPage: true,
+          fitToWidth: 1,
+          fitToHeight: 0,
+        }
+        ws.printTitles = '1:4'
+        ws.views = [{ state: 'frozen', ySplit: 5 }]
+      }
+
+      const buffer = await wb.xlsx.writeBuffer()
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      saveAs(blob, namaFileExport('xlsx'))
+    } catch (e: any) {
+      setError(e.message || 'Gagal export Excel')
+    } finally {
+      setExporting('')
+    }
+  }
+
+  async function exportPdf() {
+    if (!data || exporting) return
+    setExporting('pdf')
+    setError('')
+    try {
+      const modulPdf: any = await import('jspdf')
+      const jsPDF = modulPdf.default || modulPdf.jsPDF
+      const modulAutoTable: any = await import('jspdf-autotable')
+      const autoTable = modulAutoTable.default || modulAutoTable
+
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+      const lebarHalaman = doc.internal.pageSize.getWidth()
+      const tinggiHalaman = doc.internal.pageSize.getHeight()
+
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(16)
+      doc.setTextColor(15, 23, 42)
+      doc.text('PELAYANAN ASRAMA', lebarHalaman / 2, 14, { align: 'center' })
+      doc.setFontSize(14)
+      doc.setTextColor(4, 120, 87)
+      doc.text('LAPORAN REKAP SEMUA MODUL', lebarHalaman / 2, 21, { align: 'center' })
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(10)
+      doc.setTextColor(51, 65, 85)
+      doc.text(
+        `Periode: ${tanggalIndo(data.periode.dari)} sampai ${tanggalIndo(data.periode.sampai)}` +
+          ` | Pembanding: ${tanggalIndo(data.periode.pembanding.dari)} sampai ${tanggalIndo(data.periode.pembanding.sampai)}`,
+        lebarHalaman / 2,
+        27,
+        { align: 'center' }
+      )
+      doc.text(`Cakupan: ${data.scope.asrama}`, 12, 33)
+      doc.text(`Penyusun: ${data.scope.namaAdmin || namaAdmin}`, lebarHalaman - 12, 33, {
+        align: 'right',
+      })
+      doc.setDrawColor(4, 120, 87)
+      doc.setLineWidth(0.6)
+      doc.line(12, 36, lebarHalaman - 12, 36)
+
+      let y = 42
+      const formatBaris = (row: any[]) =>
+        row.map((c: any) => (typeof c === 'number' ? fmt(c) : String(c ?? '')))
+
+      for (const tabel of buatDaftarTabelExport()) {
+        if (y > 178) {
+          doc.addPage()
+          y = 16
+        }
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(11)
+        doc.setTextColor(15, 23, 42)
+        doc.text(tabel.judul, 12, y)
+        y += 3
+
+        autoTable(doc, {
+          startY: y,
+          head: [tabel.headers],
+          body: tabel.rows.length
+            ? tabel.rows.map(formatBaris)
+            : [[{
+                content: 'Tidak ada data pada periode ini',
+                colSpan: tabel.headers.length,
+                styles: { halign: 'center', textColor: [100, 116, 139] },
+              }]],
+          foot: tabel.footer ? [formatBaris(tabel.footer)] : undefined,
+          theme: 'grid',
+          styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.6, valign: 'middle' },
+          headStyles: { fillColor: [4, 120, 87], textColor: [255, 255, 255], fontStyle: 'bold' },
+          footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
+          alternateRowStyles: { fillColor: [248, 250, 252] },
+          margin: { left: 12, right: 12, top: 16, bottom: 14 },
+          didDrawPage: () => {
+            doc.setFont('helvetica', 'normal')
+            doc.setFontSize(8)
+            doc.setTextColor(100, 116, 139)
+            doc.text(
+              `Laporan Rekap | ${tanggalIndo(data.periode.dari)} - ${tanggalIndo(data.periode.sampai)} | ${data.scope.asrama}`,
+              12,
+              tinggiHalaman - 7
+            )
+            doc.text(`Halaman ${doc.getNumberOfPages()}`, lebarHalaman - 12, tinggiHalaman - 7, {
+              align: 'right',
+            })
+          },
+        })
+        y = (doc as any).lastAutoTable.finalY + 9
+      }
+
+      if (y > 160) {
+        doc.addPage()
+        y = 20
+      }
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(10)
+      doc.setTextColor(15, 23, 42)
+      doc.text(`Dicetak pada ${tanggalIndo(formatTanggalLocal(new Date()))}`, 12, y)
+      y += 10
+      doc.text('Penyusun,', 35, y)
+      doc.text('Mengetahui,', 205, y)
+      y += 6
+      doc.text('Mudabbir', 205, y)
+      y += 24
+      doc.setDrawColor(15, 23, 42)
+      doc.setLineWidth(0.3)
+      doc.line(35, y, 95, y)
+      doc.line(205, y, 265, y)
+      y += 6
+      doc.setFont('helvetica', 'bold')
+      doc.text(data.scope.namaAdmin || namaAdmin || '', 35, y)
+      doc.setFont('helvetica', 'normal')
+      doc.text('(............................)', 205, y)
+
+      doc.save(namaFileExport('pdf'))
+    } catch (e: any) {
+      setError(e.message || 'Gagal export PDF')
+    } finally {
+      setExporting('')
+    }
+  }
   const bolehPilihAsrama = levelAdmin === 'creator' || asramaAdmin === 'Semua'
 
   const gayaTombolPreset = (aktif: boolean): CSSProperties => ({
@@ -389,6 +888,40 @@ export default function LaporanRekapPage() {
             }}
           >
             Tampilkan
+          </button>
+            <button
+            onClick={exportExcel}
+            disabled={!data || loading || Boolean(exporting)}
+            style={{
+              padding: '9px 16px',
+              borderRadius: 8,
+              border: '1px solid #047857',
+              background: '#fff',
+              color: '#047857',
+              fontWeight: 800,
+              fontSize: 14,
+              cursor: !data || loading || exporting ? 'not-allowed' : 'pointer',
+              opacity: !data || loading || exporting ? 0.55 : 1,
+            }}
+          >
+            {exporting === 'excel' ? 'Membuat Excel...' : 'Export Excel'}
+          </button>
+          <button
+            onClick={exportPdf}
+            disabled={!data || loading || Boolean(exporting)}
+            style={{
+              padding: '9px 16px',
+              borderRadius: 8,
+              border: '1px solid #b91c1c',
+              background: '#fff',
+              color: '#b91c1c',
+              fontWeight: 800,
+              fontSize: 14,
+              cursor: !data || loading || exporting ? 'not-allowed' : 'pointer',
+              opacity: !data || loading || exporting ? 0.55 : 1,
+            }}
+          >
+            {exporting === 'pdf' ? 'Membuat PDF...' : 'Export PDF'}
           </button>
           {loading ? <span style={{ color: '#64748b', paddingBottom: 9 }}>Memuat...</span> : null}
         </div>
