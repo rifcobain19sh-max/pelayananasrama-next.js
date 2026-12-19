@@ -36,6 +36,14 @@ type Mudabbir = {
   AsramaMudabbir: string
 }
 
+type TujuanRekom = {
+  IdTujuan: number
+  NamaTujuan: string
+  Kategori: string
+  Peruntukan: string
+  Urutan: number
+}
+
 const BULAN = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
@@ -181,7 +189,10 @@ function htmlSuratInput(r: RekomTersimpan) {
     r.Jenis === 'siswa' ? `${r.Tingkat || '-'} / ${r.Kelas || '-'}` : `${r.Tingkat || '-'} - ${r.Kelas || '-'}`
   const barisKeperluan: [string, string][] =
     r.Jenis === 'siswa'
-      ? [['Keterangan', r.KetRekom]]
+      ? [
+          ['Tujuan', r.Tujuan],
+          ['Keterangan', r.KetRekom],
+        ]
       : [
           ['Tujuan', r.Tujuan],
           ['Berangkat', r.Berangkat],
@@ -273,6 +284,9 @@ export default function InputRekomPage() {
   const [pejabatKode, setPejabatKode] = useState('')
   const [validatorKode, setValidatorKode] = useState('')
   const [tujuan, setTujuan] = useState('')
+  const [tujuanList, setTujuanList] = useState<TujuanRekom[]>([])
+  const [tujuanLainnya, setTujuanLainnya] = useState('')
+  const [loadingTujuan, setLoadingTujuan] = useState(false)
   const [berangkat, setBerangkat] = useState('')
   const [kembali, setKembali] = useState('')
   const [ket, setKet] = useState('')
@@ -363,6 +377,19 @@ export default function InputRekomPage() {
     return samaTingkat.length ? samaTingkat : kepala
   }, [manajerList, orang])
 
+  const tujuanFinal =
+    tujuan === '__LAINNYA__' ? tujuanLainnya.trim() : tujuan.trim()
+
+  const tujuanGroups = useMemo(() => {
+    const grup = new Map<string, TujuanRekom[]>()
+    for (const t of tujuanList) {
+      const isi = grup.get(t.Kategori) || []
+      isi.push(t)
+      grup.set(t.Kategori, isi)
+    }
+    return Array.from(grup.entries())
+  }, [tujuanList])
+
   useEffect(() => {
     if (!orang || (jenis !== 'pendidik' && jenis !== 'khusus')) return
     const pilihan =
@@ -380,6 +407,39 @@ export default function InputRekomPage() {
     setValidatorKode(pilihan ? pilihan.KodeManajer : '')
   }, [orang, jenis, perluValidator, validatorOptions])
 
+  useEffect(() => {
+    setTujuan('')
+    setTujuanLainnya('')
+    if (!orang) {
+      setTujuanList([])
+      return
+    }
+    let batal = false
+    const peruntukan = jenis === 'siswa' ? 'Santri' : 'Guru'
+    const asrama = orang.Asrama || ''
+    setLoadingTujuan(true)
+    fetch(
+      `${API}/api/rekom/tujuan?peruntukan=${encodeURIComponent(peruntukan)}&asrama=${encodeURIComponent(asrama)}`
+    )
+      .then(async (r) => {
+        const data = await r.json()
+        if (!r.ok) throw new Error(data.error || 'Gagal ambil daftar tujuan')
+        if (!batal) setTujuanList(Array.isArray(data) ? data : [])
+      })
+      .catch((e) => {
+        if (!batal) {
+          setTujuanList([])
+          setError(e.message)
+        }
+      })
+      .finally(() => {
+        if (!batal) setLoadingTujuan(false)
+      })
+    return () => {
+      batal = true
+    }
+  }, [jenis, orang])
+
   function gantiJenis(j: Jenis) {
     if (j !== 'siswa' && !bolehPendidik) {
       setError('Input Rekom Pendidik, Khusus, dan Mudabbir hanya untuk Creator, Supervisor, dan Administrator')
@@ -391,6 +451,9 @@ export default function InputRekomPage() {
     setOrang(null)
     setPejabatKode('')
     setValidatorKode('')
+    setTujuan('')
+    setTujuanLainnya('')
+    setTujuanList([])
     setRekomTersimpan(null)
     setError('')
     setSukses('')
@@ -407,6 +470,9 @@ export default function InputRekomPage() {
     setSukses('')
     setOrang(null)
     setOrangList([])
+    setTujuan('')
+    setTujuanLainnya('')
+    setTujuanList([])
     try {
       const endpointCari =
         jenis === 'mudabbir'
@@ -455,8 +521,16 @@ export default function InputRekomPage() {
            setError(jenis === 'mudabbir' ? 'Keperluan wajib diisi' : 'Keterangan wajib diisi')
       return
     }
-     if (jenis !== 'siswa' && (!tujuan.trim() || !berangkat || !kembali)) {
-      setError('Tujuan, Berangkat, dan Kembali wajib diisi')
+    if (!tujuanFinal) {
+      setError(
+        tujuan === '__LAINNYA__'
+          ? 'Tujuan Lainnya wajib ditulis'
+          : 'Tujuan wajib dipilih'
+      )
+      return
+    }
+    if (jenis !== 'siswa' && (!berangkat || !kembali)) {
+      setError('Berangkat dan Kembali wajib diisi')
       return
     }
     if (jenis !== 'siswa') {
@@ -504,7 +578,7 @@ export default function InputRekomPage() {
           asramaAdmin:
             asramaAdmin && asramaAdmin !== 'Semua' ? asramaAdmin : orang.Asrama || '',
           instansi: orang.Instansi || '',
-          tujuan: jenis !== 'siswa' ? tujuan.trim() : '',
+          tujuan: tujuanFinal,
           berangkat: jenis !== 'siswa' ? formatBerangkatKembali(berangkat) : '',
           kembali: jenis !== 'siswa' ? formatBerangkatKembali(kembali) : '',
           tglRekom: formatTanggalIndonesia(tglRekomDate),
@@ -541,7 +615,7 @@ export default function InputRekomPage() {
         Kamar: orang.Kamar || '',
         Asrama: orang.Asrama || '',
         Instansi: orang.Instansi || '',
-        Tujuan: jenis !== 'siswa' ? tujuan.trim() : '',
+        Tujuan: tujuanFinal,
         Berangkat: jenis !== 'siswa' ? formatBerangkatKembali(berangkat) : '',
         Kembali: jenis !== 'siswa' ? formatBerangkatKembali(kembali) : '',
         TglRekom: formatTanggalIndonesia(tglRekomDate),
@@ -573,6 +647,8 @@ export default function InputRekomPage() {
     setPejabatKode('')
     setValidatorKode('')
     setTujuan('')
+    setTujuanLainnya('')
+    setTujuanList([])
     setBerangkat('')
     setKembali('')
     setKet('')
@@ -843,6 +919,43 @@ export default function InputRekomPage() {
       </section>
 
       <section style={cardStyle}>
+        <div style={{ marginBottom: 14 }}>
+          <label style={labelStyle}>Tujuan</label>
+          <select
+            style={inputStyle}
+            value={tujuan}
+            onChange={(e) => setTujuan(e.target.value)}
+            disabled={!orang || loadingTujuan}
+          >
+            <option value="">
+              {!orang
+                ? 'Cari ID dulu'
+                : loadingTujuan
+                  ? 'Mengambil daftar tujuan...'
+                  : 'Pilih tujuan'}
+            </option>
+            {tujuanGroups.map(([kategori, isi]) => (
+              <optgroup key={kategori} label={kategori}>
+                {isi.map((t) => (
+                  <option key={t.IdTujuan} value={t.NamaTujuan}>
+                    {t.NamaTujuan}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+            <option value="__LAINNYA__">Lainnya...</option>
+          </select>
+          {tujuan === '__LAINNYA__' && (
+            <input
+              style={{ ...inputStyle, marginTop: 8 }}
+              value={tujuanLainnya}
+              onChange={(e) => setTujuanLainnya(e.target.value)}
+              placeholder="Tulis tujuan lainnya"
+              maxLength={jenis === 'mudabbir' ? 50 : 100}
+            />
+          )}
+        </div>
+
         {jenis !== 'siswa' && (
           <div
             style={{
@@ -852,15 +965,6 @@ export default function InputRekomPage() {
               marginBottom: 14,
             }}
           >
-            <div>
-              <label style={labelStyle}>Tujuan</label>
-              <input
-                style={inputStyle}
-                value={tujuan}
-                onChange={(e) => setTujuan(e.target.value)}
-                placeholder="Contoh Balir"
-              />
-            </div>
             {tanggalJam24('Berangkat', berangkat, setBerangkat)}
             {tanggalJam24('Kembali', kembali, setKembali)}
           </div>
