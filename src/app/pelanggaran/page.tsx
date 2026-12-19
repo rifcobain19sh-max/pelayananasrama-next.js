@@ -438,12 +438,12 @@ export default function DaftarPelanggaran() {
                   <th>CATATAN</th>
                   <th>FOTO</th>
                   <th>ADMIN</th>
-                  <th></th>
+                  <th className="md:sticky md:right-0 md:z-20 md:shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.35)]"></th>
                 </tr>
               </thead>
               <tbody>
                    {tampilRows.map((r, idx) => (
-                  <tr key={`${r.NoTransaksi}-${r.KodeKasus}-${idx}`}>
+                  <tr key={`${r.NoTransaksi}-${r.KodeKasus}-${idx}`} className="group">
                     <td><b>{r.NoTransaksi}</b></td>
                     <td>
                       {r.TanggalTransaksiDate
@@ -494,7 +494,7 @@ export default function DaftarPelanggaran() {
                     </td>
 
                     <td>{r.NamaAdmin}</td>
-                    <td>
+                    <td className="md:sticky md:right-0 md:z-[5] md:bg-white group-hover:bg-gray-50 md:shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.25)]">
                       <button className="btn-danger" onClick={() => hapus(r.NoTransaksi)}>Hapus</button>
                     </td>
                   </tr>
