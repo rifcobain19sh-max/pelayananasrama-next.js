@@ -1185,7 +1185,7 @@ export default function DaftarPendataanLaundry() {
   }
 
   const level = admin?.LevelAdmin || admin?.levelAdmin || "";
-  const allowedDaftar = ["Creator", "Supervisor", "Administrator", "Piket"].includes(level);
+  const allowedDaftar = ["Creator", "Supervisor", "Administrator", "Operator", "Piket"].includes(level);
   const bolehHapus = ["Creator", "Supervisor", "Administrator"].includes(level);
 
   if (admin && !allowedDaftar) {
@@ -1194,7 +1194,7 @@ export default function DaftarPendataanLaundry() {
         <div className="mx-auto max-w-7xl rounded-2xl border bg-white p-5 shadow-sm">
           <h1 className="text-xl font-bold">Daftar Pendataan Loundry</h1>
           <p className="mt-2 text-sm text-slate-600">
-             Akun <b>{admin?.NamaAdmin || admin?.namaAdmin}</b> level <b>{level}</b> tidak boleh buka Daftar. Daftar hanya untuk Creator / Supervisor / Administrator / Piket.
+            Akun <b>{admin?.NamaAdmin || admin?.namaAdmin}</b> level <b>{level}</b> tidak boleh buka Daftar. Daftar hanya untuk Creator / Supervisor / Administrator / Operator / Piket.
           </p>
         </div>
       </div>
