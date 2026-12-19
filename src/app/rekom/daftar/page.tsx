@@ -511,16 +511,30 @@ export default function DaftarRekomPage() {
   }, [])
 
   function cetakSurat(r: Rekom) {
-    const jendela = window.open('', '_blank', 'width=900,height=1100')
+    const iframe = document.createElement('iframe')
+    iframe.style.position = 'fixed'
+    iframe.style.right = '0'
+    iframe.style.bottom = '0'
+    iframe.style.width = '0'
+    iframe.style.height = '0'
+    iframe.style.border = '0'
+    document.body.appendChild(iframe)
+
+    const jendela = iframe.contentWindow
     if (!jendela) {
-      setError('Popup cetak diblokir browser. Izinkan popup untuk halaman ini lalu coba lagi.')
+      iframe.remove()
+      setError('Cetak gagal dibuka. Coba lagi.')
       return
     }
+
     jendela.document.open()
     jendela.document.write(htmlSuratRekom(r, manajerList, mudabbirList))
     jendela.document.close()
     jendela.focus()
-    window.setTimeout(() => jendela.print(), 350)
+    window.setTimeout(() => {
+      jendela.print()
+      window.setTimeout(() => iframe.remove(), 1000)
+    }, 350)
   }
 
   useEffect(() => {
