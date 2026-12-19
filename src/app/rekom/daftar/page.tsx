@@ -170,7 +170,7 @@ function htmlSuratMudabbir(r: Rekom) {
 <meta charset="utf-8" />
 <title>${escapeHtml(r.NoRekom)}</title>
 <style>
-  @page { size: 10.7cm 11cm; margin: 3mm; }
+  @page { size: 10.7cm 11cm; margin: 2mm; }
     * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -183,7 +183,7 @@ function htmlSuratMudabbir(r: Rekom) {
   }
   .surat {
     border: 1.5px solid #111827;
-    min-height: 9.7cm;
+    min-height: 10.5cm;
     padding: 8px 11px 7px;
     display: flex;
     flex-direction: column;
@@ -346,7 +346,7 @@ function htmlSuratRekom(
 <meta charset="utf-8" />
 <title>${escapeHtml(r.NoRekom)}</title>
 <style>
-  @page { size: 10.7cm 11cm; margin: 4mm 5mm; }
+  @page { size: 10.7cm 11cm; margin: 2mm; }
   * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -357,6 +357,7 @@ function htmlSuratRekom(
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+  .surat { border: 1.5px solid #111827; min-height: 10.5cm; padding: 2.5mm 3mm 2mm; display: flex; flex-direction: column; }
   .kop { text-align: center; color: #07823a; font-family: "Times New Roman", Times, serif; }
   .kop .yayasan { font-size: 8.5pt; font-weight: 700; letter-spacing: .3px; line-height: 1.15; }
   .kop .mahad { font-size: 13pt; font-weight: 800; letter-spacing: .8px; line-height: 1.12; }
@@ -392,7 +393,7 @@ function htmlSuratRekom(
   .ruang-ttd { height: 24px; }
   .nama-ttd { font-weight: 700; text-decoration: underline; overflow-wrap: anywhere; }
   .petugas {
-    margin-top: 5px;
+    margin-top: auto;
     padding-top: 3px;
     border-top: 1px solid #d1d5db;
     font-size: 6.8pt;
@@ -402,6 +403,7 @@ function htmlSuratRekom(
 </style>
 </head>
 <body>
+  <div class="surat">
   <div class="kop">
     <div class="yayasan">YAYASAN PESANTREN INDONESIA</div>
     <div class="mahad">MA'HAD AL-ZAYTUN</div>
@@ -433,6 +435,7 @@ function htmlSuratRekom(
   <div class="tanda-tangan">${kolomTandaTangan}</div>
 
   <div class="petugas">Petugas Rekom: ${escapeHtml(r.PetugasRekom)} &middot; Jam Rekom: ${escapeHtml(r.JamRekom)}</div>
+  </div>
 </body>
 </html>`
 }
