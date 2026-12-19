@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { cetakHtml } from '@/lib/cetak';
 
 const API = 'https://api.pelayananasrama.my.id';
 
@@ -180,8 +181,6 @@ export default function DaftarSuketBerobat() {
   }
 
 function cetak(x: Row) {
-  const w = window.open('', '_blank');
-  if (!w) return;
   const petugas = x.Petugas || x.PetugasSuket || '-';
   const sejakVal = x.SejakDate || x.Sejak || '-';
   const manajemen = x.Asrama === 'Persahabatan' ? '130 Persahabatan' : (x.Asrama || '-');
@@ -240,10 +239,9 @@ const waktuCetak = String(now.getHours()).padStart(2, '0') + ':' + String(now.ge
     + '<div class="center">هذا والله يرعانا ويحفظنا والحمد لله رب العالمين</div>'
    + '<div class="ttd"><div class="ttd-kanan">Al-Zaytun, ' + fmtTgl(x.TglSuketDate) + '<br/>Petugas UKA ' + x.Asrama + '<br/><br/><br/><br/><b>' + petugas + '</b></div></div>'
     + '<div class="waktu">Waktu Cetak : ' + waktuCetak + '</div>'
-    + '<script>setTimeout(()=>window.print(), 500)</script></body></html>';
+     + '</body></html>';
 
-  w.document.write(html);
-  w.document.close();
+  cetakHtml(html, 800);
 }
 
   async function exportExcel() {
@@ -276,11 +274,8 @@ const waktuCetak = String(now.getHours()).padStart(2, '0') + ':' + String(now.ge
 
   function exportPDF() {
     if (!rows.length) { setPesan('Tidak ada data untuk di-export'); return; }
-    const w = window.open('', '_blank');
-    if (!w) return;
     const baris = rows.map(x => `<tr><td>${x.NoSuket}</td><td>${fmtTgl(x.TglSuketDate)}</td><td>${x.Nama}</td><td>${x.Id}</td><td>${x.Tingkat} ${x.Kelas}</td><td>${x.Kamar} / ${x.Asrama}</td><td>${x.JenisSakit}</td><td>${fmtTgl(x.SejakDate || x.Sejak)}</td><td>${x.KetSuket}</td><td>${x.Petugas || x.PetugasSuket || ''}</td></tr>`).join('');
-    w.document.write(`<html><head><title>Daftar Suket Berobat</title><style>table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #000;padding:4px}th{background:#006100;color:#fff}</style></head><body><h3>DAFTAR SUKET BEROBAT</h3><p>Total: ${rows.length} data | Filter: Asrama=${asrama || 'Semua'} | Tingkat=${tingkat || 'Semua'} | Kelas=${kelas || 'Semua'}</p><table><thead><tr><th>No Suket</th><th>Tanggal</th><th>Nama</th><th>ID</th><th>Tingkat/Kelas</th><th>Kamar/Asrama</th><th>Jenis Sakit</th><th>Sejak</th><th>Keterangan</th><th>Petugas</th></tr></thead><tbody>${baris}</tbody></table><script>window.print()</script></body></html>`);
-    w.document.close();
+      cetakHtml(`<html><head><title>Daftar Suket Berobat</title><style>table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #000;padding:4px}th{background:#006100;color:#fff}</style></head><body><h3>DAFTAR SUKET BEROBAT</h3><p>Total: ${rows.length} data | Filter: Asrama=${asrama || 'Semua'} | Tingkat=${tingkat || 'Semua'} | Kelas=${kelas || 'Semua'}</p><table><thead><tr><th>No Suket</th><th>Tanggal</th><th>Nama</th><th>ID</th><th>Tingkat/Kelas</th><th>Kamar/Asrama</th><th>Jenis Sakit</th><th>Sejak</th><th>Keterangan</th><th>Petugas</th></tr></thead><tbody>${baris}</tbody></table></body></html>`);
   }
 
   const asramaTerkunci = admin.level && admin.level !== 'CREATOR' && !!admin.asramaAdmin;

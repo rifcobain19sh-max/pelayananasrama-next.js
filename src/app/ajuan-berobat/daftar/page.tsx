@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { cetakHtml } from '@/lib/cetak';
 
 const API = 'https://api.pelayananasrama.my.id';
 
@@ -268,8 +269,6 @@ export default function DaftarAjuanBerobat() {
   }
 
   function cetak(x: Row) {
-    const w = window.open('', '_blank');
-    if (!w) return;
     const jamTitik = (s: string) => (s || '').replace(/:/g, '.');
     const berangkatSurat = jamTitik(x.Berangkat);
     const kembaliSurat = jamTitik(x.Kembali);
@@ -278,7 +277,7 @@ export default function DaftarAjuanBerobat() {
     const kamarSurat = `${x.Kamar} ${x.Asrama}`;
     const kopAsrama = x.Asrama === 'Persahabatan' ? 'MANAJEMEN ASRAMA 130 PERSAHABATAN' : `MANAJEMEN ASRAMA ${x.Asrama.toUpperCase()}`;
     const jabatanSurat = x.Jabatan || 'Wakil Mudabbir';
-    w.document.write(`<html><head><title>Surat Ajuan Berobat ${x.NoAjuanBerobat}</title><style>
+    cetakHtml(`<html><head><title>Surat Ajuan Berobat ${x.NoAjuanBerobat}</title><style>
       @page{size:A4;margin:15mm} *{box-sizing:border-box}
       body{font-family:'Times New Roman',Times,serif;font-size:14px;line-height:1.45;color:#000;padding:32px 38px;max-width:720px;margin:auto}
       .bismillah{text-align:center;font-size:20px;margin-bottom:6px}
@@ -325,8 +324,7 @@ export default function DaftarAjuanBerobat() {
       </div>
       <div class="lampiran">Lampiran :<ol><li>Surat pengantar / keterangan dari Perkhidmatan Kesihatan.</li><li>Pengajuan izin berobat dari Orang Tua/Wali Santri disertai potocopy KTP</li><li>Surat Kuasa dari Orang Tua/Wali Santri disertai potocopy KTP</li></ol></div>
       <div class="footer"><span>Admin : ${x.PetugasAjuan}</span><span>Waktu : ${jamTitik(x.JamAjuan)}</span></div>
-      <script>window.print()</script></body></html>`);
-    w.document.close();
+      </body></html>`);
   }
 
   async function exportExcel() {
@@ -422,11 +420,9 @@ export default function DaftarAjuanBerobat() {
 
   function exportPDF() {
     if (!rows.length) { setPesan('Tidak ada data untuk di-export'); return; }
-    const w = window.open('', '_blank');
-    if (!w) return;
-    const tglExport = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+    const tglExport= new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
     const baris = rows.map((x, i) => `<tr class="${i % 2 ? 'zebra' : ''}"><td class="no">${i + 1}</td><td>${x.NoAjuanBerobat}</td><td>${x.TglAjuan}</td><td><b>${x.Nama}</b><br/><span class="kecil">${x.Id}</span></td><td>${x.Tingkat} / ${x.Kelas}</td><td>${x.Kamar} / ${x.Asrama}</td><td>${x.KetAjuan}</td><td>${x.TujuanAjuan}</td><td>${x.Berangkat}</td><td>${x.Kembali}</td><td>${x.PetugasAjuan}</td></tr>`).join('');
-    w.document.write(`<html><head><title>Daftar Ajuan Berobat</title><style>
+    cetakHtml(`<html><head><title>Daftar Ajuan Berobat</title><style>
       @page{size:A4 landscape;margin:12mm} *{box-sizing:border-box}
       body{font-family:Arial,sans-serif;font-size:10px;color:#111;margin:0;padding:14px}
       .kop{text-align:center;border-bottom:3px double #006100;padding-bottom:8px;margin-bottom:10px}
@@ -452,8 +448,7 @@ export default function DaftarAjuanBerobat() {
       <div class="total">Total data: ${rows.length} ajuan</div>
       <div class="ttd"><div>Mengetahui,<br/>Kepala Asrama<div class="nama">( ______________________ )</div></div><div>Haurgeulis, ${tglExport}<br/>Petugas,<div class="nama">( ${admin.petugas || '______________________'} )</div></div></div>
       <div class="footer"><span>Dicetak dari Aplikasi Pelayanan Asrama</span><span>Diexport: ${tglExport} oleh ${admin.petugas || '-'}</span></div>
-      <script>window.print()</script></body></html>`);
-    w.document.close();
+      </body></html>`);
   }
 
   const asramaTerkunci = admin.level && admin.level !== 'CREATOR' && !!admin.asramaAdmin;
