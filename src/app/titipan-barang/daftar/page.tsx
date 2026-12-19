@@ -288,7 +288,7 @@ export default function DaftarTitipanBarangPage() {
                 <th style={thStyle}>Koordinator</th>
                 <th style={thStyle}>Keterangan Barang</th>
                 <th style={thStyle}>Petugas</th>
-                <th style={thStyle}>Aksi</th>
+                <th style={thStyle} className="md:sticky md:right-0 md:z-[3] md:shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.35)]">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -314,7 +314,7 @@ export default function DaftarTitipanBarangPage() {
                   <td style={tdStyle}>{t.Asal || '-'}</td>
                   <td style={{ ...tdStyle, minWidth: 220 }}>{t.KeteranganBarang || '-'}</td>
                   <td style={tdStyle}>{t.PetugasBarang || '-'}</td>
-                  <td style={tdStyle}>
+                  <td style={tdStyle} className="md:sticky md:right-0 md:z-[2] md:bg-white md:shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.25)]">
                     <button
                       type="button"
                       onClick={() => setDetail(t)}
