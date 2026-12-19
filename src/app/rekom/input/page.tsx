@@ -235,7 +235,7 @@ export default function InputRekomPage() {
 
   async function simpan() {
     if (jenis !== 'siswa' && !bolehPendidik) {
-      setError('Input Rekom Pendidik dan Khusus hanya untuk Creator, Supervisor, dan Administrator')
+      setError('Input Rekom Pendidik, Khusus, dan Mudabbir hanya untuk Creator, Supervisor, dan Administrator')
       return
     }
     if (!orang) {
@@ -345,6 +345,61 @@ export default function InputRekomPage() {
     padding: 20,
     boxShadow: '0 8px 24px rgba(15, 23, 42, 0.06)',
     marginBottom: 16,
+  }
+
+  function tanggalJam24(
+    label: string,
+    nilai: string,
+    setNilai: (v: string) => void
+  ) {
+    const [tanggal = '', jamMenit = ''] = nilai.split('T')
+    const [jam = '00', menit = '00'] = jamMenit.split(':')
+    const ubah = (t: string, j: string, m: string) =>
+      setNilai(t ? `${t}T${j}:${m}` : '')
+
+    return (
+      <div>
+        <label style={labelStyle}>{label} (24 jam)</label>
+        <input
+          style={{ ...inputStyle, marginBottom: 8 }}
+          type="date"
+          value={tanggal}
+          onChange={(e) => ubah(e.target.value, jam, menit)}
+        />
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr auto 1fr',
+            gap: 8,
+            alignItems: 'center',
+          }}
+        >
+          <select
+            style={inputStyle}
+            value={jam}
+            onChange={(e) => ubah(tanggal, e.target.value, menit)}
+          >
+            {Array.from({ length: 24 }, (_, i) => pad(i)).map((j) => (
+              <option key={j} value={j}>
+                {j}
+              </option>
+            ))}
+          </select>
+          <span style={{ fontWeight: 800 }}>:</span>
+          <select
+            style={inputStyle}
+            value={menit}
+            onChange={(e) => ubah(tanggal, jam, e.target.value)}
+          >
+            {Array.from({ length: 60 }, (_, i) => pad(i)).map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -514,24 +569,8 @@ export default function InputRekomPage() {
                 placeholder="Contoh Balir"
               />
             </div>
-            <div>
-              <label style={labelStyle}>Berangkat</label>
-              <input
-                style={inputStyle}
-                type="datetime-local"
-                value={berangkat}
-                onChange={(e) => setBerangkat(e.target.value)}
-              />
-            </div>
-            <div>
-              <label style={labelStyle}>Kembali</label>
-              <input
-                style={inputStyle}
-                type="datetime-local"
-                value={kembali}
-                onChange={(e) => setKembali(e.target.value)}
-              />
-            </div>
+            {tanggalJam24('Berangkat', berangkat, setBerangkat)}
+            {tanggalJam24('Kembali', kembali, setKembali)}
           </div>
         )}
 
