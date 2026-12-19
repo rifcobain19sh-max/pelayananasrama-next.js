@@ -310,14 +310,17 @@ function htmlSuratRekom(
       : `${r.Tingkat || '-'} - ${r.Kelas || '-'}`
 
   const barisKeperluan: [string, string | null][] =
-        r.Jenis === 'pendidik' || r.Jenis === 'khusus' || r.Jenis === 'mudabbir'
+    r.Jenis === 'siswa'
       ? [
+          ['Tujuan', r.Tujuan],
+          ['Keterangan', r.KetRekom],
+        ]
+      : [
           ['Tujuan', r.Tujuan],
           ['Berangkat', r.Berangkat],
           ['Kembali', r.Kembali],
           ['Keterangan', r.KetRekom],
         ]
-      : [['Keterangan', r.KetRekom]]
 
   const tabelKeperluan = barisKeperluan
     .map(
@@ -766,7 +769,7 @@ export default function DaftarRekomPage() {
                 <th style={thStyle}>NoRekom</th>
                 <th style={thStyle}>Tanggal</th>
                 <th style={thStyle}>Nama</th>
-                <th style={thStyle}>Format</th>
+                <th style={thStyle}>Tujuan</th>
                 <th style={thStyle}>Tingkat / Kelas</th>
                 <th style={thStyle}>Asrama</th>
                 <th style={thStyle}>Keterangan</th>
@@ -789,22 +792,7 @@ export default function DaftarRekomPage() {
                       {r.Id || '-'} · {labelJenis(r.Jenis)}
                     </div>
                   </td>
-                  <td style={tdStyle}>
-                    <span
-                      style={{
-                        display: 'inline-block',
-                        padding: '5px 10px',
-                        borderRadius: 999,
-                        background: '#ecfeff',
-                        color: '#155e75',
-                        fontSize: 12,
-                        fontWeight: 800,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {formatRekom(r)}
-                    </span>
-                  </td>
+                  <td style={{ ...tdStyle, minWidth: 150 }}>{r.Tujuan || '-'}</td>
                   <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                     {r.Tingkat || '-'} / {r.Kelas || '-'}
                   </td>
