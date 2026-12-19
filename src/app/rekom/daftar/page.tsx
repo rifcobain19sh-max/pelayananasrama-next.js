@@ -617,19 +617,11 @@ export default function DaftarRekomPage() {
   }
   const thAksiStyle: CSSProperties = {
     ...thStyle,
-    position: 'sticky',
-    right: 0,
-    zIndex: 3,
-    boxShadow: '-8px 0 12px -8px rgba(15, 23, 42, 0.35)',
   }
   const tdAksiStyle: CSSProperties = {
     ...tdStyle,
-    position: 'sticky',
-    right: 0,
-    zIndex: 2,
     background: '#fff',
     whiteSpace: 'nowrap',
-    boxShadow: '-8px 0 12px -8px rgba(15, 23, 42, 0.25)',
   }
 
   return (
@@ -804,7 +796,7 @@ export default function DaftarRekomPage() {
                 <th style={thStyle}>Tujuan</th>
                 <th style={thStyle}>Keterangan</th>
                 <th style={thStyle}>Petugas</th>
-                <th style={thAksiStyle}>Aksi</th>
+                <th style={thAksiStyle} className="md:sticky md:right-0 md:z-[3] md:shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.35)]">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -832,7 +824,7 @@ export default function DaftarRekomPage() {
                   <td style={{ ...tdStyle, minWidth: 150 }}>{r.Tujuan || '-'}</td>
                   <td style={{ ...tdStyle, minWidth: 220 }}>{r.KetRekom || '-'}</td>
                   <td style={tdStyle}>{r.PetugasRekom || '-'}</td>
-                  <td style={tdAksiStyle}>
+                  <td style={tdAksiStyle} className="md:sticky md:right-0 md:z-[2] md:shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.25)]">
                     <button
                       type="button"
                       onClick={() => setDetail(r)}
