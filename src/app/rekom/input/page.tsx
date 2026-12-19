@@ -127,10 +127,10 @@ function htmlSuratInput(r: RekomTersimpan) {
     return `<!doctype html>
 <html lang="id"><head><meta charset="utf-8" /><title>${escapeHtml(r.NoRekom)}</title>
 <style>
-  @page { size: 10.7cm 11cm; margin: 3mm; }
+  @page { size: 10.7cm 11cm; margin: 2mm; }
     * { box-sizing: border-box; }
   body { margin: 0; color: #111827; font-family: "Times New Roman", Times, serif; font-size: 9pt; line-height: 1.25; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .surat { border: 1.5px solid #111827; min-height: 9.7cm; padding: 8px 11px 7px; display: flex; flex-direction: column; }
+  .surat { border: 1.5px solid #111827; min-height: 10.5cm; padding: 8px 11px 7px; display: flex; flex-direction: column; }
   .kop { text-align: center; color: #07823a; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; font-weight: 800; letter-spacing: .4px; }
   .bismillah { text-align: center; font-size: 11pt; margin: 5px 0 3px; }
   .judul { text-align: center; font-size: 10.5pt; font-weight: 800; text-decoration: underline; letter-spacing: .3px; }
@@ -219,9 +219,10 @@ function htmlSuratInput(r: RekomTersimpan) {
   return `<!doctype html>
 <html lang="id"><head><meta charset="utf-8" /><title>${escapeHtml(r.NoRekom)}</title>
 <style>
-  @page { size: 10.7cm 11cm; margin: 4mm 5mm; }
+  @page { size: 10.7cm 11cm; margin: 2mm; }
     * { box-sizing: border-box; }
   body { margin: 0; color: #111827; font-family: Arial, Helvetica, sans-serif; font-size: 8.4pt; line-height: 1.22; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .surat { border: 1.5px solid #111827; min-height: 10.5cm; padding: 2.5mm 3mm 2mm; display: flex; flex-direction: column; }
   .kop { text-align: center; color: #07823a; font-family: "Times New Roman", Times, serif; }
   .kop .yayasan { font-size: 8.5pt; font-weight: 700; letter-spacing: .3px; line-height: 1.15; }
   .kop .mahad { font-size: 13pt; font-weight: 800; letter-spacing: .8px; line-height: 1.12; }
@@ -243,9 +244,10 @@ function htmlSuratInput(r: RekomTersimpan) {
   .ttd { text-align: center; }
   .ruang-ttd { height: 24px; }
   .nama-ttd { font-weight: 700; text-decoration: underline; overflow-wrap: anywhere; }
-  .petugas { margin-top: 5px; padding-top: 3px; border-top: 1px solid #d1d5db; font-size: 6.8pt; color: #6b7280; }
+  .petugas { margin-top: auto; padding-top: 3px; border-top: 1px solid #d1d5db; font-size: 6.8pt; color: #6b7280; }
 </style></head>
 <body>
+  <div class="surat">
   <div class="kop">
     <div class="yayasan">YAYASAN PESANTREN INDONESIA</div>
     <div class="mahad">MA'HAD AL-ZAYTUN</div>
@@ -271,6 +273,7 @@ function htmlSuratInput(r: RekomTersimpan) {
   <div class="tanggal">Al-Zaytun, ${escapeHtml(r.TglRekom)}</div>
   <div class="tanda-tangan">${kolomTandaTangan}</div>
   <div class="petugas">Petugas Rekom: ${escapeHtml(r.PetugasRekom)} &middot; Jam Rekom: ${escapeHtml(r.JamRekom)}</div>
+  </div>
 </body></html>`
 }
 
