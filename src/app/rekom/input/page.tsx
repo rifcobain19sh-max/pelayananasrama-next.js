@@ -441,7 +441,7 @@ export default function InputRekomPage() {
               }}
             >
               {j === 'pendidik'
-                ? 'Pendidik / Guru'
+                ? 'Guru'
                 : j === 'khusus'
                   ? 'Khusus'
                   : j === 'mudabbir'
