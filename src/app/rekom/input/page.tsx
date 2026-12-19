@@ -56,6 +56,213 @@ function formatBerangkatKembali(nilai: string) {
   return `${formatTanggalIndonesia(tanggal)} ${(jam || '').slice(0, 5).replace(':', '.')}`
 }
 
+type RekomTersimpan = {
+  Jenis: Jenis
+  NoRekom: string
+  Id: string
+  Nama: string
+  Gender: string
+  Tingkat: string
+  Kelas: string
+  Asal: string
+  Kamar: string
+  Asrama: string
+  Instansi: string
+  Tujuan: string
+  Berangkat: string
+  Kembali: string
+  TglRekom: string
+  JamRekom: string
+  KetRekom: string
+  Jabatan: string
+  Pejabat: string
+  Validasi: string
+  Validator: string
+  PetugasRekom: string
+}
+
+function escapeHtml(nilai: string) {
+  return String(nilai || '-')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+}
+
+function htmlSuratInput(r: RekomTersimpan) {
+  if (r.Jenis === 'mudabbir') {
+    const sekarang = new Date()
+    const waktuCetak = `${pad(sekarang.getHours())}.${pad(sekarang.getMinutes())}.${pad(sekarang.getSeconds())}`
+    const kopAsrama =
+      r.Asrama.toUpperCase() === 'PERSAHABATAN'
+        ? 'MANAJEMEN ASRAMA 130 PERSAHABATAN'
+        : `MANAJEMEN ASRAMA ${r.Asrama.toUpperCase()}`
+    const baris: [string, string][] = [
+      ['Nama', r.Nama],
+      ['No.Induk', r.Id],
+      ['Gender', r.Gender],
+      ['Kamar', `${r.Kamar} ${r.Asrama}`.trim()],
+      ['Tingkat', `${r.Tingkat} ${r.Kelas}`.trim()],
+      ['Tujuan', r.Tujuan],
+      ['Berangkat', r.Berangkat],
+      ['Kembali', r.Kembali],
+      ['Keperluan', r.KetRekom],
+    ]
+    const isiBaris = baris
+      .map(
+        ([label, nilai]) =>
+          `<tr><td class="label">${escapeHtml(label)}</td><td class="titik">:</td><td>${escapeHtml(nilai)}</td></tr>`
+      )
+      .join('')
+
+    return `<!doctype html>
+<html lang="id"><head><meta charset="utf-8" /><title>${escapeHtml(r.NoRekom)}</title>
+<style>
+  @page { size: 10.7cm 11cm; margin: 3mm; }
+    * { box-sizing: border-box; }
+  body { margin: 0; color: #111827; font-family: "Times New Roman", Times, serif; font-size: 9pt; line-height: 1.25; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .surat { border: 1.5px solid #111827; min-height: 9.7cm; padding: 8px 11px 7px; display: flex; flex-direction: column; }
+  .kop { text-align: center; color: #07823a; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; font-weight: 800; letter-spacing: .4px; }
+  .bismillah { text-align: center; font-size: 11pt; margin: 5px 0 3px; }
+  .judul { text-align: center; font-size: 10.5pt; font-weight: 800; text-decoration: underline; letter-spacing: .3px; }
+  .nomor { text-align: center; margin: 2px 0 7px; }
+  table { width: 100%; border-collapse: collapse; }
+  td { vertical-align: top; padding: 1px 0; }
+  td.label { width: 72px; }
+  td.titik { width: 12px; text-align: center; }
+  .hamdalah { text-align: center; font-size: 10.5pt; margin: 8px 0 4px; }
+  .bawah { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .ttd { width: 45mm; text-align: center; }
+  .ruang-ttd { height: 28px; }
+  .nama-ttd { font-weight: 700; text-decoration: underline; }
+  .footer { margin-top: auto; padding-top: 5px; display: flex; justify-content: space-between; gap: 10px; font-size: 7.5pt; }
+</style></head>
+<body><div class="surat">
+  <div class="kop">${escapeHtml(kopAsrama)}</div>
+  <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+  <div class="judul">SURAT IZIN KELUAR KAMPUS</div>
+  <div class="nomor">No : ${escapeHtml(r.NoRekom)}</div>
+  <div>Diberikan kepada :</div>
+  <table>${isiBaris}</table>
+  <div class="hamdalah">وَالْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ</div>
+  <div class="bawah">
+    <div>Al-Zaytun, ${escapeHtml(r.TglRekom)}</div>
+    <div class="ttd">
+      <div>Mengetahui,</div>
+      <div>Ketua MPAP</div>
+      <div class="ruang-ttd"></div>
+      <div class="nama-ttd">Dr. Ali Aminulloh, MPdI., M.E.</div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Admin : ${escapeHtml(r.PetugasRekom)}</span>
+    <span>Waktu Cetak : ${waktuCetak}</span>
+  </div>
+</div></body></html>`
+  }
+
+  const penanda: { jabatan: string; nama: string }[] = []
+  if (r.Jenis === 'pendidik' || r.Jenis === 'khusus') {
+    penanda.push({ jabatan: r.Jabatan || 'Mudabbir', nama: r.Pejabat })
+    if (r.Jenis === 'pendidik' && r.Validator) {
+      penanda.push({ jabatan: r.Validasi || 'Kepala Madrasah', nama: r.Validator })
+    }
+    if (r.Jenis === 'pendidik' && r.Kelas.toUpperCase() !== 'ANDALAN') {
+      penanda.push({ jabatan: 'Ketua MPAP', nama: 'Dr. Ali Aminulloh, MPdI., M.E.' })
+    }
+  } else {
+    penanda.push({ jabatan: 'Petugas Piket', nama: r.PetugasRekom })
+  }
+
+  const judulSurat =
+    r.Jenis === 'siswa' ? 'SURAT IZIN KELUAR ASRAMA' : 'SURAT IZIN KELUAR KAMPUS'
+  const tingkatKelas =
+    r.Jenis === 'siswa' ? `${r.Tingkat || '-'} / ${r.Kelas || '-'}` : `${r.Tingkat || '-'} - ${r.Kelas || '-'}`
+  const barisKeperluan: [string, string][] =
+    r.Jenis === 'siswa'
+      ? [['Keterangan', r.KetRekom]]
+      : [
+          ['Tujuan', r.Tujuan],
+          ['Berangkat', r.Berangkat],
+          ['Kembali', r.Kembali],
+          ['Keterangan', r.KetRekom],
+        ]
+  const tabelKeperluan = barisKeperluan
+    .map(
+      ([label, nilai]) =>
+        `<tr><td class="label">${escapeHtml(label)}</td><td class="titik">:</td><td>${escapeHtml(nilai)}</td></tr>`
+    )
+    .join('')
+  const kolomTandaTangan = penanda
+    .map(
+      (p) => `
+        <div class="ttd">
+          <div>${escapeHtml(p.jabatan)},</div>
+          <div class="ruang-ttd"></div>
+          <div class="nama-ttd">${escapeHtml(p.nama || '................................')}</div>
+        </div>`
+    )
+    .join('')
+
+  return `<!doctype html>
+<html lang="id"><head><meta charset="utf-8" /><title>${escapeHtml(r.NoRekom)}</title>
+<style>
+  @page { size: 10.7cm 11cm; margin: 4mm 5mm; }
+    * { box-sizing: border-box; }
+  body { margin: 0; color: #111827; font-family: Arial, Helvetica, sans-serif; font-size: 8.4pt; line-height: 1.22; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .kop { text-align: center; color: #07823a; font-family: "Times New Roman", Times, serif; }
+  .kop .yayasan { font-size: 8.5pt; font-weight: 700; letter-spacing: .3px; line-height: 1.15; }
+  .kop .mahad { font-size: 13pt; font-weight: 800; letter-spacing: .8px; line-height: 1.12; }
+  .kop .asrama { font-size: 8.5pt; font-weight: 700; text-transform: uppercase; line-height: 1.15; }
+  .garis { border-top: 2.5px solid #07823a; border-bottom: 1px solid #07823a; height: 3px; margin: 5px 0 8px; }
+  .judul { text-align: center; margin-bottom: 7px; font-family: "Times New Roman", Times, serif; }
+  .judul h1 { font-size: 10.5pt; margin: 0; text-decoration: underline; letter-spacing: .3px; line-height: 1.15; }
+  .judul .nomor { margin-top: 2px; font-size: 8.6pt; }
+  p { margin: 0 0 5px; }
+  .identitas { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 2px; margin-bottom: 7px; }
+  .identitas .full { grid-column: 1 / -1; }
+  .identitas span { font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 6px; }
+  td { vertical-align: top; padding: 1px 0; }
+  td.label { width: 72px; font-weight: 700; }
+  td.titik { width: 12px; text-align: center; }
+  .tanggal { text-align: right; margin: 5px 0 2px; }
+  .tanda-tangan { display: grid; grid-template-columns: repeat(${penanda.length}, 1fr); gap: 8px; font-size: 7.9pt; ${penanda.length === 1 ? 'width: 43mm; margin-left: auto;' : ''} }
+  .ttd { text-align: center; }
+  .ruang-ttd { height: 24px; }
+  .nama-ttd { font-weight: 700; text-decoration: underline; overflow-wrap: anywhere; }
+  .petugas { margin-top: 5px; padding-top: 3px; border-top: 1px solid #d1d5db; font-size: 6.8pt; color: #6b7280; }
+</style></head>
+<body>
+  <div class="kop">
+    <div class="yayasan">YAYASAN PESANTREN INDONESIA</div>
+    <div class="mahad">MA'HAD AL-ZAYTUN</div>
+    <div class="asrama">Asrama ${escapeHtml(r.Asrama)}</div>
+  </div>
+  <div class="garis"></div>
+  <div class="judul">
+    <h1>${judulSurat}</h1>
+    <div class="nomor">Nomor: ${escapeHtml(r.NoRekom)}</div>
+  </div>
+  <p>Diberikan izin kepada:</p>
+  <div class="identitas">
+    <div class="full"><span>Nama</span> : <strong>${escapeHtml(r.Nama)}</strong></div>
+    <div><span>ID</span> : ${escapeHtml(r.Id)}</div>
+    <div><span>Tingkat/Kelas</span> : ${escapeHtml(tingkatKelas)}</div>
+    <div><span>Gender</span> : ${escapeHtml(r.Gender)}</div>
+    <div><span>Instansi</span> : ${escapeHtml(r.Instansi)}</div>
+    <div><span>Kamar</span> : ${escapeHtml(`${r.Kamar || '-'} ${r.Asrama || ''}`.trim())}</div>
+    <div><span>Asal</span> : ${escapeHtml(r.Asal)}</div>
+  </div>
+  <table>${tabelKeperluan}</table>
+  <p>Demikian untuk dipergunakan sebagaimana mestinya.</p>
+  <div class="tanggal">Al-Zaytun, ${escapeHtml(r.TglRekom)}</div>
+  <div class="tanda-tangan">${kolomTandaTangan}</div>
+  <div class="petugas">Petugas Rekom: ${escapeHtml(r.PetugasRekom)} &middot; Jam Rekom: ${escapeHtml(r.JamRekom)}</div>
+</body></html>`
+}
+
 export default function InputRekomPage() {
   const [jenis, setJenis] = useState<Jenis>('pendidik')
   const [idInput, setIdInput] = useState('')
@@ -77,6 +284,7 @@ export default function InputRekomPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [sukses, setSukses] = useState('')
+  const [rekomTersimpan, setRekomTersimpan] = useState<RekomTersimpan | null>(null)
 
   useEffect(() => {
     const a: any = getAdmin()
@@ -183,6 +391,7 @@ export default function InputRekomPage() {
     setOrang(null)
     setPejabatKode('')
     setValidatorKode('')
+    setRekomTersimpan(null)
     setError('')
     setSukses('')
   }
@@ -305,19 +514,90 @@ export default function InputRekomPage() {
       const data = await r.json()
       if (!r.ok) throw new Error(data.error || 'Gagal menyimpan rekom')
 
-      setSukses(`Rekom tersimpan dengan NoRekom ${data.noRekom}`)
-      setIdInput('')
-      setOrangList([])
-      setOrang(null)
-      setTujuan('')
-      setBerangkat('')
-      setKembali('')
-      setKet('')
+      setSukses(
+        `Rekom tersimpan dengan NoRekom ${data.noRekom}. Klik Print Rekom untuk mencetak.`
+      )
+      setRekomTersimpan({
+        Jenis: jenis,
+        NoRekom: data.noRekom,
+        Id: orang.Id,
+        Nama: orang.Nama,
+        Gender: orang.Gender || '',
+        Tingkat: orang.Tingkat || '',
+        Kelas: orang.Kelas || '',
+        Asal: orang.Asal || '',
+        Kamar: orang.Kamar || '',
+        Asrama: orang.Asrama || '',
+        Instansi: orang.Instansi || '',
+        Tujuan: jenis !== 'siswa' ? tujuan.trim() : '',
+        Berangkat: jenis !== 'siswa' ? formatBerangkatKembali(berangkat) : '',
+        Kembali: jenis !== 'siswa' ? formatBerangkatKembali(kembali) : '',
+        TglRekom: formatTanggalIndonesia(tglRekomDate),
+        JamRekom: jenis !== 'siswa' ? jam.replace(/:/g, '.') : jam,
+        KetRekom: ket.trim(),
+        Jabatan:
+          jenis === 'pendidik' || jenis === 'khusus'
+            ? pejabat?.JabatanMudabbir || ''
+            : '',
+        Pejabat:
+          jenis === 'pendidik' || jenis === 'khusus'
+            ? pejabat?.NamaMudabbir || ''
+            : '',
+        Validasi: jenis === 'pendidik' && validator ? 'Kepala Madrasah' : '',
+        Validator: jenis === 'pendidik' ? validator?.NamaManajer || '' : '',
+        PetugasRekom: namaAdmin,
+      })
     } catch (e: any) {
       setError(e.message)
     } finally {
       setSaving(false)
     }
+  }
+
+   function resetSemua() {
+    setIdInput('')
+    setOrangList([])
+    setOrang(null)
+    setPejabatKode('')
+    setValidatorKode('')
+    setTujuan('')
+    setBerangkat('')
+    setKembali('')
+    setKet('')
+    setRekomTersimpan(null)
+    setError('')
+    setSukses('')
+  }
+
+  function cetakRekom() {
+    if (!rekomTersimpan) return
+    const iframe = document.createElement('iframe')
+    iframe.style.position = 'fixed'
+    iframe.style.right = '0'
+    iframe.style.bottom = '0'
+    iframe.style.width = '0'
+    iframe.style.height = '0'
+    iframe.style.border = '0'
+    document.body.appendChild(iframe)
+
+    const jendela = iframe.contentWindow
+    if (!jendela) {
+      iframe.remove()
+      setError('Cetak gagal dibuka. Coba klik Print Rekom lagi.')
+      return
+    }
+
+    jendela.document.open()
+    jendela.document.write(htmlSuratInput(rekomTersimpan))
+    jendela.document.close()
+    jendela.onafterprint = () => {
+      iframe.remove()
+      resetSemua()
+    }
+    window.setTimeout(() => {
+      jendela.focus()
+      jendela.print()
+    }, 350)
   }
 
   const inputStyle: CSSProperties = {
@@ -656,21 +936,66 @@ export default function InputRekomPage() {
         <button
           type="button"
           onClick={simpan}
-          disabled={saving || !orang}
+          disabled={saving || !orang || !!rekomTersimpan}
           style={{
             width: '100%',
             padding: '13px 20px',
             borderRadius: 12,
             border: 'none',
-            background: saving || !orang ? '#94a3b8' : '#0e7490',
+            background: saving || !orang || rekomTersimpan ? '#94a3b8' : '#0e7490',
             color: '#fff',
             fontSize: 15,
             fontWeight: 800,
-            cursor: saving || !orang ? 'not-allowed' : 'pointer',
+            cursor: saving || !orang || rekomTersimpan ? 'not-allowed' : 'pointer',
           }}
         >
-          {saving ? 'Menyimpan...' : 'Simpan Rekom'}
+          {saving
+            ? 'Menyimpan...'
+            : rekomTersimpan
+              ? `Sudah Tersimpan ${rekomTersimpan.NoRekom}`
+              : 'Simpan Rekom'}
         </button>
+
+        <button
+          type="button"
+          onClick={cetakRekom}
+          disabled={!rekomTersimpan}
+          style={{
+            width: '100%',
+            marginTop: 10,
+            padding: '13px 20px',
+            borderRadius: 12,
+            border: 'none',
+            background: rekomTersimpan ? '#15803d' : '#cbd5e1',
+            color: '#fff',
+            fontSize: 15,
+            fontWeight: 800,
+            cursor: rekomTersimpan ? 'pointer' : 'not-allowed',
+          }}
+        >
+          {rekomTersimpan ? `Print Rekom ${rekomTersimpan.NoRekom}` : 'Print Rekom'}
+        </button>
+
+        {rekomTersimpan && (
+          <button
+            type="button"
+            onClick={resetSemua}
+            style={{
+              width: '100%',
+              marginTop: 10,
+              padding: '11px 20px',
+              borderRadius: 12,
+              border: '1px solid #cbd5e1',
+              background: '#fff',
+              color: '#334155',
+              fontSize: 14,
+              fontWeight: 800,
+              cursor: 'pointer',
+            }}
+          >
+            Input Baru Tanpa Cetak
+          </button>
+        )}
       </section>
     </main>
   )

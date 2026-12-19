@@ -133,11 +133,174 @@ function penandaTanganSurat(
   return [ketuaMpap]
 }
 
+function htmlSuratMudabbir(r: Rekom) {
+  const sekarang = new Date()
+  const waktuCetak = `${pad(sekarang.getHours())}.${pad(sekarang.getMinutes())}.${pad(
+    sekarang.getSeconds()
+  )}`
+  const kopAsrama =
+    (r.Asrama || '').toUpperCase() === 'PERSAHABATAN'
+      ? 'MANAJEMEN ASRAMA 130 PERSAHABATAN'
+      : `MANAJEMEN ASRAMA ${(r.Asrama || '').toUpperCase()}`
+  const tingkat = `${r.Tingkat || ''} ${r.Kelas || ''}`.trim() || '-'
+  const kamar = `${r.Kamar || ''} ${r.Asrama || ''}`.trim() || '-'
+
+  const baris: [string, string | null][] = [
+    ['Nama', r.Nama],
+    ['No.Induk', r.Id],
+    ['Gender', r.Gender],
+    ['Kamar', kamar],
+    ['Tingkat', tingkat],
+    ['Tujuan', r.Tujuan],
+    ['Berangkat', r.Berangkat],
+    ['Kembali', r.Kembali],
+    ['Keperluan', r.KetRekom],
+  ]
+
+  const isiBaris = baris
+    .map(
+      ([label, nilai]) =>
+        `<tr><td class="label">${escapeHtml(label)}</td><td class="titik">:</td><td>${escapeHtml(nilai)}</td></tr>`
+    )
+    .join('')
+
+  return `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(r.NoRekom)}</title>
+<style>
+  @page { size: 10.7cm 11cm; margin: 3mm; }
+    * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: #111827;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 9pt;
+    line-height: 1.25;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .surat {
+    border: 1.5px solid #111827;
+    min-height: 9.7cm;
+    padding: 8px 11px 7px;
+    display: flex;
+    flex-direction: column;
+  }
+  .kop {
+    text-align: center;
+    color: #07823a;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 10pt;
+    font-weight: 800;
+    letter-spacing: .4px;
+  }
+  .bismillah {
+    text-align: center;
+    font-size: 11pt;
+    margin: 5px 0 3px;
+  }
+  .judul {
+    text-align: center;
+    font-size: 10.5pt;
+    font-weight: 800;
+    text-decoration: underline;
+    letter-spacing: .3px;
+  }
+  .nomor {
+    text-align: center;
+    margin: 2px 0 7px;
+  }
+  .diberikan {
+    margin-bottom: 3px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  td {
+    vertical-align: top;
+    padding: 1px 0;
+  }
+  td.label {
+    width: 72px;
+  }
+  td.titik {
+    width: 12px;
+    text-align: center;
+  }
+  .hamdalah {
+    text-align: center;
+    font-size: 10.5pt;
+    margin: 8px 0 4px;
+  }
+  .bawah {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .ttd {
+    width: 45mm;
+    text-align: center;
+  }
+  .ruang-ttd {
+    height: 28px;
+  }
+  .nama-ttd {
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .footer {
+    margin-top: auto;
+    padding-top: 5px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 7.5pt;
+  }
+  @media print { body { margin: 0; } }
+</style>
+</head>
+<body>
+  <div class="surat">
+    <div class="kop">${escapeHtml(kopAsrama)}</div>
+    <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+    <div class="judul">SURAT IZIN KELUAR KAMPUS</div>
+    <div class="nomor">No : ${escapeHtml(r.NoRekom)}</div>
+
+    <div class="diberikan">Diberikan kepada :</div>
+    <table>${isiBaris}</table>
+
+    <div class="hamdalah">وَالْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ</div>
+
+    <div class="bawah">
+      <div>Al-Zaytun, ${escapeHtml(r.TglRekom)}</div>
+      <div class="ttd">
+        <div>Mengetahui,</div>
+        <div>Ketua MPAP</div>
+        <div class="ruang-ttd"></div>
+        <div class="nama-ttd">Dr. Ali Aminulloh, MPdI., M.E.</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Admin : ${escapeHtml(r.PetugasRekom)}</span>
+      <span>Waktu Cetak : ${waktuCetak}</span>
+    </div>
+  </div>
+</body>
+</html>`
+}
+
 function htmlSuratRekom(
   r: Rekom,
   manajerList: Manajer[],
   mudabbirList: MudabbirMaster[]
 ) {
+  if (r.Jenis === 'mudabbir') return htmlSuratMudabbir(r)
+
   const penanda = penandaTanganSurat(r, manajerList, mudabbirList)
   const judulSurat =
     r.Jenis === 'siswa' ? 'SURAT IZIN KELUAR ASRAMA' : 'SURAT IZIN KELUAR KAMPUS'
@@ -781,10 +944,17 @@ export default function DaftarRekomPage() {
                 ['Tujuan', detail.Tujuan],
                 ['Berangkat', detail.Berangkat],
                 ['Kembali', detail.Kembali],
-                ['Keterangan', detail.KetRekom],
+                [
+                  detail.Jenis === 'mudabbir' ? 'Keperluan' : 'Keterangan',
+                  detail.KetRekom,
+                ],
                 [
                   'Penanda Tangan 1',
-                  detail.Pejabat ? `${detail.Jabatan || ''} : ${detail.Pejabat}` : null,
+                  detail.Jenis === 'mudabbir'
+                    ? 'Ketua MPAP : Dr. Ali Aminulloh, MPdI., M.E.'
+                    : detail.Pejabat
+                      ? `${detail.Jabatan || ''} : ${detail.Pejabat}`
+                      : null,
                 ],
                 [
                   'Penanda Tangan 2',
