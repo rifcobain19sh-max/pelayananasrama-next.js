@@ -167,13 +167,29 @@ export function htmlBuktiTitipan(t: Titipan) {
 }
 
 export function cetakBuktiTitipan(t: Titipan): boolean {
-  const jendela = window.open('', '_blank', 'width=700,height=800')
-  if (!jendela) return false
+  const iframe = document.createElement('iframe')
+  iframe.style.position = 'fixed'
+  iframe.style.right = '0'
+  iframe.style.bottom = '0'
+  iframe.style.width = '0'
+  iframe.style.height = '0'
+  iframe.style.border = '0'
+  document.body.appendChild(iframe)
+
+  const jendela = iframe.contentWindow
+  if (!jendela) {
+    iframe.remove()
+    return false
+  }
+
   jendela.document.open()
   jendela.document.write(htmlBuktiTitipan(t))
   jendela.document.close()
   jendela.focus()
-  window.setTimeout(() => jendela.print(), 350)
+  window.setTimeout(() => {
+    jendela.print()
+    window.setTimeout(() => iframe.remove(), 1000)
+  }, 350)
   return true
 }
 
