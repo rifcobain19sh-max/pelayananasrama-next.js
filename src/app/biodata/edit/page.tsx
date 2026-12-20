@@ -1,8 +1,10 @@
+
 'use client'
 
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { getAdmin } from '@/lib/auth'
+import { cetakBiodata, type BiodataDaftar } from '@/lib/biodata'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.pelayananasrama.my.id'
 const LEVEL_BOLEH = ['creator', 'supervisor', 'administrator']
@@ -34,30 +36,7 @@ function tabDariKunci(kunci: string): NamaTab {
 }
 
 function labelDariKunci(kunci: string) {
-  const khusus: Record<string, string> = {
-    NISM: 'NISM',
-    NISN: 'NISN',
-    NISMIAZ: 'NIS MI Al-Zaytun',
-    NoKK: 'No. KK',
-    Anakke: 'Anak Ke',
-    'Cita-cita': 'Cita-Cita',
-    AyahKandung_NamaAyah: 'Nama Ayah',
-    IbuKandung_NamaIbu: 'Nama Ibu',
-    AyahKandung_Penghasilanrata2perbulan: 'Penghasilan Rata-Rata per Bulan',
-    IbuKandung_Penghasilanrata2perbulan: 'Penghasilan Rata-Rata per Bulan',
-    AyahKandung_Statustempattinggal: 'Status Tempat Tinggal',
-    IbuKandung_Statustempattinggal: 'Status Tempat Tinggal',
-    'AyahKandung_Kab/Kota': 'Kab/Kota',
-    'IbuKandung_Kab/Kota': 'Kab/Kota',
-    AyahKandung_NoHP: 'No. HP',
-    IbuKandung_NoHP: 'No. HP',
-    'AsalSekolah_MI/SD': 'MI/SD',
-    AsalSekolah_NPSN: 'NPSN',
-  }
-  if (khusus[kunci]) return khusus[kunci]
-
-  const tanpaAwalan = kunci.replace(/^(AyahKandung|IbuKandung|AsalSekolah)_/, '')
-  const bersih = tanpaAwalan
+  const bersih = kunci
     .replace(/_/g, ' ')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/\s+/g, ' ')
@@ -66,7 +45,7 @@ function labelDariKunci(kunci: string) {
     .split(' ')
     .map((kata) => {
       const atas = kata.toUpperCase()
-      if (['NIS', 'NIK', 'KK', 'HP', 'RT', 'RW', 'ID', 'NPSN'].includes(atas)) return atas
+      if (['NIS', 'NIK', 'KK', 'HP', 'RT', 'RW', 'ID'].includes(atas)) return atas
       return kata.charAt(0).toUpperCase() + kata.slice(1)
     })
     .join(' ')
@@ -92,6 +71,7 @@ export default function EditBiodataPage() {
   const [tabAktif, setTabAktif] = useState<NamaTab>('Data Pelajar')
   const [loading, setLoading] = useState(false)
   const [menyimpan, setMenyimpan] = useState(false)
+  const [mencetak, setMencetak] = useState(false)
   const [error, setError] = useState('')
   const [sukses, setSukses] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -241,6 +221,43 @@ export default function EditBiodataPage() {
     } finally {
       window.clearTimeout(timer)
       setMenyimpan(false)
+    }
+  }
+
+  async function cetakSatu() {
+    if (!nisAktif || mencetak) return
+    if (berubah) {
+      setError('Ada perubahan yang belum disimpan. Klik Simpan Perubahan dulu, baru cetak.')
+      return
+    }
+    setMencetak(true)
+    setError('')
+    setSukses('')
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => controller.abort(), 15000)
+    try {
+      const params = new URLSearchParams({ kodeAdmin, q: nisAktif })
+      const r = await fetch(`${API}/api/biodata/daftar?${params.toString()}`, {
+        signal: controller.signal,
+      })
+      const data = await r.json()
+      if (!r.ok) throw new Error(data.error || 'Gagal menyiapkan cetak biodata')
+      const list: BiodataDaftar[] = Array.isArray(data) ? data : []
+      const cocok =
+        list.find((x) => String(x.nis).trim().toUpperCase() === nisAktif) || null
+      if (!cocok) throw new Error(`NIS ${nisAktif} tidak ditemukan untuk dicetak`)
+      if (!cetakBiodata([cocok], API)) {
+        throw new Error('Gagal membuka cetak biodata')
+      }
+    } catch (e: any) {
+      setError(
+        e?.name === 'AbortError'
+          ? 'Server terlalu lama menjawab (lebih dari 15 detik) saat menyiapkan cetak.'
+          : e.message
+      )
+    } finally {
+      window.clearTimeout(timer)
+      setMencetak(false)
     }
   }
 
@@ -507,6 +524,18 @@ export default function EditBiodataPage() {
             </button>
             <button
               type="button"
+              style={{
+                ...tombolUtama,
+                background: mencetak ? '#94a3b8' : '#0b2a4a',
+                cursor: mencetak ? 'not-allowed' : 'pointer',
+              }}
+              onClick={cetakSatu}
+              disabled={mencetak}
+            >
+              {mencetak ? 'Menyiapkan Cetak...' : 'Cetak Biodata Ini'}
+            </button>
+            <button
+              type="button"
               style={tombolKedua}
               onClick={() => {
                 setForm(awal)
@@ -522,3 +551,4 @@ export default function EditBiodataPage() {
     </main>
   )
 }
+
