@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import Link from 'next/link'
+import Image from 'next/image'
 import { getAdmin, logoutAdmin } from '@/lib/auth'
 import type { AdminSession } from '@/lib/auth'
 
@@ -61,10 +61,18 @@ export default function Topbar(props: TopbarProps) {
               <div style={{ fontWeight: 700, fontSize: 14 }}>{admin.NamaAdmin}</div>
               <div style={{ fontSize: 12, color: '#6B7280' }}>{admin.LevelAdmin} • {admin.AsramaAdmin}</div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <Link href="/ganti-password" style={{ border: 'none', background: '#0F766E', color: '#fff', borderRadius: 8, padding: '7px 14px', cursor: 'pointer', textDecoration: 'none', fontSize: 14, fontWeight: 700, textAlign: 'center', whiteSpace: 'nowrap' }}>Ganti Password</Link>
-              <button onClick={logoutAdmin} style={{ border: 'none', background: '#8B0000', color: '#FFFFFF', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', fontWeight: 700 }}>Logout</button>
-            </div>
+            <button onClick={logoutAdmin} style={{ border: 'none', background: '#8B0000', color: '#FFFFFF', borderRadius: 10, padding: '8px 14px 8px 10px', cursor: 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
+              <span style={{ width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.94)', borderRadius: 8, flexShrink: 0 }}>
+                <Image
+                  src="/icons/log-out.png"
+                  alt=""
+                  width={20}
+                  height={20}
+                  style={{ width: 20, height: 20, objectFit: 'contain', display: 'block' }}
+                />
+              </span>
+              Logout
+            </button>
           </div>
 
           {/* HP: cuma avatar, diklik muncul dropdown full */}
@@ -74,8 +82,18 @@ export default function Topbar(props: TopbarProps) {
               <div style={{ position: 'absolute', right: 0, top: 46, width: 220, background: '#fff', border: '1px solid #E5E7EB', borderRadius: 10, boxShadow: '0 10px 30px rgba(0,0,0,0.15)', padding: 12, zIndex: 99 }}>
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{admin.NamaAdmin}</div>
                 <div style={{ fontSize: 12, color: '#6B7280', marginBottom: 12 }}>{admin.LevelAdmin} • {admin.AsramaAdmin}</div>
-                <Link href="/ganti-password" onClick={() => setOpen(false)} style={{ display: 'block', background: '#0F766E', color: '#fff', borderRadius: 8, padding: '8px 12px', textDecoration: 'none', fontSize: 14, fontWeight: 700, textAlign: 'center', marginBottom: 8 }}>Ganti Password</Link>
-                <button onClick={logoutAdmin} style={{ width: '100%', border: 'none', background: '#8B0000', color: '#fff', borderRadius: 8, padding: '8px 12px', cursor: 'pointer', fontWeight: 700 }}>Logout</button>
+                <button onClick={logoutAdmin} style={{ width: '100%', border: 'none', background: '#8B0000', color: '#fff', borderRadius: 10, padding: '8px 12px', cursor: 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                  <span style={{ width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.94)', borderRadius: 8, flexShrink: 0 }}>
+                    <Image
+                      src="/icons/log-out.png"
+                      alt=""
+                      width={20}
+                      height={20}
+                      style={{ width: 20, height: 20, objectFit: 'contain', display: 'block' }}
+                    />
+                  </span>
+                  Logout
+                </button>
               </div>
             )}
           </div>
