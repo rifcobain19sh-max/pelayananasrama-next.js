@@ -1,4 +1,3 @@
-
 'use client'
 
 import Link from 'next/link'
@@ -35,7 +34,30 @@ function tabDariKunci(kunci: string): NamaTab {
 }
 
 function labelDariKunci(kunci: string) {
-  const bersih = kunci
+  const khusus: Record<string, string> = {
+    NISM: 'NISM',
+    NISN: 'NISN',
+    NISMIAZ: 'NIS MI Al-Zaytun',
+    NoKK: 'No. KK',
+    Anakke: 'Anak Ke',
+    'Cita-cita': 'Cita-Cita',
+    AyahKandung_NamaAyah: 'Nama Ayah',
+    IbuKandung_NamaIbu: 'Nama Ibu',
+    AyahKandung_Penghasilanrata2perbulan: 'Penghasilan Rata-Rata per Bulan',
+    IbuKandung_Penghasilanrata2perbulan: 'Penghasilan Rata-Rata per Bulan',
+    AyahKandung_Statustempattinggal: 'Status Tempat Tinggal',
+    IbuKandung_Statustempattinggal: 'Status Tempat Tinggal',
+    'AyahKandung_Kab/Kota': 'Kab/Kota',
+    'IbuKandung_Kab/Kota': 'Kab/Kota',
+    AyahKandung_NoHP: 'No. HP',
+    IbuKandung_NoHP: 'No. HP',
+    'AsalSekolah_MI/SD': 'MI/SD',
+    AsalSekolah_NPSN: 'NPSN',
+  }
+  if (khusus[kunci]) return khusus[kunci]
+
+  const tanpaAwalan = kunci.replace(/^(AyahKandung|IbuKandung|AsalSekolah)_/, '')
+  const bersih = tanpaAwalan
     .replace(/_/g, ' ')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/\s+/g, ' ')
@@ -44,7 +66,7 @@ function labelDariKunci(kunci: string) {
     .split(' ')
     .map((kata) => {
       const atas = kata.toUpperCase()
-      if (['NIS', 'NIK', 'KK', 'HP', 'RT', 'RW', 'ID'].includes(atas)) return atas
+      if (['NIS', 'NIK', 'KK', 'HP', 'RT', 'RW', 'ID', 'NPSN'].includes(atas)) return atas
       return kata.charAt(0).toUpperCase() + kata.slice(1)
     })
     .join(' ')
@@ -500,4 +522,3 @@ export default function EditBiodataPage() {
     </main>
   )
 }
-
