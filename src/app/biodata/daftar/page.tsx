@@ -1,48 +1,73 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { getAdmin } from '@/lib/auth'
-import {
-  cetakBiodata,
-  type BiodataDaftar,
-  type BiodataFilterOptions,
-} from '@/lib/biodata'
+import { cetakBiodata, type BiodataDaftar } from '@/lib/biodata'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.pelayananasrama.my.id'
 const LEVEL_BOLEH = ['creator', 'supervisor', 'administrator']
 
-export default function DaftarBiodataPage() {
+function FotoBiodata({
+  r,
+  lebar,
+  tinggi,
+}: {
+  r: BiodataDaftar
+  lebar: number
+  tinggi: number
+}) {
+  return (
+    <div
+      style={{
+        width: lebar,
+        height: tinggi,
+        borderRadius: 10,
+        background: '#f1f5f9',
+        border: '1px solid #e2e8f0',
+        overflow: 'hidden',
+        flex: '0 0 auto',
+      }}
+    >
+      <img
+        key={r.nis}
+        src={`${API}/reload/${encodeURIComponent(r.nis)}.jpg`}
+        alt=""
+        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+        onError={(e) => {
+          const img = e.currentTarget
+          if (!img.dataset.coba) {
+            img.dataset.coba = '1'
+            img.src = `${API}/reload/${encodeURIComponent(
+              r.idSantri || (/^D/i.test(r.nis) ? r.nis : `D${r.nis}`)
+            )}.jpg`
+          } else {
+            img.style.display = 'none'
+          }
+        }}
+      />
+    </div>
+  )
+}
+
+export default function InputCetakBiodataPage() {
   const [kodeAdmin, setKodeAdmin] = useState('')
   const [levelAdmin, setLevelAdmin] = useState('')
-  const [asramaAdmin, setAsramaAdmin] = useState('')
   const [aksesSiap, setAksesSiap] = useState(false)
 
-  const [options, setOptions] = useState<BiodataFilterOptions>({
-    asrama: [],
-    tingkat: [],
-    kelas: [],
-    kamar: [],
-    koordinator: [],
-  })
-  const [asrama, setAsrama] = useState('')
-  const [tingkat, setTingkat] = useState('')
-  const [kelas, setKelas] = useState('')
-  const [kamar, setKamar] = useState('')
-  const [koordinator, setKoordinator] = useState('')
-  const [search, setSearch] = useState('')
-
-  const [data, setData] = useState<BiodataDaftar[]>([])
-  const [terpilih, setTerpilih] = useState<string[]>([])
+  const [nisInput, setNisInput] = useState('')
+  const [hasil, setHasil] = useState<BiodataDaftar | null>(null)
+  const [daftarCetak, setDaftarCetak] = useState<BiodataDaftar[]>([])
   const [loading, setLoading] = useState(false)
-  const [sudahTampil, setSudahTampil] = useState(false)
   const [error, setError] = useState('')
+  const [sukses, setSukses] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const boleh = LEVEL_BOLEH.includes(levelAdmin)
-  const bolehSemuaAsrama =
-    levelAdmin === 'creator' ||
-    levelAdmin === 'supervisor' ||
-    asramaAdmin === 'Semua'
+  const jumlahHalaman = Math.ceil(daftarCetak.length / 4)
+  const hasilSudahDipilih = hasil
+    ? daftarCetak.some((r) => r.nis === hasil.nis)
+    : false
 
   useEffect(() => {
     const a: any = getAdmin()
@@ -50,132 +75,119 @@ export default function DaftarBiodataPage() {
       setKodeAdmin(
         String(a.KodeAdmin || a.kodeAdmin || a.Kode || a.kode || a.Username || a.username || '').trim()
       )
-      const level = String(a.LevelAdmin || a.levelAdmin || '').trim().toLowerCase()
-      const asramaLogin = String(a.AsramaAdmin || a.asramaAdmin || '').trim()
-      setLevelAdmin(level)
-      setAsramaAdmin(asramaLogin)
-      if (level === 'administrator' && asramaLogin && asramaLogin !== 'Semua') {
-        setAsrama(asramaLogin)
-      }
+      setLevelAdmin(String(a.LevelAdmin || a.levelAdmin || '').trim().toLowerCase())
     }
     setAksesSiap(true)
   }, [])
 
-  async function loadOptions() {
-    const r = await fetch(
-      `${API}/api/biodata/filter-options?kodeAdmin=${encodeURIComponent(kodeAdmin)}`
-    )
-    const hasil = await r.json()
-    if (!r.ok) throw new Error(hasil.error || 'Gagal memuat filter biodata')
-    setOptions({
-      asrama: hasil.asrama || [],
-      tingkat: hasil.tingkat || [],
-      kelas: hasil.kelas || [],
-      kamar: hasil.kamar || [],
-      koordinator: hasil.koordinator || [],
-    })
+  useEffect(() => {
+    if (aksesSiap && boleh) inputRef.current?.focus()
+  }, [aksesSiap, boleh])
+
+  function fokusInput() {
+    window.setTimeout(() => inputRef.current?.focus(), 50)
   }
 
-  async function loadData() {
-    if (loading) return
+  async function cari() {
+    const nis = nisInput.trim().toUpperCase().replace(/^D(?=\d)/, '')
+    if (!nis) {
+      setError('Ketik NIS dulu')
+      fokusInput()
+      return
+    }
     if (!kodeAdmin) {
       setError('KodeAdmin login tidak terbaca, coba logout lalu login lagi')
       return
     }
+    if (loading) return
+
     setLoading(true)
     setError('')
+    setSukses('')
+    setHasil(null)
     const controller = new AbortController()
-    const timer = window.setTimeout(() => controller.abort(), 20000)
+    const timer = window.setTimeout(() => controller.abort(), 15000)
     try {
-      const params = new URLSearchParams({ kodeAdmin })
-      if (asrama) params.set('asrama', asrama)
-      if (tingkat) params.set('tingkat', tingkat)
-      if (kelas) params.set('kelas', kelas)
-      if (kamar) params.set('kamar', kamar)
-      if (koordinator) params.set('koordinator', koordinator)
-      if (search.trim()) params.set('q', search.trim())
-
+      const params = new URLSearchParams({ kodeAdmin, q: nis })
       const r = await fetch(`${API}/api/biodata/daftar?${params.toString()}`, {
         signal: controller.signal,
       })
-      const hasil = await r.json()
-      if (!r.ok) throw new Error(hasil.error || 'Gagal memuat daftar biodata')
-      setData(Array.isArray(hasil) ? hasil : [])
-      setSudahTampil(true)
+      const data = await r.json()
+      if (!r.ok) throw new Error(data.error || 'Gagal mencari biodata')
+      const list: BiodataDaftar[] = Array.isArray(data) ? data : []
+      const cocok =
+        list.find((x) => String(x.nis).trim().toUpperCase() === nis) || null
+      if (!cocok) {
+        throw new Error(`NIS ${nis} tidak ditemukan di biodata`)
+      }
+      setHasil(cocok)
     } catch (e: any) {
       setError(
         e?.name === 'AbortError'
-          ? 'Server terlalu lama menjawab (lebih dari 20 detik). Query daftar biodata di backend perlu diperbaiki.'
+          ? 'Server terlalu lama menjawab (lebih dari 15 detik) saat mencari NIS ini.'
           : e.message
       )
-      setData([])
-      setSudahTampil(false)
     } finally {
       window.clearTimeout(timer)
       setLoading(false)
     }
   }
 
-  useEffect(() => {
-    if (!aksesSiap || !boleh || !kodeAdmin) return
-    loadOptions().catch((e: any) => setError(e.message))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aksesSiap, boleh, kodeAdmin])
-
-  const dataTerpilih = useMemo(
-    () => data.filter((r) => terpilih.includes(r.nis)),
-    [data, terpilih]
-  )
-
-  const semuaTerpilih =
-    data.length > 0 && data.every((r) => terpilih.includes(r.nis))
-
-  function gantiFilter(setter: (nilai: string) => void, nilai: string) {
-    setter(nilai)
-    setTerpilih([])
-    setData([])
-    setSudahTampil(false)
-  }
-
-  function togglePilih(nis: string) {
-    setTerpilih((lama) =>
-      lama.includes(nis) ? lama.filter((x) => x !== nis) : [...lama, nis]
+  function pilih() {
+    if (!hasil) return
+    if (hasilSudahDipilih) {
+      setError(`${hasil.nama || hasil.nis} sudah ada di daftar cetak`)
+      return
+    }
+    const baru = [...daftarCetak, hasil]
+    setDaftarCetak(baru)
+    setSukses(
+      `${hasil.nama || hasil.nis} masuk daftar cetak. Sekarang ${baru.length} biodata, ${Math.ceil(baru.length / 4)} halaman A4.`
     )
+    setError('')
+    setHasil(null)
+    setNisInput('')
+    fokusInput()
   }
 
-  function togglePilihSemua() {
-    setTerpilih(semuaTerpilih ? [] : data.map((r) => r.nis))
+  function batal() {
+    setHasil(null)
+    setNisInput('')
+    setError('')
+    setSukses('')
+    fokusInput()
   }
 
-  function resetFilter() {
-    if (bolehSemuaAsrama) setAsrama('')
-    setTingkat('')
-    setKelas('')
-    setKamar('')
-    setKoordinator('')
-    setSearch('')
-    setTerpilih([])
-    setData([])
-    setSudahTampil(false)
+  function hapus(nis: string) {
+    setDaftarCetak((lama) => lama.filter((r) => r.nis !== nis))
+    setSukses('')
+    fokusInput()
   }
 
-  function cetak(rows: BiodataDaftar[]) {
-    if (!rows.length) {
-      setError('Tidak ada data yang dipilih untuk dicetak')
+  function kosongkan() {
+    setDaftarCetak([])
+    setSukses('')
+    fokusInput()
+  }
+
+  function cetak() {
+    if (!daftarCetak.length) {
+      setError('Daftar cetak masih kosong. Cari NIS lalu klik Pilih dulu.')
+      fokusInput()
       return
     }
     setError('')
-    if (!cetakBiodata(rows, API)) {
+    if (!cetakBiodata(daftarCetak, API)) {
       setError('Gagal membuka cetak biodata')
     }
   }
 
   const inputStyle: CSSProperties = {
     width: '100%',
-    padding: '10px 12px',
+    padding: '12px 14px',
     border: '1px solid #cbd5e1',
     borderRadius: 10,
-    fontSize: 14,
+    fontSize: 16,
     background: '#fff',
     boxSizing: 'border-box',
   }
@@ -209,11 +221,11 @@ export default function DaftarBiodataPage() {
   const tdStyle: CSSProperties = {
     padding: '12px 14px',
     borderBottom: '1px solid #e2e8f0',
-    verticalAlign: 'top',
+    verticalAlign: 'middle',
     fontSize: 14,
   }
   const tombolUtama: CSSProperties = {
-    padding: '11px 18px',
+    padding: '12px 20px',
     borderRadius: 10,
     border: 'none',
     background: '#0b2a4a',
@@ -221,20 +233,29 @@ export default function DaftarBiodataPage() {
     fontWeight: 800,
     cursor: 'pointer',
   }
-  const tombolKedua: CSSProperties = {
-    padding: '11px 18px',
+  const tombolPilih: CSSProperties = {
+    padding: '12px 22px',
     borderRadius: 10,
-    border: '1px solid #0e7490',
+    border: 'none',
+    background: '#0e7490',
+    color: '#fff',
+    fontWeight: 800,
+    cursor: 'pointer',
+  }
+  const tombolBatal: CSSProperties = {
+    padding: '12px 22px',
+    borderRadius: 10,
+    border: '1px solid #cbd5e1',
     background: '#fff',
-    color: '#0e7490',
+    color: '#475569',
     fontWeight: 800,
     cursor: 'pointer',
   }
 
   if (aksesSiap && !boleh) {
     return (
-      <main style={{ maxWidth: 1240, margin: '0 auto', padding: 24, color: '#0f172a' }}>
-        <h1 style={{ fontSize: 26, margin: '0 0 6px' }}>Daftar Biodata</h1>
+      <main style={{ maxWidth: 980, margin: '0 auto', padding: 24, color: '#0f172a' }}>
+        <h1 style={{ fontSize: 26, margin: '0 0 6px' }}>Input Cetak Biodata</h1>
         <div style={{ ...cardStyle, background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}>
           Halaman Biodata hanya untuk Creator, Supervisor, dan Administrator.
         </div>
@@ -243,25 +264,7 @@ export default function DaftarBiodataPage() {
   }
 
   return (
-    <main style={{ maxWidth: 1240, margin: '0 auto', padding: 24, color: '#0f172a' }}>
-      <style>{`
-        @media (min-width: 768px) {
-          .biodata-aksi-head {
-            position: sticky;
-            right: 0;
-            z-index: 3;
-            box-shadow: -6px 0 8px rgba(15, 23, 42, 0.12);
-          }
-          .biodata-aksi {
-            position: sticky;
-            right: 0;
-            z-index: 2;
-            background: #fff;
-            box-shadow: -6px 0 8px rgba(15, 23, 42, 0.08);
-          }
-        }
-      `}</style>
-
+    <main style={{ maxWidth: 980, margin: '0 auto', padding: 24, color: '#0f172a' }}>
       <div
         style={{
           display: 'flex',
@@ -273,9 +276,10 @@ export default function DaftarBiodataPage() {
         }}
       >
         <div>
-          <h1 style={{ fontSize: 26, margin: '0 0 6px' }}>Daftar Biodata</h1>
+          <h1 style={{ fontSize: 26, margin: '0 0 6px' }}>Input Cetak Biodata</h1>
           <p style={{ margin: 0, color: '#64748b' }}>
-            1. Pilih filter atau cari NIS/Nama. 2. Klik Tampilkan. 3. Centang pelajar. 4. Klik Cetak Terpilih.
+            Ketik NIS, periksa biodatanya. Cocok klik Pilih, tidak cocok klik Batal.
+            Ulangi sampai daftar cetak cukup, lalu klik Cetak.
           </p>
         </div>
         <Link
@@ -298,215 +302,180 @@ export default function DaftarBiodataPage() {
           {error}
         </div>
       )}
+      {sukses && (
+        <div style={{ ...cardStyle, background: '#f0fdf4', borderColor: '#bbf7d0', color: '#166534' }}>
+          {sukses}
+        </div>
+      )}
+
+      <section style={cardStyle}>
+        <label style={labelStyle}>NIS</label>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <input
+            ref={inputRef}
+            style={{ ...inputStyle, flex: '1 1 280px' }}
+            value={nisInput}
+            onChange={(e) => setNisInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') cari()
+            }}
+            placeholder="Contoh 20240002"
+            inputMode="numeric"
+          />
+          <button
+            type="button"
+            style={{ ...tombolUtama, background: loading ? '#94a3b8' : '#0b2a4a' }}
+            onClick={cari}
+            disabled={loading}
+          >
+            {loading ? 'Mencari...' : 'Cari NIS'}
+          </button>
+        </div>
+
+        {hasil && (
+          <div style={{ marginTop: 20 }}>
+            <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
+              <FotoBiodata r={hasil} lebar={120} tinggi={160} />
+              <div
+                style={{
+                  flex: '1 1 420px',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: 14,
+                }}
+              >
+                {[
+                  ['No. Induk', hasil.nis],
+                  ['Nama', hasil.nama],
+                  ['Kelas', `${hasil.tingkat || '-'} / ${hasil.kelas || '-'}`],
+                  ['Kamar / Asrama', `${hasil.kamar || '-'} ${hasil.asrama || ''}`.trim()],
+                  ['Koordinator', hasil.koordinator],
+                  ['Ayah', hasil.ayahNama],
+                  ['Ibu', hasil.ibuNama],
+                  ['Alamat', hasil.alamatCetak],
+                  ['No. HP', hasil.noHpCetak],
+                ].map(([label, nilai]) => (
+                  <div key={label}>
+                    <div style={labelStyle}>{label}</div>
+                    <div style={{ fontWeight: 650, overflowWrap: 'anywhere' }}>
+                      {nilai || '-'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {hasilSudahDipilih && (
+              <div
+                style={{
+                  marginTop: 16,
+                  padding: '12px 14px',
+                  borderRadius: 10,
+                  background: '#fffbeb',
+                  border: '1px solid #fde68a',
+                  color: '#92400e',
+                  fontWeight: 700,
+                }}
+              >
+                Biodata ini sudah ada di daftar cetak.
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
+              <button
+                type="button"
+                style={{
+                  ...tombolPilih,
+                  background: hasilSudahDipilih ? '#94a3b8' : '#0e7490',
+                  cursor: hasilSudahDipilih ? 'not-allowed' : 'pointer',
+                }}
+                onClick={pilih}
+                disabled={hasilSudahDipilih}
+              >
+                Pilih untuk Cetak
+              </button>
+              <button type="button" style={tombolBatal} onClick={batal}>
+                Batal
+              </button>
+              <Link
+                href={`/biodata/edit?nis=${encodeURIComponent(hasil.nis)}`}
+                style={{
+                  padding: '12px 22px',
+                  borderRadius: 10,
+                  border: '1px solid #0e7490',
+                  color: '#0e7490',
+                  fontWeight: 800,
+                  textDecoration: 'none',
+                }}
+              >
+                Edit
+              </Link>
+            </div>
+          </div>
+        )}
+      </section>
 
       <section style={cardStyle}>
         <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: 14,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            gap: 16,
+            flexWrap: 'wrap',
+            marginBottom: 16,
           }}
         >
           <div>
-            <label style={labelStyle}>Asrama</label>
-            <select
+            <h2 style={{ fontSize: 20, margin: '0 0 4px' }}>Daftar Cetak</h2>
+            <div style={{ color: '#64748b' }}>
+              {daftarCetak.length} biodata dipilih, {jumlahHalaman} halaman A4.
+              Isi 4 biodata per halaman, jadi 4 = 1 halaman, 6 = 2 halaman.
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button
+              type="button"
               style={{
-                ...inputStyle,
-                background: bolehSemuaAsrama ? '#fff' : '#f1f5f9',
-                color: bolehSemuaAsrama ? '#0f172a' : '#475569',
+                ...tombolPilih,
+                background: daftarCetak.length ? '#0e7490' : '#94a3b8',
+                cursor: daftarCetak.length ? 'pointer' : 'not-allowed',
               }}
-              value={asrama}
-              disabled={!bolehSemuaAsrama}
-              onChange={(e) => gantiFilter(setAsrama, e.target.value)}
+              onClick={cetak}
+              disabled={!daftarCetak.length}
             >
-              {bolehSemuaAsrama && <option value="">Semua Asrama</option>}
-              {(bolehSemuaAsrama ? options.asrama : asrama ? [asrama] : []).map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label style={labelStyle}>Tingkat</label>
-            <select
-              style={inputStyle}
-              value={tingkat}
-              onChange={(e) => gantiFilter(setTingkat, e.target.value)}
+              Cetak ({daftarCetak.length} biodata, {jumlahHalaman} halaman)
+            </button>
+            <button
+              type="button"
+              style={tombolBatal}
+              onClick={kosongkan}
+              disabled={!daftarCetak.length}
             >
-              <option value="">Semua Tingkat</option>
-              {options.tingkat.map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label style={labelStyle}>Kelas</label>
-            <select
-              style={inputStyle}
-              value={kelas}
-              onChange={(e) => gantiFilter(setKelas, e.target.value)}
-            >
-              <option value="">Semua Kelas</option>
-              {options.kelas.map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label style={labelStyle}>Kamar</label>
-            <select
-              style={inputStyle}
-              value={kamar}
-              onChange={(e) => gantiFilter(setKamar, e.target.value)}
-            >
-              <option value="">Semua Kamar</option>
-              {options.kamar.map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label style={labelStyle}>Koordinator</label>
-            <select
-              style={inputStyle}
-              value={koordinator}
-              onChange={(e) => gantiFilter(setKoordinator, e.target.value)}
-            >
-              <option value="">Semua Koordinator</option>
-              {options.koordinator.map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label style={labelStyle}>Cari NIS / Nama</label>
-            <input
-              style={inputStyle}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') loadData()
-              }}
-              placeholder="Contoh D20230109 atau nama pelajar"
-            />
+              Kosongkan
+            </button>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
-          <button type="button" style={tombolUtama} onClick={loadData} disabled={loading}>
-            {loading ? 'Memuat...' : 'Tampilkan'}
-          </button>
-          <button type="button" style={tombolKedua} onClick={resetFilter}>
-            Reset Filter
-          </button>
-          <button
-            type="button"
-            style={{
-              ...tombolUtama,
-              background: dataTerpilih.length ? '#0e7490' : '#94a3b8',
-              cursor: dataTerpilih.length ? 'pointer' : 'not-allowed',
-            }}
-            onClick={() => cetak(dataTerpilih)}
-            disabled={!dataTerpilih.length}
-          >
-            Cetak Terpilih ({dataTerpilih.length})
-          </button>
-          <button
-            type="button"
-            style={{
-              ...tombolKedua,
-              opacity: data.length ? 1 : 0.55,
-              cursor: data.length ? 'pointer' : 'not-allowed',
-            }}
-            onClick={() => cetak(data)}
-            disabled={!data.length}
-          >
-            Cetak Semua yang Tampil ({data.length})
-          </button>
-        </div>
-      </section>
-
-      <div style={{ ...cardStyle, padding: '14px 20px', fontWeight: 700 }}>
-        {sudahTampil
-          ? `${data.length} data tampil \u2022 ${dataTerpilih.length} terpilih \u2022 cetak terpilih ${Math.ceil(dataTerpilih.length / 4)} halaman`
-          : 'Data belum ditampilkan. Pilih filter atau isi pencarian, lalu klik Tampilkan.'}
-      </div>
-
-      <section style={{ ...cardStyle, padding: 0, overflow: 'hidden' }}>
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', minWidth: 980, borderCollapse: 'collapse' }}>
+          <table style={{ width: '100%', minWidth: 760, borderCollapse: 'collapse' }}>
             <thead>
               <tr>
-                <th style={thStyle}>
-                  <input
-                    type="checkbox"
-                    checked={semuaTerpilih}
-                    onChange={togglePilihSemua}
-                    aria-label="Pilih semua"
-                  />
-                </th>
                 <th style={thStyle}>No</th>
                 <th style={thStyle}>Foto</th>
                 <th style={thStyle}>Nama / NIS</th>
-                <th style={thStyle}>Tingkat / Kelas</th>
+                <th style={thStyle}>Kelas</th>
                 <th style={thStyle}>Kamar / Asrama</th>
-                <th style={thStyle}>Koordinator</th>
-                <th style={thStyle} className="biodata-aksi-head">
-                  Aksi
-                </th>
+                <th style={thStyle}>Halaman</th>
+                <th style={thStyle}>Aksi</th>
               </tr>
             </thead>
             <tbody>
-              {data.map((r, i) => (
+              {daftarCetak.map((r, i) => (
                 <tr key={r.nis}>
-                  <td style={tdStyle}>
-                    <input
-                      type="checkbox"
-                      checked={terpilih.includes(r.nis)}
-                      onChange={() => togglePilih(r.nis)}
-                      aria-label={`Pilih ${r.nama || r.nis}`}
-                    />
-                  </td>
                   <td style={tdStyle}>{i + 1}</td>
                   <td style={tdStyle}>
-                    <div
-                      style={{
-                        width: 42,
-                        height: 54,
-                        borderRadius: 8,
-                        background: '#f1f5f9',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <img
-                        src={`${API}/reload/${encodeURIComponent(r.nis)}.jpg`}
-                        alt=""
-                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                        onError={(e) => {
-                          const img = e.currentTarget
-                          if (!img.dataset.coba) {
-                            img.dataset.coba = '1'
-                            img.src = `${API}/reload/${encodeURIComponent(r.idSantri || (/^D/i.test(r.nis) ? r.nis : `D${r.nis}`))}.jpg`
-                          } else {
-                            img.style.display = 'none'
-                          }
-                        }}
-                      />
-                    </div>
+                    <FotoBiodata r={r} lebar={42} tinggi={54} />
                   </td>
                   <td style={tdStyle}>
                     <div style={{ fontWeight: 750 }}>{r.nama || '-'}</div>
@@ -519,39 +488,30 @@ export default function DaftarBiodataPage() {
                     <div>{r.asrama || '-'}</div>
                     <div style={{ color: '#64748b', fontSize: 12 }}>Kamar {r.kamar || '-'}</div>
                   </td>
-                  <td style={tdStyle}>{r.koordinator || '-'}</td>
-                  <td style={tdStyle} className="biodata-aksi">
-                    <Link
-                      href={`/biodata/edit?nis=${encodeURIComponent(r.nis)}`}
+                  <td style={tdStyle}>{Math.floor(i / 4) + 1}</td>
+                  <td style={tdStyle}>
+                    <button
+                      type="button"
+                      onClick={() => hapus(r.nis)}
                       style={{
-                        display: 'inline-block',
                         padding: '8px 14px',
                         borderRadius: 9,
-                        border: '1px solid #0e7490',
+                        border: '1px solid #fecaca',
                         background: '#fff',
-                        color: '#0e7490',
+                        color: '#b91c1c',
                         fontWeight: 800,
-                        textDecoration: 'none',
-                        whiteSpace: 'nowrap',
+                        cursor: 'pointer',
                       }}
                     >
-                      Edit
-                    </Link>
+                      Hapus
+                    </button>
                   </td>
                 </tr>
               ))}
-
-              {!loading && data.length === 0 && (
+              {daftarCetak.length === 0 && (
                 <tr>
-                  <td style={{ ...tdStyle, textAlign: 'center', color: '#64748b' }} colSpan={8}>
-                    {sudahTampil ? 'Tidak ada biodata pada filter ini.' : 'Pilih filter atau cari NIS/Nama, lalu klik Tampilkan.'}
-                  </td>
-                </tr>
-              )}
-              {loading && (
-                <tr>
-                  <td style={{ ...tdStyle, textAlign: 'center', color: '#64748b' }} colSpan={8}>
-                    Memuat daftar biodata...
+                  <td style={{ ...tdStyle, textAlign: 'center', color: '#64748b' }} colSpan={7}>
+                    Daftar cetak masih kosong. Cari NIS di atas, lalu klik Pilih untuk Cetak.
                   </td>
                 </tr>
               )}
