@@ -45,8 +45,24 @@ export default function Topbar(props: TopbarProps) {
   return (
     <header style={{ background: '#fff', borderBottom: '1px solid #E5E7EB', padding: '10px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, position: 'sticky', top: 0, zIndex: 20, minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
-        <button onClick={handleMenu} style={{ border: '1px solid #E5E7EB', background: '#fff', borderRadius: 8, width: 36, height: 36, cursor: 'pointer', flexShrink: 0 }}>☰</button>
-        <div style={{ minWidth: 0 }}>
+<button onClick={handleMenu} style={{ border: '1px solid #E5E7EB', background: '#fff', borderRadius: 8, width: 36, height: 36, cursor: 'pointer', flexShrink: 0 }}>☰</button>
+<Image
+  className="topbar-logo"
+  src="/icons/logo-asrama.png"
+  alt="Al-Zaytun Dormitory"
+  width={36}
+  height={36}
+  priority
+  style={{
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    objectFit: 'cover',
+    display: 'none',
+    flexShrink: 0,
+  }}
+/>
+<div style={{ minWidth: 0 }}>
           <div style={{ fontWeight: 700, color: '#0F2A4A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Aplikasi Pelayanan Asrama</div>
           <div style={{ fontSize: 12, color: '#6B7280' }}></div>
         </div>
@@ -98,12 +114,13 @@ export default function Topbar(props: TopbarProps) {
             )}
           </div>
 
-          <style jsx>{`
-            @media (max-width: 768px) {
-              .topbar-desktop { display: none !important; }
-              .topbar-mobile { display: block !important; }
-            }
-          `}</style>
+<style jsx>{`
+  @media (max-width: 768px) {
+    .topbar-desktop { display: none !important; }
+    .topbar-mobile { display: block !important; }
+    .topbar-logo { display: block !important; }
+  }
+`}</style>
         </>
       ) : (
         <div style={{ fontSize: 13, color: '#6B7280' }}>Belum login</div>
