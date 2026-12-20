@@ -221,19 +221,17 @@ export default function Sidebar() {
           gap: 12px;
           padding: 4px 6px 16px;
         }
-        .sidebar-pro-badge {
-          width: 42px;
-          height: 42px;
-          flex: 0 0 42px;
-          display: grid;
-          place-items: center;
-          border-radius: 13px;
-          background: linear-gradient(135deg, #0e7490, #16a34a);
-          color: #fff;
-          font-size: 22px;
-          font-weight: 900;
-          box-shadow: 0 10px 22px rgba(14, 116, 144, 0.35);
-        }
+.sidebar-pro-badge {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 10px 22px rgba(14, 116, 144, 0.35);
+}
         .sidebar-pro-brand-title {
           color: #fff;
           font-size: 16px;
@@ -401,7 +399,21 @@ export default function Sidebar() {
       `}</style>
 
       <div className="sidebar-pro-brand">
-        <div className="sidebar-pro-badge">◈</div>
+<div className="sidebar-pro-badge">
+  <Image
+    src="/icons/logo-asrama.png"
+    alt="Al-Zaytun Dormitory"
+    width={56}
+    height={56}
+    priority
+    style={{
+      width: '100%',
+      height: '100%',
+      objectFit: 'contain',
+      display: 'block',
+    }}
+  />
+</div>
         <div>
           <div className="sidebar-pro-brand-title">Aplikasi Pelayanan Asrama</div>
           <div className="sidebar-pro-brand-subtitle">Ma&apos;had Al-Zaytun</div>
