@@ -43,7 +43,7 @@ export default function Topbar(props: TopbarProps) {
 <span
   className="topbar-logo"
   style={{
-    display: 'none',
+    display: 'block',
     width: 34,
     height: 34,
     borderRadius: 10,
@@ -64,7 +64,7 @@ export default function Topbar(props: TopbarProps) {
 <div style={{ minWidth: 0 }}>
   <div
     className="topbar-title"
-    style={{ fontWeight: 700, color: '#0F2A4A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+    style={{ fontSize: 13.5, letterSpacing: -0.2, fontWeight: 700, color: '#0F2A4A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
   >
     Aplikasi Pelayanan Asrama
   </div>
