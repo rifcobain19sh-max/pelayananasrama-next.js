@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { getAdmin } from '@/lib/auth'
@@ -89,21 +90,31 @@ function jenisAksi(m: Menu): 'input' | 'daftar' | null {
   return null
 }
 
-function ikonModul(nama: string, kode = '') {
+function ikonModul(nama: string, kode = '', route = '') {
   const n = nama.toLowerCase()
-  if (kode === 'WEB_DASHBOARD' || n === 'dashboard') return '⌂'
-  if (n.includes('kesehatan')) return '♥'
-  if (n.includes('ajuan berobat')) return '✚'
-  if (n.includes('suket')) return '▣'
-  if (n.includes('pelanggaran')) return '⚠'
-  if (n.includes('catatan')) return '✎'
-  if (n.includes('rekom')) return '✓'
-  if (n.includes('laundry')) return '◍'
-  if (n.includes('akses') || kode === 'MASTER_ADMIN') return '◉'
-  if (n.includes('master')) return '▦'
-  if (n.includes('laporan')) return '▥'
-  if (n.includes('setting') || n.includes('pengaturan')) return '⚙'
-  return '•'
+  const k = kode.toUpperCase()
+  const r = route.toLowerCase()
+  if (k === 'WEB_DASHBOARD' || n === 'dashboard' || r === '/') return '/icons/dashboard.png'
+  if (n.includes('laporan') || k.includes('LAPORAN') || r.includes('laporan')) return '/icons/laporan-rekap.png'
+  if (n.includes('master menu') || k === 'MASTER_MENU' || r.includes('master-menu')) return '/icons/master-menu.png'
+  if (n.includes('akses level') || k.includes('AKSES_LEVEL') || r.includes('akses-level')) return '/icons/akses-level.png'
+  if (n.includes('cari data') || k.includes('CARI') || r.includes('cari-data')) return '/icons/cari-data.png'
+  if (n.includes('ganti password') || n.includes('password') || k.includes('PASSWORD') || r.includes('password')) return '/icons/ganti-password.png'
+  if (n.includes('log out') || n.includes('logout') || k.includes('LOGOUT') || r.includes('logout')) return '/icons/log-out.png'
+  if (n === 'login' || k.includes('LOGIN') || r === '/login') return '/icons/login.png'
+  if (n.includes('keluar') || k.includes('KELUAR') || r.includes('keluar')) return '/icons/keluar.png'
+  if (n.includes('titipan uang') || r.includes('titipan-uang')) return '/icons/titipan-uang.png'
+  if (n.includes('titipan barang') || r.includes('titipan-barang')) return '/icons/titipan-barang.png'
+  if (n.includes('kesehatan') || r.includes('kesehatan')) return '/icons/kesehatan.png'
+  if (n.includes('ajuan') || r.includes('ajuan-berobat')) return '/icons/ajuan-berobat.png'
+  if (n.includes('suket') || r.includes('suket')) return '/icons/suket-berobat.png'
+  if (n.includes('pelanggaran') || n.includes('catatan') || r.includes('pelanggaran')) return '/icons/catatan-pelajar.png'
+  if (n.includes('rekom') || r.includes('rekom')) return '/icons/rekom.png'
+  if (n.includes('laundry') || r.includes('laundry')) return '/icons/laundry.png'
+  if (n.includes('akses user') || n.includes('admin') || k === 'MASTER_ADMIN' || r.includes('admin')) return '/icons/admin.png'
+  if (n.includes('akses') || r.includes('akses')) return '/icons/akses-level.png'
+  if (n.includes('master') || n.includes('setting') || n.includes('pengaturan')) return '/icons/master-menu.png'
+  return ''
 }
 
 function routeAktif(pathname: string | null, menu?: Menu) {
@@ -296,18 +307,19 @@ export default function Sidebar() {
           text-decoration: none;
         }
         .sidebar-pro-icon {
-          width: 30px;
-          height: 30px;
-          flex: 0 0 30px;
+          width: 34px;
+          height: 34px;
+          flex: 0 0 34px;
           display: grid;
           place-items: center;
-          border-radius: 9px;
-          background: rgba(255, 255, 255, 0.09);
+          border-radius: 10px;
+          background: rgba(255, 255, 255, 0.94);
+          color: #0e7490;
           font-size: 16px;
           font-weight: 900;
         }
         .sidebar-pro-row.active .sidebar-pro-icon {
-          background: rgba(255, 255, 255, 0.18);
+          background: #fff;
         }
         .sidebar-pro-name {
           overflow: hidden;
@@ -397,7 +409,13 @@ export default function Sidebar() {
       </div>
 
       <div className="sidebar-pro-search">
-        <span>⌕</span>
+        <Image
+          src="/icons/cari-data.png"
+          alt=""
+          width={20}
+          height={20}
+          style={{ width: 20, height: 20, objectFit: 'contain', display: 'block', flexShrink: 0 }}
+        />
         <input
           value={cari}
           onChange={(e) => setCari(e.target.value)}
@@ -415,6 +433,7 @@ export default function Sidebar() {
                 routeAktif(pathname, modul.input) ||
                 routeAktif(pathname, modul.daftar) ||
                 routeAktif(pathname, modul.tunggal)
+              const icon = ikonModul(modul.nama, menuUtama?.KodeMenu, menuUtama?.Route)
 
               return (
                 <div
@@ -427,7 +446,17 @@ export default function Sidebar() {
                     title={modul.input ? `Input ${modul.nama}` : modul.nama}
                   >
                     <span className="sidebar-pro-icon">
-                      {ikonModul(modul.nama, menuUtama?.KodeMenu)}
+                      {icon ? (
+                        <Image
+                          src={icon}
+                          alt=""
+                          width={28}
+                          height={28}
+                          style={{ width: 28, height: 28, objectFit: 'contain', display: 'block' }}
+                        />
+                      ) : (
+                        '•'
+                      )}
                     </span>
                     <span className="sidebar-pro-name">{modul.nama}</span>
                   </Link>
