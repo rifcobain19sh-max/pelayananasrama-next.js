@@ -207,7 +207,12 @@ export default function Dashboard() {
       {/* HEADER + FILTER RENTANG */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap', marginBottom: 18 }}>
         <div>
-<h1 className="page-title" style={{ marginBottom: 0 }}>Dashboard</h1>
+<h1 className="page-title" style={{ marginBottom: 4 }}>Dashboard</h1>
+<p style={{ color: '#6B7280', fontSize: 13.5, margin: 0 }}>
+  {data
+    ? `${scope.namaAdmin || '-'} • ${scope.level || '-'}`
+    : 'Memuat data...'}
+</p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {([
