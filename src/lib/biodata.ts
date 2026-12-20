@@ -3,6 +3,7 @@ import { cetakHtml } from '@/lib/cetak'
 
 export type BiodataDaftar = {
   nis: string
+  idSantri: string | null
   nama: string | null
   gender: string | null
   koordinator: string | null
@@ -45,7 +46,9 @@ function potongEmpat(rows: BiodataDaftar[]) {
 function blokBiodata(r: BiodataDaftar, nomor: number, api: string) {
   const kelas = r.kelas || r.tingkat || '-'
   const kamar = `${r.kamar || '-'} ${r.asrama || ''}`.trim()
-  const foto = `${api}/reload/${encodeURIComponent(r.nis)}.jpg`
+  const idFoto = r.idSantri || (/^D/i.test(r.nis) ? r.nis : `D${r.nis}`)
+  const foto = `${api}/reload/${encodeURIComponent(idFoto)}.jpg`
+  const fotoCadangan = `${api}/reload/${encodeURIComponent(r.nis)}.jpg`
 
   const baris: [string, string][] = [
     ['No. Induk', r.nis || '-'],
@@ -71,7 +74,7 @@ function blokBiodata(r: BiodataDaftar, nomor: number, api: string) {
       <div class="nomor">${nomor}.</div>
       <table>${tabel}</table>
       <div class="foto">
-        <img src="${foto}" alt="" onerror="this.style.display='none'" />
+        <img src="${foto}" alt="" onerror="if(!this.dataset.coba){this.dataset.coba=1;this.src='${fotoCadangan}'}else{this.style.display='none'}" />
       </div>
     </section>
   `

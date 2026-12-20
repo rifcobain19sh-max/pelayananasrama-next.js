@@ -1,4 +1,3 @@
-
 'use client'
 
 import Link from 'next/link'
@@ -36,6 +35,7 @@ export default function DaftarBiodataPage() {
   const [data, setData] = useState<BiodataDaftar[]>([])
   const [terpilih, setTerpilih] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
+  const [sudahTampil, setSudahTampil] = useState(false)
   const [error, setError] = useState('')
 
   const boleh = LEVEL_BOLEH.includes(levelAdmin)
@@ -96,6 +96,7 @@ export default function DaftarBiodataPage() {
       const hasil = await r.json()
       if (!r.ok) throw new Error(hasil.error || 'Gagal memuat daftar biodata')
       setData(Array.isArray(hasil) ? hasil : [])
+      setSudahTampil(true)
     } catch (e: any) {
       setError(e.message)
       setData([])
@@ -110,12 +111,6 @@ export default function DaftarBiodataPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aksesSiap, boleh, kodeAdmin])
 
-  useEffect(() => {
-    if (!aksesSiap || !boleh) return
-    loadData()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aksesSiap, boleh, kodeAdmin, asrama, tingkat, kelas, kamar, koordinator])
-
   const dataTerpilih = useMemo(
     () => data.filter((r) => terpilih.includes(r.nis)),
     [data, terpilih]
@@ -127,6 +122,8 @@ export default function DaftarBiodataPage() {
   function gantiFilter(setter: (nilai: string) => void, nilai: string) {
     setter(nilai)
     setTerpilih([])
+    setData([])
+    setSudahTampil(false)
   }
 
   function togglePilih(nis: string) {
@@ -147,6 +144,8 @@ export default function DaftarBiodataPage() {
     setKoordinator('')
     setSearch('')
     setTerpilih([])
+    setData([])
+    setSudahTampil(false)
   }
 
   function cetak(rows: BiodataDaftar[]) {
@@ -265,7 +264,7 @@ export default function DaftarBiodataPage() {
         <div>
           <h1 style={{ fontSize: 26, margin: '0 0 6px' }}>Daftar Biodata</h1>
           <p style={{ margin: 0, color: '#64748b' }}>
-            Filter pelajar, centang yang diperlukan, lalu cetak A4 isi 4 biodata per halaman.
+            1. Pilih filter atau cari NIS/Nama. 2. Klik Tampilkan. 3. Centang pelajar. 4. Klik Cetak Terpilih.
           </p>
         </div>
         <Link
@@ -425,38 +424,20 @@ export default function DaftarBiodataPage() {
             onClick={() => cetak(data)}
             disabled={!data.length}
           >
-            Cetak Semua Hasil Filter ({data.length})
+            Cetak Semua yang Tampil ({data.length})
           </button>
         </div>
       </section>
 
-      <section
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: 14,
-          marginBottom: 16,
-        }}
-      >
-        <div style={{ ...cardStyle, marginBottom: 0, padding: 16 }}>
-          <div style={labelStyle}>Total Tampil</div>
-          <div style={{ fontSize: 28, fontWeight: 900 }}>{data.length}</div>
-        </div>
-        <div style={{ ...cardStyle, marginBottom: 0, padding: 16 }}>
-          <div style={labelStyle}>Terpilih</div>
-          <div style={{ fontSize: 28, fontWeight: 900 }}>{dataTerpilih.length}</div>
-        </div>
-        <div style={{ ...cardStyle, marginBottom: 0, padding: 16 }}>
-          <div style={labelStyle}>Halaman Cetak Terpilih</div>
-          <div style={{ fontSize: 28, fontWeight: 900 }}>
-            {Math.ceil(dataTerpilih.length / 4)}
-          </div>
-        </div>
-      </section>
+      <div style={{ ...cardStyle, padding: '14px 20px', fontWeight: 700 }}>
+        {sudahTampil
+          ? `${data.length} data tampil \u2022 ${dataTerpilih.length} terpilih \u2022 cetak terpilih ${Math.ceil(dataTerpilih.length / 4)} halaman`
+          : 'Data belum ditampilkan. Pilih filter atau isi pencarian, lalu klik Tampilkan.'}
+      </div>
 
       <section style={{ ...cardStyle, padding: 0, overflow: 'hidden' }}>
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', minWidth: 1180, borderCollapse: 'collapse' }}>
+          <table style={{ width: '100%', minWidth: 980, borderCollapse: 'collapse' }}>
             <thead>
               <tr>
                 <th style={thStyle}>
@@ -473,8 +454,6 @@ export default function DaftarBiodataPage() {
                 <th style={thStyle}>Tingkat / Kelas</th>
                 <th style={thStyle}>Kamar / Asrama</th>
                 <th style={thStyle}>Koordinator</th>
-                <th style={thStyle}>Ayah / Ibu</th>
-                <th style={thStyle}>No. HP</th>
                 <th style={thStyle} className="biodata-aksi-head">
                   Aksi
                 </th>
@@ -503,11 +482,17 @@ export default function DaftarBiodataPage() {
                       }}
                     >
                       <img
-                        src={`${API}/reload/${encodeURIComponent(r.nis)}.jpg`}
+                        src={`${API}/reload/${encodeURIComponent(r.idSantri || (/^D/i.test(r.nis) ? r.nis : `D${r.nis}`))}.jpg`}
                         alt=""
                         style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                         onError={(e) => {
-                          e.currentTarget.style.display = 'none'
+                          const img = e.currentTarget
+                          if (!img.dataset.coba) {
+                            img.dataset.coba = '1'
+                            img.src = `${API}/reload/${encodeURIComponent(r.nis)}.jpg`
+                          } else {
+                            img.style.display = 'none'
+                          }
                         }}
                       />
                     </div>
@@ -524,11 +509,6 @@ export default function DaftarBiodataPage() {
                     <div style={{ color: '#64748b', fontSize: 12 }}>Kamar {r.kamar || '-'}</div>
                   </td>
                   <td style={tdStyle}>{r.koordinator || '-'}</td>
-                  <td style={tdStyle}>
-                    <div>{r.ayahNama || '-'}</div>
-                    <div style={{ color: '#64748b', fontSize: 12 }}>{r.ibuNama || '-'}</div>
-                  </td>
-                  <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>{r.noHpCetak || '-'}</td>
                   <td style={tdStyle} className="biodata-aksi">
                     <Link
                       href={`/biodata/edit?nis=${encodeURIComponent(r.nis)}`}
@@ -552,14 +532,14 @@ export default function DaftarBiodataPage() {
 
               {!loading && data.length === 0 && (
                 <tr>
-                  <td style={{ ...tdStyle, textAlign: 'center', color: '#64748b' }} colSpan={10}>
-                    Tidak ada biodata pada filter ini.
+                  <td style={{ ...tdStyle, textAlign: 'center', color: '#64748b' }} colSpan={8}>
+                    {sudahTampil ? 'Tidak ada biodata pada filter ini.' : 'Pilih filter atau cari NIS/Nama, lalu klik Tampilkan.'}
                   </td>
                 </tr>
               )}
               {loading && (
                 <tr>
-                  <td style={{ ...tdStyle, textAlign: 'center', color: '#64748b' }} colSpan={10}>
+                  <td style={{ ...tdStyle, textAlign: 'center', color: '#64748b' }} colSpan={8}>
                     Memuat daftar biodata...
                   </td>
                 </tr>
@@ -571,4 +551,3 @@ export default function DaftarBiodataPage() {
     </main>
   )
 }
-
