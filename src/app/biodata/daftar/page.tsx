@@ -77,12 +77,15 @@ export default function DaftarBiodataPage() {
   }
 
   async function loadData() {
+    if (loading) return
     if (!kodeAdmin) {
       setError('KodeAdmin login tidak terbaca, coba logout lalu login lagi')
       return
     }
     setLoading(true)
     setError('')
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => controller.abort(), 20000)
     try {
       const params = new URLSearchParams({ kodeAdmin })
       if (asrama) params.set('asrama', asrama)
@@ -92,15 +95,23 @@ export default function DaftarBiodataPage() {
       if (koordinator) params.set('koordinator', koordinator)
       if (search.trim()) params.set('q', search.trim())
 
-      const r = await fetch(`${API}/api/biodata/daftar?${params.toString()}`)
+      const r = await fetch(`${API}/api/biodata/daftar?${params.toString()}`, {
+        signal: controller.signal,
+      })
       const hasil = await r.json()
       if (!r.ok) throw new Error(hasil.error || 'Gagal memuat daftar biodata')
       setData(Array.isArray(hasil) ? hasil : [])
       setSudahTampil(true)
     } catch (e: any) {
-      setError(e.message)
+      setError(
+        e?.name === 'AbortError'
+          ? 'Server terlalu lama menjawab (lebih dari 20 detik). Query daftar biodata di backend perlu diperbaiki.'
+          : e.message
+      )
       setData([])
+      setSudahTampil(false)
     } finally {
+      window.clearTimeout(timer)
       setLoading(false)
     }
   }
@@ -482,14 +493,14 @@ export default function DaftarBiodataPage() {
                       }}
                     >
                       <img
-                        src={`${API}/reload/${encodeURIComponent(r.idSantri || (/^D/i.test(r.nis) ? r.nis : `D${r.nis}`))}.jpg`}
+                        src={`${API}/reload/${encodeURIComponent(r.nis)}.jpg`}
                         alt=""
                         style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                         onError={(e) => {
                           const img = e.currentTarget
                           if (!img.dataset.coba) {
                             img.dataset.coba = '1'
-                            img.src = `${API}/reload/${encodeURIComponent(r.nis)}.jpg`
+                            img.src = `${API}/reload/${encodeURIComponent(r.idSantri || (/^D/i.test(r.nis) ? r.nis : `D${r.nis}`))}.jpg`
                           } else {
                             img.style.display = 'none'
                           }

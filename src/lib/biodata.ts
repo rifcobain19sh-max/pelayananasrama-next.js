@@ -46,9 +46,9 @@ function potongEmpat(rows: BiodataDaftar[]) {
 function blokBiodata(r: BiodataDaftar, nomor: number, api: string) {
   const kelas = r.kelas || r.tingkat || '-'
   const kamar = `${r.kamar || '-'} ${r.asrama || ''}`.trim()
-  const idFoto = r.idSantri || (/^D/i.test(r.nis) ? r.nis : `D${r.nis}`)
-  const foto = `${api}/reload/${encodeURIComponent(idFoto)}.jpg`
-  const fotoCadangan = `${api}/reload/${encodeURIComponent(r.nis)}.jpg`
+  const foto = `${api}/reload/${encodeURIComponent(r.nis)}.jpg`
+  const idCadangan = r.idSantri || (/^D/i.test(r.nis) ? r.nis : `D${r.nis}`)
+  const fotoCadangan = `${api}/reload/${encodeURIComponent(idCadangan)}.jpg`
 
   const baris: [string, string][] = [
     ['No. Induk', r.nis || '-'],
