@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { getAdmin } from '@/lib/auth'
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
@@ -11,14 +12,14 @@ const API = process.env.NEXT_PUBLIC_API_URL || ''
 type Rentang = 'hari' | '7' | '30'
 
 const MODUL = [
-  { key: 'kesehatan', label: 'Kesehatan Harian', warna: '#0F766E', cocok: ['kesehatan'], input: '/kesehatan-harian/input' },
-  { key: 'ajuan', label: 'Ajuan Berobat', warna: '#2563EB', cocok: ['ajuan'], input: '/ajuan-berobat/input' },
-  { key: 'suket', label: 'Suket Berobat', warna: '#7C3AED', cocok: ['suket'], input: '/suket-berobat/input' },
-  { key: 'catatan', label: 'Catatan Pelajar', warna: '#DC2626', cocok: ['pelanggaran', 'catatan-pelajar'], input: '/pelanggaran/input' },
-  { key: 'rekom', label: 'Rekom', warna: '#D97706', cocok: ['rekom'], input: '/rekom/input' },
-  { key: 'laundry', label: 'Laundry', warna: '#0891B2', cocok: ['laundry'], input: '/pendataan-laundry/input' },
-  { key: 'titipanUang', label: 'Titipan Uang', warna: '#16A34A', cocok: ['titipan-uang'], input: '/titipan-uang/input' },
-  { key: 'titipanBarang', label: 'Titipan Barang', warna: '#DB2777', cocok: ['titipan-barang'], input: '/titipan-barang/input' },
+  { key: 'kesehatan', label: 'Kesehatan Harian', warna: '#0F766E', icon: '/icons/kesehatan.png', cocok: ['kesehatan'], input: '/kesehatan-harian/input' },
+  { key: 'ajuan', label: 'Ajuan Berobat', warna: '#2563EB', icon: '/icons/ajuan-berobat.png', cocok: ['ajuan'], input: '/ajuan-berobat/input' },
+  { key: 'suket', label: 'Suket Berobat', warna: '#7C3AED', icon: '/icons/suket-berobat.png', cocok: ['suket'], input: '/suket-berobat/input' },
+  { key: 'catatan', label: 'Catatan Pelajar', warna: '#DC2626', icon: '/icons/catatan-pelajar.png', cocok: ['pelanggaran', 'catatan-pelajar'], input: '/pelanggaran/input' },
+  { key: 'rekom', label: 'Rekom', warna: '#D97706', icon: '/icons/rekom.png', cocok: ['rekom'], input: '/rekom/input' },
+  { key: 'laundry', label: 'Laundry', warna: '#0891B2', icon: '/icons/laundry.png', cocok: ['laundry'], input: '/pendataan-laundry/input' },
+  { key: 'titipanUang', label: 'Titipan Uang', warna: '#16A34A', icon: '/icons/titipan-uang.png', cocok: ['titipan-uang'], input: '/titipan-uang/input' },
+  { key: 'titipanBarang', label: 'Titipan Barang', warna: '#EA580C', icon: '/icons/titipan-barang.png', cocok: ['titipan-barang'], input: '/titipan-barang/input' },
 ]
 
 const ROUTE_DAFTAR_PASTI = [
@@ -52,7 +53,7 @@ function ambil(row: any, keys: string[]) {
 }
 
 function modulDariKey(key: string) {
-  return MODUL.find((m) => m.key === key) || { key, label: key, warna: '#6B7280', cocok: [], input: '' }
+  return MODUL.find((m) => m.key === key) || { key, label: key, warna: '#6B7280', icon: '', cocok: [], input: '' }
 }
 
 function KartuKpi({ judul, nilai, detail, warna, route }: any) {
@@ -254,11 +255,35 @@ export default function Dashboard() {
                 href={m.route as string}
                 className="btn"
                 style={{
-                  display: 'block', textAlign: 'center', background: m.warna, color: '#fff',
-                  textDecoration: 'none', fontWeight: 600, padding: '12px 10px', borderRadius: 10,
+                  display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left',
+                  background: m.warna, color: '#fff', textDecoration: 'none',
+                  padding: '12px 14px', borderRadius: 14, minHeight: 74,
+                  boxShadow: '0 6px 16px rgba(15, 23, 42, 0.12)',
                 }}
               >
-                + Input {m.label}
+                <span
+                  style={{
+                    width: 50, height: 50, flexShrink: 0, display: 'flex',
+                    alignItems: 'center', justifyContent: 'center',
+                    background: 'rgba(255,255,255,0.94)', borderRadius: 14,
+                  }}
+                >
+                  <Image
+                    src={m.icon}
+                    alt=""
+                    width={40}
+                    height={40}
+                    style={{ width: 40, height: 40, objectFit: 'contain', display: 'block' }}
+                  />
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 12, fontWeight: 600, opacity: 0.85, lineHeight: 1.15 }}>
+                    Input
+                  </span>
+                  <span style={{ display: 'block', fontSize: 15, fontWeight: 700, lineHeight: 1.25 }}>
+                    {m.label}
+                  </span>
+                </span>
               </Link>
             ))}
           </div>
