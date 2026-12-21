@@ -458,12 +458,16 @@ export default function DaftarRekomPage() {
   const [asramaAdmin, setAsramaAdmin] = useState('')
   const [aksesSiap, setAksesSiap] = useState(false)
   const bolehSemuaAsrama = levelAdmin === 'creator'
+  const bolehHapus = ['creator', 'supervisor', 'administrator'].includes(levelAdmin)
   const [data, setData] = useState<Rekom[]>([])
   const [manajerList, setManajerList] = useState<Manajer[]>([])
   const [mudabbirList, setMudabbirList] = useState<MudabbirMaster[]>([])
   const [detail, setDetail] = useState<Rekom | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [hapusTarget, setHapusTarget] = useState<Rekom | null>(null)
+  const [menghapus, setMenghapus] = useState(false)
+  const [pesan, setPesan] = useState('')
 
   async function loadData() {
     if (!dari || !sampai) return
@@ -512,6 +516,33 @@ export default function DaftarRekomPage() {
       })
       .catch((e) => setError(e.message))
   }, [])
+
+  async function hapusRekom() {
+    if (!hapusTarget || menghapus || !bolehHapus) return
+    setMenghapus(true)
+    setError('')
+    setPesan('')
+    try {
+      const a: any = getAdmin()
+      const petugas = String(a?.NamaAdmin || a?.namaAdmin || '').trim()
+      const q = new URLSearchParams({ level: levelAdmin, petugas })
+      const r = await fetch(
+        `${API}/api/rekom/${hapusTarget.Jenis}/${hapusTarget.IdRekom}?${q.toString()}`,
+        { method: 'DELETE' }
+      )
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error || 'Gagal hapus rekom')
+      setPesan(`Berhasil hapus ${j.noRekom || hapusTarget.NoRekom}, tercatat di log.`)
+      setHapusTarget(null)
+      setDetail(null)
+      loadData()
+    } catch (e: any) {
+      setHapusTarget(null)
+      setError(e.message)
+    } finally {
+      setMenghapus(false)
+    }
+  }
 
   function cetakSurat(r: Rekom) {
     const iframe = document.createElement('iframe')
@@ -663,6 +694,12 @@ export default function DaftarRekomPage() {
       {error && (
         <div style={{ ...cardStyle, background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}>
           {error}
+        </div>
+      )}
+
+      {pesan && (
+        <div style={{ ...cardStyle, background: '#f0fdf4', borderColor: '#bbf7d0', color: '#166534' }}>
+          {pesan}
         </div>
       )}
 
@@ -828,21 +865,40 @@ export default function DaftarRekomPage() {
                   <td style={{ ...tdStyle, minWidth: 220 }}>{r.KetRekom || '-'}</td>
                   <td style={tdStyle}>{r.PetugasRekom || '-'}</td>
                   <td style={tdAksiStyle} className="md:sticky md:right-0 md:z-[2] md:shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.25)]">
-                    <button
-                      type="button"
-                      onClick={() => setDetail(r)}
-                      style={{
-                        padding: '8px 14px',
-                        borderRadius: 9,
-                        border: '1px solid #0e7490',
-                        background: '#fff',
-                        color: '#0e7490',
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Detail
-                    </button>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button
+                        type="button"
+                        onClick={() => setDetail(r)}
+                        style={{
+                          padding: '8px 14px',
+                          borderRadius: 9,
+                          border: '1px solid #0e7490',
+                          background: '#fff',
+                          color: '#0e7490',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Detail
+                      </button>
+                      {bolehHapus && (
+                        <button
+                          type="button"
+                          onClick={() => { setPesan(''); setError(''); setHapusTarget(r) }}
+                          style={{
+                            padding: '8px 14px',
+                            borderRadius: 9,
+                            border: '1px solid #dc2626',
+                            background: '#fff',
+                            color: '#dc2626',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -980,6 +1036,120 @@ export default function DaftarRekomPage() {
                   <div style={{ fontWeight: 650, overflowWrap: 'anywhere' }}>{nilai || '-'}</div>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {hapusTarget && (
+        <div
+          onClick={() => { if (!menghapus) setHapusTarget(null) }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 18,
+            zIndex: 60,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: 460,
+              background: '#fff',
+              borderRadius: 18,
+              padding: 24,
+              boxSizing: 'border-box',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: '50%',
+                  background: '#fee2e2',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 20,
+                  flexShrink: 0,
+                }}
+              >
+                🗑️
+              </div>
+              <div>
+                <div style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.2 }}>Hapus Rekom?</div>
+                <div style={{ fontSize: 13, color: '#64748b' }}>
+                  Data berikut akan dihapus permanen dan tercatat di log.
+                </div>
+              </div>
+            </div>
+
+            <div
+              style={{
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: 12,
+                padding: 14,
+                fontSize: 14,
+                marginBottom: 18,
+              }}
+            >
+              <div style={{ fontFamily: 'monospace', fontSize: 12, color: '#64748b' }}>
+                {hapusTarget.NoRekom}
+              </div>
+              <div style={{ fontWeight: 800 }}>
+                {hapusTarget.Nama || '-'}{' '}
+                <span style={{ color: '#64748b', fontWeight: 600 }}>({hapusTarget.Id || '-'})</span>
+              </div>
+              <div>{formatRekom(hapusTarget)}</div>
+              <div style={{ color: '#64748b' }}>
+                {hapusTarget.TglRekom || '-'} · {hapusTarget.Asrama || '-'} · Tujuan:{' '}
+                {hapusTarget.Tujuan || '-'}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => setHapusTarget(null)}
+                disabled={menghapus}
+                style={{
+                  flex: 1,
+                  padding: '10px 14px',
+                  borderRadius: 10,
+                  border: '1px solid #cbd5e1',
+                  background: '#f1f5f9',
+                  fontWeight: 800,
+                  cursor: menghapus ? 'not-allowed' : 'pointer',
+                  opacity: menghapus ? 0.5 : 1,
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={hapusRekom}
+                disabled={menghapus}
+                style={{
+                  flex: 1,
+                  padding: '10px 14px',
+                  borderRadius: 10,
+                  border: 'none',
+                  background: '#dc2626',
+                  color: '#fff',
+                  fontWeight: 800,
+                  cursor: menghapus ? 'not-allowed' : 'pointer',
+                  opacity: menghapus ? 0.5 : 1,
+                }}
+              >
+                {menghapus ? 'Menghapus...' : 'Ya, Hapus'}
+              </button>
             </div>
           </div>
         </div>
