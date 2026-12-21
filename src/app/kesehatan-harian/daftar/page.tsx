@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { getAdmin as getAdminLogin } from '@/lib/auth';
 
 const API = 'https://api.pelayananasrama.my.id';
 
@@ -17,15 +18,12 @@ const LIST_ASRAMA = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al 
 const LIST_TINGKAT = ['Kelas 01', 'Kelas 02', 'Kelas 03', 'Kelas 04', 'Kelas 05', 'Kelas 06', 'Kelas 07', 'Kelas 08', 'Kelas 09', 'Kelas 10', 'Kelas 11', 'Kelas 12'];
 
 function getAdmin() {
-  try {
-    const raw = localStorage.getItem('admin') || localStorage.getItem('user') || '{}';
-    const a = JSON.parse(raw);
-    return {
-      petugas: a.NamaAdmin || a.namaAdmin || '',
-      level: String(a.LevelAdmin || a.levelAdmin || '').toUpperCase(),
-      asramaAdmin: a.AsramaAdmin || a.asramaAdmin || '',
-    };
-  } catch { return { petugas: '', level: '', asramaAdmin: '' }; }
+  const a: any = getAdminLogin();
+  return {
+    petugas: a?.NamaAdmin || '',
+    level: String(a?.LevelAdmin || '').toUpperCase(),
+    asramaAdmin: a?.AsramaAdmin || '',
+  };
 }
 
 function fmtTgl(iso: string) {
