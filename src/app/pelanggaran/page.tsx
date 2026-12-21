@@ -144,6 +144,7 @@ export default function DaftarPelanggaran() {
   const [pesan, setPesan] = useState('')
 
   const isCreator = (admin.LevelAdmin || '').toUpperCase() === 'CREATOR'
+  const bolehHapus = ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes((admin.LevelAdmin || '').toUpperCase())
   const lockedAsrama = !isCreator && admin.AsramaAdmin ? admin.AsramaAdmin : ''
 
   function set(k: string, v: string) {
@@ -361,7 +362,7 @@ export default function DaftarPelanggaran() {
   }
 
   async function hapus() {
-    if (!hapusTarget || menghapus) return
+    if (!hapusTarget || menghapus || !bolehHapus) return
     setMenghapus(true)
     try {
       const r = await fetch(`${API}/api/pelanggaran/${encodeURIComponent(hapusTarget.NoTransaksi)}`, { method: 'DELETE' })
@@ -512,7 +513,9 @@ export default function DaftarPelanggaran() {
 
                     <td>{r.NamaAdmin}</td>
                     <td className="md:sticky md:right-0 md:z-[5] md:bg-white group-hover:bg-gray-50 md:shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.25)]">
-                      <button className="btn-danger" onClick={() => { setPesan(''); setHapusTarget(r) }}>Hapus</button>
+                      {bolehHapus && (
+                        <button className="btn-danger" onClick={() => { setPesan(''); setHapusTarget(r) }}>Hapus</button>
+                      )}
                     </td>
                   </tr>
                 ))}
