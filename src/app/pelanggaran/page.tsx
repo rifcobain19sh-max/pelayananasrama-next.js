@@ -139,6 +139,9 @@ export default function DaftarPelanggaran() {
   })
   const [loading, setLoading] = useState(false)
   const [showAdv, setShowAdv] = useState(false)
+  const [hapusTarget, setHapusTarget] = useState<Row | null>(null)
+  const [menghapus, setMenghapus] = useState(false)
+  const [pesan, setPesan] = useState('')
 
   const isCreator = (admin.LevelAdmin || '').toUpperCase() === 'CREATOR'
   const lockedAsrama = !isCreator && admin.AsramaAdmin ? admin.AsramaAdmin : ''
@@ -357,7 +360,20 @@ export default function DaftarPelanggaran() {
     doc.save(`Daftar_Catatan_Pelajar_${new Date().toISOString().slice(0, 10)}.pdf`)
   }
 
-  async function hapus(no: string) { if (!confirm(`Hapus ${no}?`)) return; await fetch(`${API}/api/pelanggaran/${encodeURIComponent(no)}`, { method: 'DELETE' }); load(admin, f) }
+  async function hapus() {
+    if (!hapusTarget || menghapus) return
+    setMenghapus(true)
+    try {
+      const r = await fetch(`${API}/api/pelanggaran/${encodeURIComponent(hapusTarget.NoTransaksi)}`, { method: 'DELETE' })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) { setHapusTarget(null); setPesan(j.error || 'Gagal hapus data'); return }
+      if (!j.deleted) { setHapusTarget(null); setPesan('Data tidak ditemukan, mungkin sudah terhapus.'); load(admin, f); return }
+      setPesan(`Berhasil hapus ${hapusTarget.NoTransaksi}.`)
+      setHapusTarget(null)
+      load(admin, f)
+    } catch { setHapusTarget(null); setPesan('Gagal hapus, cek koneksi API') }
+    finally { setMenghapus(false) }
+  }
 
   const sel = (label: string, k: string, arr: string[], disabled = false, ph?: string) => (
     <div className="form-group">
@@ -375,6 +391,7 @@ export default function DaftarPelanggaran() {
   return (
     <div>
     <h1 className="page-title">Daftar Catatan Pelajar</h1>
+    {pesan && <div className="bg-yellow-100 border border-yellow-400 p-3 rounded text-sm" style={{ marginBottom: 14 }}>{pesan}</div>}
       
       <div className="card form-card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
@@ -495,7 +512,7 @@ export default function DaftarPelanggaran() {
 
                     <td>{r.NamaAdmin}</td>
                     <td className="md:sticky md:right-0 md:z-[5] md:bg-white group-hover:bg-gray-50 md:shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.25)]">
-                      <button className="btn-danger" onClick={() => hapus(r.NoTransaksi)}>Hapus</button>
+                      <button className="btn-danger" onClick={() => { setPesan(''); setHapusTarget(r) }}>Hapus</button>
                     </td>
                   </tr>
                 ))}
@@ -504,6 +521,35 @@ export default function DaftarPelanggaran() {
           </div>
         )}
       </div>
+
+      {hapusTarget && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => { if (!menghapus) setHapusTarget(null) }}>
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-5 space-y-4" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-full bg-red-100 flex items-center justify-center text-xl shrink-0">🗑️</div>
+              <div>
+                <h2 className="font-bold text-lg leading-tight">Hapus Catatan Pelajar?</h2>
+                <p className="text-sm text-gray-500">Data berikut akan dihapus permanen.</p>
+              </div>
+            </div>
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 text-sm space-y-1">
+              <p className="font-mono text-xs text-gray-500">{hapusTarget.NoTransaksi}</p>
+              <p><b>{hapusTarget.Nama}</b> <span className="text-gray-500">({hapusTarget.ID})</span></p>
+              <p>{hapusTarget.NamaKasus} <span className="text-gray-500">({hapusTarget.KodeKasus})</span></p>
+              <p className="text-gray-500">
+                {hapusTarget.TanggalTransaksiDate
+                  ? new Date(hapusTarget.TanggalTransaksiDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+                  : '-'}
+                {' • '}{hapusTarget.Kelas} • Kamar {hapusTarget.Kamar} {hapusTarget.Asrama}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => setHapusTarget(null)} disabled={menghapus} className="flex-1 bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg disabled:opacity-50">Batal</button>
+              <button onClick={hapus} disabled={menghapus} className="flex-1 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg disabled:opacity-50">{menghapus ? 'Menghapus...' : 'Ya, Hapus'}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
