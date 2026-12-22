@@ -49,6 +49,7 @@ const KATEGORI_MODUL: Record<string, string> = {
   rekomendasi: 'PERIZINAN',
   'pendataan laundry': 'OPERASIONAL',
   'bakti lingkungan': 'OPERASIONAL',
+  sarpra: 'OPERASIONAL',
   'data log hapus': 'UTILITY',
 }
 
@@ -63,6 +64,7 @@ const URUTAN_MODUL: Record<string, number> = {
   rekomendasi: 30,
   'pendataan laundry': 40,
   'bakti lingkungan': 41,
+  sarpra: 42,
   'data log hapus': 90,
 }
 
@@ -99,6 +101,7 @@ function ikonModul(nama: string, kode = '', route = '') {
   const k = kode.toUpperCase()
   const r = route.toLowerCase()
   if (k === 'WEB_DASHBOARD' || n === 'dashboard' || r === '/') return '/icons/dashboard.png'
+  if (n.includes('sarpra') || k.includes('SARPRA') || r.includes('sarpra')) return '/icons/sarpra.png'
   if (n.includes('laporan') || k.includes('LAPORAN') || r.includes('laporan')) return '/icons/laporan-rekap.png'
   if (n.includes('master menu') || k === 'MASTER_MENU' || r.includes('master-menu')) return '/icons/master-menu.png'
   if (n.includes('akses level') || k.includes('AKSES_LEVEL') || r.includes('akses-level')) return '/icons/akses-level.png'
