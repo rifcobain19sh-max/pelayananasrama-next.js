@@ -25,6 +25,7 @@ const MODUL = [
 const MODUL_AKSI = [
   ...MODUL.map((m) => ({ ...m, labelAksi: 'Input', tunggal: false })),
   { key: 'bakti', label: 'Bakti Lingkungan', warna: '#65A30D', icon: '/icons/bakti-lingkungan.png', cocok: ['bakti-lingkungan'], input: '/bakti-lingkungan/input', labelAksi: 'Input', tunggal: false },
+  { key: 'sarpra', label: 'SARPRA', warna: '#155E75', icon: '/icons/sarpra.png', cocok: ['sarpra'], input: '/sarpra/input', labelAksi: 'Input', tunggal: false },
   { key: 'logHapus', label: 'Log Hapus', warna: '#991B1B', icon: '/icons/log-hapus.png', cocok: ['log-hapus'], input: '/log-hapus', labelAksi: 'Lihat', tunggal: true },
 ]
 
