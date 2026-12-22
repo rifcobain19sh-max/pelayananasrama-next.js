@@ -196,7 +196,11 @@ export default function DashboardPage() {
   }
 
   function labelBanding(v: any) {
-    if (!v || v.persen === null || v.persen === undefined) return 'Snapshot saat ini'
+    if (!v) return '-'
+    if (v.persen === null || v.persen === undefined) {
+      if (!Number(v.total || 0) && !Number(v.sebelumnya || 0)) return 'Sama dengan periode sebelumnya'
+      return `+${fmt(v.selisih)} dari periode sebelumnya (sebelumnya 0)`
+    }
     const tanda = Number(v.selisih || 0) > 0 ? '+' : ''
     return `${tanda}${fmt(v.selisih)} (${tanda}${persen(v.persen)}) dari periode sebelumnya`
   }
@@ -346,11 +350,11 @@ export default function DashboardPage() {
         <section style={{ marginBottom: 14 }}>
           <div style={{ marginBottom: 10 }}>
             <h2 style={judulPanel}>Perlu Perhatian</h2>
-            <p style={subPanel}>Laundry dan SARPRA dihitung dari semua yang belum selesai sampai hari ini. Bakti mengikuti periode terpilih.</p>
+            <p style={subPanel}>Nota laundry dihitung dari 30 hari terakhir, SARPRA dari semua yang belum selesai, Bakti mengikuti periode terpilih.</p>
           </div>
           <div className="dash-3">
             <Link href="/kembali-laundry/daftar" style={{ ...kartu, textDecoration: 'none', borderLeft: '5px solid #0E7490' }}>
-              <div style={{ fontWeight: 900, color: '#0E7490' }}>Nota Laundry Belum Kembali</div>
+              <div style={{ fontWeight: 900, color: '#0E7490' }}>Nota Laundry Belum Kembali (30 Hari)</div>
               <div style={{ fontSize: 30, fontWeight: 900, color: '#0F172A', marginTop: 6 }}>{fmt(perhatian.kembaliLaundry?.belum)} nota</div>
               <div style={{ color: '#475569', fontSize: 13, lineHeight: 1.55 }}>
                 {fmt(perhatian.kembaliLaundry?.belumPakaian)} pakaian • {rupiah(perhatian.kembaliLaundry?.belumHarga)}
