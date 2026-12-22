@@ -1,3 +1,4 @@
+
 'use client'
 
 import Link from 'next/link'
@@ -28,6 +29,7 @@ type Baris = {
 
 type Ringkasan = { total: number; hadir: number; izin: number; sakit: number; belum: number }
 type RekapKamar = { kamar: string; sudah: number; belum: number }
+type Kamar = { kamar: string; jumlah: number }
 
 function hariIni() {
   const d = new Date()
@@ -52,6 +54,8 @@ export default function DaftarBaktiLingkunganPage() {
   const [daftarAsrama, setDaftarAsrama] = useState<string[]>([])
   const [tingkatList, setTingkatList] = useState<string[]>([])
   const [tugasList, setTugasList] = useState<string[]>([])
+  const [kamarList, setKamarList] = useState<Kamar[]>([])
+  const [loadingKamar, setLoadingKamar] = useState(false)
 
   const [dari, setDari] = useState(hariIni())
   const [sampai, setSampai] = useState(hariIni())
@@ -102,10 +106,41 @@ export default function DaftarBaktiLingkunganPage() {
       setTugasList(Array.isArray(hasil.tugas) ? hasil.tugas : [])
       const asramaAktif = hasil.asrama || ''
       setAsrama(asramaAktif)
-      if (asramaAktif) muatDaftar(1, asramaAktif)
+      setKamar('')
+      if (asramaAktif) {
+        muatKamar('', asramaAktif)
+        muatDaftar(1, asramaAktif, '')
+      }
     } catch (e: any) {
       setError(e.message || 'Gagal memuat pilihan filter')
     }
+  }
+
+  async function muatKamar(tingkatAktif: string, asramaAktif = asrama) {
+    if (!asramaAktif) {
+      setKamarList([])
+      return
+    }
+    setLoadingKamar(true)
+    try {
+      const params = new URLSearchParams({ kodeAdmin, asrama: asramaAktif })
+      if (tingkatAktif) params.set('tingkat', tingkatAktif)
+      const r = await fetch(`${API}/api/baling/kamar?${params.toString()}`)
+      const hasil = await r.json()
+      if (!r.ok) throw new Error(hasil.message || hasil.error || 'Gagal memuat kamar')
+      setKamarList(Array.isArray(hasil.data) ? hasil.data : [])
+    } catch (e: any) {
+      setKamarList([])
+      setError(e.message || 'Gagal memuat kamar')
+    } finally {
+      setLoadingKamar(false)
+    }
+  }
+
+  function gantiTingkat(nilai: string) {
+    setTingkat(nilai)
+    setKamar('')
+    muatKamar(nilai)
   }
 
   async function muatDaftar(halaman: number, asramaAktif = asrama, kamarAktif = kamar) {
@@ -145,6 +180,8 @@ export default function DaftarBaktiLingkunganPage() {
   function gantiAsrama(nilai: string) {
     setAsrama(nilai)
     setTingkat('')
+    setKamar('')
+    setKamarList([])
     setTugas('')
     setData([])
     setTotal(0)
@@ -421,7 +458,7 @@ export default function DaftarBaktiLingkunganPage() {
           </div>
           <div>
             <label style={labelStyle}>Tingkat</label>
-            <select style={inputStyle} value={tingkat} onChange={(e) => setTingkat(e.target.value)}>
+            <select style={inputStyle} value={tingkat} onChange={(e) => gantiTingkat(e.target.value)}>
               <option value="">Semua Tingkat</option>
               {tingkatList.map((t) => (
                 <option key={t} value={t}>
@@ -432,12 +469,19 @@ export default function DaftarBaktiLingkunganPage() {
           </div>
           <div>
             <label style={labelStyle}>Kamar</label>
-            <input
+            <select
               style={inputStyle}
               value={kamar}
               onChange={(e) => setKamar(e.target.value)}
-              placeholder="Semua kamar"
-            />
+              disabled={!asrama || loadingKamar}
+            >
+              <option value="">{loadingKamar ? 'Memuat kamar...' : 'Semua Kamar'}</option>
+              {kamarList.map((k) => (
+                <option key={k.kamar} value={k.kamar}>
+                  {k.kamar} ({k.jumlah} santri)
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label style={labelStyle}>Tugas</label>
@@ -676,3 +720,4 @@ export default function DaftarBaktiLingkunganPage() {
     </main>
   )
 }
+
