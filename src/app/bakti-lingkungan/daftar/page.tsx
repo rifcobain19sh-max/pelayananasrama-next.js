@@ -317,75 +317,316 @@ export default function DaftarBaktiLingkunganPage() {
     ]
   }
 
-  async function exportCsv() {
+  async function exportExcel() {
     if (!asrama || loadingLaporan) return
-    setLoadingLaporan('csv')
+    setLoadingLaporan('excel')
     setError('')
     setSukses('')
     try {
       const { rows, ringkasanLaporan } = await ambilDataLaporan()
       const r = ringkasanLaporan || { total: 0, hadir: 0, izin: 0, sakit: 0, belum: 0 }
-      const kutip = (nilai: unknown) => `"${String(nilai ?? '').replace(/"/g, '""')}"`
-      const barisCsv: string[] = [
-        kutip('LAPORAN BAKTI LINGKUNGAN'),
-        kutip(`Ma'had Al-Zaytun, Asrama ${asrama}`),
-        kutip('Daftar Santri Selain Hadir (Izin, Sakit, Belum)'),
-        '',
-        kutip('INFORMASI DATA'),
-        ...infoLaporan().map(([label, nilai]) => `${kutip(label)};${kutip(nilai)}`),
-        `${kutip('Tanggal Export')};${kutip(formatWaktuSekarang())}`,
-        `${kutip('Diexport Oleh')};${kutip(namaAdmin || kodeAdmin || '-')}`,
-        '',
-        kutip('RINGKASAN'),
-        `${kutip('Total Presensi')};${r.total}`,
-        `${kutip('Hadir')};${r.hadir};${kutip(persen(r.hadir, r.total))}`,
-        `${kutip('Izin')};${r.izin};${kutip(persen(r.izin, r.total))}`,
-        `${kutip('Sakit')};${r.sakit};${kutip(persen(r.sakit, r.total))}`,
-        `${kutip('Belum')};${r.belum};${kutip(persen(r.belum, r.total))}`,
-        `${kutip('Selain Hadir Ditampilkan')};${rows.length}`,
-        '',
-        kutip('DATA SELAIN HADIR'),
-        [
-          'No', 'Tanggal', 'No. Induk', 'Nama', 'Gender', 'Tingkat', 'Kelas', 'Kamar',
-          'Asrama', 'Instansi', 'Tugas', 'Status', 'Keterangan', 'Petugas', 'Asal',
-        ]
-          .map(kutip)
-          .join(';'),
-        ...rows.map((d, i) =>
-          [
-            i + 1,
-            kutip(formatTanggal(d.TglBalingDate || d.Tanggal)),
-            `="${String(d.Id || '').replace(/"/g, '')}"`,
-            kutip(d.Nama),
-            kutip(d.Gender),
-            kutip(d.Tingkat),
-            kutip(d.Kelas),
-            kutip(d.Kamar),
-            kutip(d.Asrama),
-            kutip(d.Instansi),
-            kutip(d.Tugas),
-            kutip(labelStatus(d.Status)),
-            kutip(d.Keterangan && d.Keterangan !== '-' ? d.Keterangan : ''),
-            kutip(d.Petugas),
-            kutip(d.Asal),
-          ].join(';')
-        ),
-        '',
-        `${kutip('Catatan')};${kutip('Data berstatus Hadir tidak ditampilkan di tabel ini. Ringkasan di atas adalah ringkasan seluruh presensi sesuai periode dan filter utama.')}`,
+
+      const ExcelJS = (await import('exceljs')).default
+      const wb: any = new ExcelJS.Workbook()
+      wb.creator = 'Aplikasi Pelayanan Asrama'
+      wb.title = `Laporan Bakti Lingkungan Asrama ${asrama}`
+      const ws: any = wb.addWorksheet('Selain Hadir', {
+        properties: { tabColor: { argb: 'FF0B2A4A' } },
+      })
+
+      const NAVY = 'FF0B2A4A'
+      const EMAS = 'FFB8860B'
+      const EMAS_TERANG = 'FFF5C451'
+      const ABU = 'FF64748B'
+      const GARIS = 'FFCBD5E1'
+      const tipis = { style: 'thin', color: { argb: GARIS } }
+      const borderSemua = { top: tipis, left: tipis, bottom: tipis, right: tipis }
+      const isi = (argb: string) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } })
+
+      const kolom = [
+        ['No', 6], ['Tanggal', 17], ['No. Induk', 14], ['Nama', 30], ['Gender', 10],
+        ['Tingkat', 14], ['Kelas', 10], ['Kamar', 10], ['Asrama', 16], ['Instansi', 14],
+        ['Tugas', 20], ['Status', 12], ['Keterangan', 26], ['Petugas', 20], ['Asal', 18],
+      ] as const
+      kolom.forEach(([, lebar], i) => {
+        ws.getColumn(i + 1).width = lebar
+      })
+      const hurufTerakhir = 'O'
+
+      function gabung(range: string, nilai: string, gaya: any) {
+        ws.mergeCells(range)
+        const [awal, akhir] = range.split(':')
+        const kolomKeAngka = (huruf: string) => huruf.charCodeAt(0) - 64
+        const kolomAwal = kolomKeAngka(awal.replace(/[0-9]/g, ''))
+        const kolomAkhir = kolomKeAngka(akhir.replace(/[0-9]/g, ''))
+        const barisAwal = Number(awal.replace(/[^0-9]/g, ''))
+        const barisAkhir = Number(akhir.replace(/[^0-9]/g, ''))
+        for (let b = barisAwal; b <= barisAkhir; b++) {
+          for (let k = kolomAwal; k <= kolomAkhir; k++) {
+            Object.assign(ws.getCell(b, k), gaya)
+          }
+        }
+        const sel = ws.getCell(awal)
+        sel.value = nilai
+        return sel
+      }
+
+      // Kop laporan
+      gabung(`A1:${hurufTerakhir}1`, 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', {
+        font: { size: 14 },
+        alignment: { horizontal: 'center', vertical: 'middle' },
+      })
+      ws.getRow(1).height = 24
+      gabung(`A2:${hurufTerakhir}2`, "MA'HAD AL-ZAYTUN", {
+        font: { size: 17, bold: true, color: { argb: NAVY } },
+        alignment: { horizontal: 'center', vertical: 'middle' },
+      })
+      ws.getRow(2).height = 26
+      gabung(`A3:${hurufTerakhir}3`, `ASRAMA ${asrama.toUpperCase()}`, {
+        font: { size: 13, bold: true, color: { argb: EMAS } },
+        alignment: { horizontal: 'center', vertical: 'middle' },
+      })
+      gabung(`A4:${hurufTerakhir}4`, 'Pelayanan Asrama · Aplikasi Pelayanan Asrama', {
+        font: { size: 10, color: { argb: ABU } },
+        alignment: { horizontal: 'center', vertical: 'middle' },
+      })
+      gabung(`A5:${hurufTerakhir}5`, '', { fill: isi(NAVY) })
+      ws.getRow(5).height = 5
+      gabung(`A6:${hurufTerakhir}6`, '', { fill: isi('FFC9A227') })
+      ws.getRow(6).height = 2.5
+
+      gabung(`A8:${hurufTerakhir}8`, 'LAPORAN BAKTI LINGKUNGAN', {
+        font: { size: 15, bold: true, color: { argb: NAVY } },
+        alignment: { horizontal: 'center', vertical: 'middle' },
+      })
+      ws.getRow(8).height = 24
+      gabung(`A9:${hurufTerakhir}9`, 'Daftar Santri Selain Hadir (Izin, Sakit, Belum)', {
+        font: { size: 11, color: { argb: ABU } },
+        alignment: { horizontal: 'center', vertical: 'middle' },
+      })
+
+      // Informasi data (kiri) dan ringkasan (kanan)
+      const info = [
+        ...infoLaporan(),
+        ['Tanggal Export', formatWaktuSekarang()],
+        ['Diexport Oleh', namaAdmin || kodeAdmin || '-'],
+      ]
+      const ringkas: Array<[string, number, number | null, string]> = [
+        ['Total Presensi', r.total, null, NAVY],
+        ['Hadir', r.hadir, r.total ? r.hadir / r.total : 0, 'FF15803D'],
+        ['Izin', r.izin, r.total ? r.izin / r.total : 0, 'FFA16207'],
+        ['Sakit', r.sakit, r.total ? r.sakit / r.total : 0, 'FFB91C1C'],
+        ['Belum', r.belum, r.total ? r.belum / r.total : 0, ABU],
+        ['Selain Hadir Ditampilkan', rows.length, null, 'FF0E7490'],
       ]
 
-      const blob = new Blob(['\ufeff' + barisCsv.join('\r\n')], {
-        type: 'text/csv;charset=utf-8',
+      const barisBlok = 11
+      gabung(`A${barisBlok}:G${barisBlok}`, 'INFORMASI DATA', {
+        font: { size: 11, bold: true, color: { argb: EMAS_TERANG } },
+        fill: isi(NAVY),
+        alignment: { vertical: 'middle' },
+      })
+      gabung(`I${barisBlok}:${hurufTerakhir}${barisBlok}`, 'RINGKASAN', {
+        font: { size: 11, bold: true, color: { argb: EMAS_TERANG } },
+        fill: isi(NAVY),
+        alignment: { vertical: 'middle' },
+      })
+      ws.getRow(barisBlok).height = 21
+
+      const jumlahBarisBlok = Math.max(info.length, ringkas.length)
+      for (let i = 0; i < jumlahBarisBlok; i++) {
+        const baris = barisBlok + 1 + i
+        const latar = i % 2 ? 'FFF8FAFC' : 'FFFFFFFF'
+        if (info[i]) {
+          gabung(`A${baris}:B${baris}`, info[i][0], {
+            font: { size: 11, bold: true, color: { argb: ABU } },
+            fill: isi(latar),
+            border: borderSemua,
+            alignment: { vertical: 'middle' },
+          })
+          gabung(`C${baris}:G${baris}`, info[i][1], {
+            font: { size: 11, bold: true },
+            fill: isi(latar),
+            border: borderSemua,
+            alignment: { vertical: 'middle', wrapText: true },
+          })
+        }
+        if (ringkas[i]) {
+          const [label, jumlah, bagian, warna] = ringkas[i]
+          gabung(`I${baris}:L${baris}`, label, {
+            font: { size: 11, bold: true, color: { argb: ABU } },
+            fill: isi(latar),
+            border: borderSemua,
+            alignment: { vertical: 'middle' },
+          })
+          const selJumlah = ws.getCell(`M${baris}`)
+          selJumlah.value = jumlah
+          selJumlah.font = { size: 12, bold: true, color: { argb: warna } }
+          selJumlah.fill = isi(latar)
+          selJumlah.border = borderSemua
+          selJumlah.alignment = { horizontal: 'center', vertical: 'middle' }
+          selJumlah.numFmt = '#,##0'
+          gabung(`N${baris}:${hurufTerakhir}${baris}`, '', {
+            fill: isi(latar),
+            border: borderSemua,
+          })
+          if (bagian !== null) {
+            const selPersen = ws.getCell(`N${baris}`)
+            selPersen.value = bagian
+            selPersen.numFmt = '0.0%'
+            selPersen.font = { size: 11, color: { argb: ABU } }
+            selPersen.alignment = { horizontal: 'center', vertical: 'middle' }
+          }
+        }
+      }
+
+      // Tabel data selain Hadir
+      const barisJudulTabel = barisBlok + jumlahBarisBlok + 2
+      gabung(`A${barisJudulTabel}:${hurufTerakhir}${barisJudulTabel}`, 'DATA SELAIN HADIR', {
+        font: { size: 11, bold: true, color: { argb: EMAS_TERANG } },
+        fill: isi(NAVY),
+        alignment: { vertical: 'middle' },
+      })
+      ws.getRow(barisJudulTabel).height = 21
+
+      const barisHeader = barisJudulTabel + 1
+      kolom.forEach(([judul], i) => {
+        const sel = ws.getCell(barisHeader, i + 1)
+        sel.value = judul
+        sel.font = { size: 11, bold: true, color: { argb: 'FFFFFFFF' } }
+        sel.fill = isi('FF123A5F')
+        sel.border = borderSemua
+        sel.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+      })
+      ws.getRow(barisHeader).height = 30
+
+      const gayaStatus = (nilai: string) =>
+        nilai === 'Izin'
+          ? { fill: isi('FFFEF9C3'), font: { size: 11, bold: true, color: { argb: 'FF854D0E' } } }
+          : nilai === 'Sakit'
+            ? { fill: isi('FFFEE2E2'), font: { size: 11, bold: true, color: { argb: 'FF991B1B' } } }
+            : { fill: isi('FFE2E8F0'), font: { size: 11, bold: true, color: { argb: 'FF334155' } } }
+
+      rows.forEach((d, i) => {
+        const baris = barisHeader + 1 + i
+        const latar = i % 2 ? 'FFF8FAFC' : 'FFFFFFFF'
+        const tanggalIso = String(d.TglBalingDate || '').slice(0, 10)
+        const nilai: any[] = [
+          i + 1,
+          tanggalIso ? new Date(`${tanggalIso}T00:00:00`) : d.Tanggal,
+          String(d.Id || ''),
+          d.Nama,
+          d.Gender,
+          d.Tingkat,
+          d.Kelas,
+          d.Kamar,
+          d.Asrama,
+          d.Instansi,
+          d.Tugas,
+          labelStatus(d.Status),
+          d.Keterangan && d.Keterangan !== '-' ? d.Keterangan : '',
+          d.Petugas,
+          d.Asal,
+        ]
+        const rataTengah = [0, 1, 2, 4, 6, 7, 9, 11]
+        nilai.forEach((isiSel, j) => {
+          const sel = ws.getCell(baris, j + 1)
+          sel.value = isiSel
+          sel.font = { size: 11, bold: j === 3 }
+          sel.fill = isi(latar)
+          sel.border = borderSemua
+          sel.alignment = {
+            horizontal: rataTengah.includes(j) ? 'center' : 'left',
+            vertical: 'middle',
+            wrapText: j === 3 || j === 10 || j === 12 || j === 13,
+          }
+          if (j === 1 && isiSel instanceof Date) sel.numFmt = 'dd mmmm yyyy'
+          if (j === 2) sel.numFmt = '@'
+          if (j === 11) Object.assign(sel, gayaStatus(d.Status))
+        })
+      })
+
+      let barisAkhir = barisHeader + rows.length
+      if (!rows.length) {
+        barisAkhir = barisHeader + 1
+        gabung(
+          `A${barisAkhir}:${hurufTerakhir}${barisAkhir}`,
+          'Tidak ada santri selain Hadir pada periode dan filter ini.',
+          {
+            font: { size: 11, italic: true, color: { argb: ABU } },
+            alignment: { horizontal: 'center', vertical: 'middle' },
+            border: borderSemua,
+          }
+        )
+        ws.getRow(barisAkhir).height = 26
+      } else {
+        ws.autoFilter = {
+          from: { row: barisHeader, column: 1 },
+          to: { row: barisAkhir, column: kolom.length },
+        }
+      }
+      ws.views = [{ state: 'frozen', ySplit: barisHeader }]
+
+      const barisCatatan = barisAkhir + 2
+      gabung(
+        `A${barisCatatan}:${hurufTerakhir}${barisCatatan}`,
+        'Catatan: data berstatus Hadir tidak ditampilkan di tabel ini. Ringkasan di atas adalah ringkasan seluruh presensi sesuai periode dan filter utama.',
+        {
+          font: { size: 10, italic: true, color: { argb: ABU } },
+          alignment: { vertical: 'middle', wrapText: true },
+        }
+      )
+      ws.getRow(barisCatatan).height = 28
+
+      const barisTtd = barisCatatan + 2
+      gabung(`K${barisTtd}:M${barisTtd}`, 'Petugas,', {
+        font: { size: 11, color: { argb: 'FF475569' } },
+        alignment: { horizontal: 'center' },
+      })
+      gabung(`N${barisTtd}:${hurufTerakhir}${barisTtd}`, 'Mengetahui,', {
+        font: { size: 11, color: { argb: 'FF475569' } },
+        alignment: { horizontal: 'center' },
+      })
+      gabung(`N${barisTtd + 1}:${hurufTerakhir}${barisTtd + 1}`, `Mudabbir Asrama ${asrama}`, {
+        font: { size: 11, color: { argb: 'FF475569' } },
+        alignment: { horizontal: 'center' },
+      })
+      gabung(`K${barisTtd + 5}:M${barisTtd + 5}`, namaAdmin || '................................', {
+        font: { size: 11, bold: true, underline: true },
+        alignment: { horizontal: 'center' },
+      })
+      gabung(`N${barisTtd + 5}:${hurufTerakhir}${barisTtd + 5}`, '................................', {
+        font: { size: 11, bold: true, underline: true },
+        alignment: { horizontal: 'center' },
+      })
+
+      ws.pageSetup = {
+        paperSize: 9,
+        orientation: 'landscape',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+      }
+      ws.pageMargins = { left: 0.3, right: 0.3, top: 0.45, bottom: 0.45, header: 0.25, footer: 0.25 }
+      ws.printTitleRows = `${barisHeader}:${barisHeader}`
+      ws.oddFooter = {
+        center: 'Laporan Bakti Lingkungan · Halaman &P dari &N',
+        right: '&D',
+      }
+
+      const buffer = await wb.xlsx.writeBuffer()
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `laporan-bakti-lingkungan-selain-hadir-${asrama.replace(/\s+/g, '-').toLowerCase()}-${dari}-sd-${sampai}.csv`
+      a.download = `laporan-bakti-lingkungan-selain-hadir-${asrama.replace(/\s+/g, '-').toLowerCase()}-${dari}-sd-${sampai}.xlsx`
       a.click()
       URL.revokeObjectURL(url)
-      setSukses(`CSV terdownload, ${rows.length} baris selain Hadir.`)
+      setSukses(`Excel terdownload, ${rows.length} baris selain Hadir.`)
     } catch (e: any) {
-      setError(e.message || 'Gagal export CSV')
+      setError(e.message || 'Gagal export Excel')
     } finally {
       setLoadingLaporan('')
     }
@@ -817,15 +1058,15 @@ export default function DaftarBaktiLingkunganPage() {
             onClick={cetak}
             disabled={!asrama || !!loadingLaporan}
           >
-            {loadingLaporan === 'cetak' ? 'Menyiapkan Cetak...' : 'Cetak Selain Hadir'}
+            {loadingLaporan === 'cetak' ? 'Menyiapkan Cetak...' : 'Cetak'}
           </button>
           <button
             type="button"
             style={tombolKedua}
-            onClick={exportCsv}
+            onClick={exportExcel}
             disabled={!asrama || !!loadingLaporan}
           >
-            {loadingLaporan === 'csv' ? 'Menyiapkan CSV...' : 'Export CSV Selain Hadir'}
+            {loadingLaporan === 'excel' ? 'Menyiapkan Excel...' : 'Export Excel'}
           </button>
         </div>
       </section>
