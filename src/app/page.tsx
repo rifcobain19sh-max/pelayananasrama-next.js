@@ -26,6 +26,7 @@ const MODUL_AKSI = [
   ...MODUL.map((m) => ({ ...m, labelAksi: 'Input', tunggal: false })),
   { key: 'bakti', label: 'Bakti Lingkungan', warna: '#65A30D', icon: '/icons/bakti-lingkungan.png', cocok: ['bakti-lingkungan'], input: '/bakti-lingkungan/input', labelAksi: 'Input', tunggal: false },
   { key: 'sarpra', label: 'SARPRA', warna: '#155E75', icon: '/icons/sarpra.png', cocok: ['sarpra'], input: '/sarpra/input', labelAksi: 'Input', tunggal: false },
+  { key: 'masterBiodata', label: 'Master Biodata', warna: '#1E3A8A', icon: '/icons/master-biodata.png', cocok: ['biodata'], input: '/biodata/daftar', labelAksi: 'Lihat', tunggal: true },
   { key: 'logHapus', label: 'Log Hapus', warna: '#991B1B', icon: '/icons/log-hapus.png', cocok: ['log-hapus'], input: '/log-hapus', labelAksi: 'Lihat', tunggal: true },
 ]
 
@@ -248,7 +249,7 @@ export default function Dashboard() {
       <div className="card" style={{ marginBottom: 18 }}>
         <h3 style={{ margin: '0 0 6px' }}>Aksi Cepat</h3>
         <p style={{ color: '#6B7280', fontSize: 13.5, margin: '0 0 16px' }}>
-          Tombol input yang tampil mengikuti akses menu akun kamu.
+          Tombol yang tampil mengikuti akses menu akun kamu.
         </p>
         {menuStatus === 'loading' ? (
           <div style={{ color: '#9CA3AF', fontSize: 13.5 }}>Memuat menu...</div>
