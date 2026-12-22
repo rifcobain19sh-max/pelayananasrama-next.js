@@ -49,6 +49,11 @@ function persenTeks(r: any) {
   return `${tanda}${String(r.persen).replace('.', ',')}%`
 }
 
+function persenNilai(v: any) {
+  if (v === null || v === undefined) return '-'
+  return `${String(v).replace('.', ',')}%`
+}
+
 function selisihTeks(r: any) {
   if (!r) return '-'
   const tanda = r.selisih > 0 ? '+' : ''
@@ -294,7 +299,13 @@ export default function LaporanRekapPage() {
             `Siswa ${fmt(r.rekom.siswa)} | Pendidik ${fmt(r.rekom.pendidik)} | Khusus ${fmt(r.rekom.khusus)} | Mudabbir ${fmt(r.rekom.mudabbir)}`],
           ['Laundry (transaksi)', r.laundry.total, r.laundry.sebelumnya, r.laundry.selisih, persenTeks(r.laundry),
             `Santri ${fmt(r.laundry.santri)} | Kamar ${fmt(r.laundry.kamar)} | Pakaian ${fmt(r.laundry.pakaian)} | Pendapatan ${rupiah(r.laundry.pendapatan)}`],
-          ['Titipan Uang (transaksi)', r.titipanUang.total, r.titipanUang.sebelumnya, r.titipanUang.selisih, persenTeks(r.titipanUang),
+                    ['Kembali Laundry (nota)', r.kembaliLaundry?.total || 0, r.kembaliLaundry?.sebelumnya || 0, r.kembaliLaundry?.selisih || 0, persenTeks(r.kembaliLaundry),
+            `Sudah ${fmt(r.kembaliLaundry?.sudah)} (${persenNilai(r.kembaliLaundry?.persenSudah)}) | Belum ${fmt(r.kembaliLaundry?.belum)} nota | Pakaian belum ${fmt(r.kembaliLaundry?.belumPakaian)} | Nominal belum ${rupiah(r.kembaliLaundry?.belumHarga)} | Konfirmasi periode ini ${fmt(r.kembaliLaundry?.konfirmasi)}`],
+          ['Bakti Lingkungan (presensi)', r.bakti?.total || 0, r.bakti?.sebelumnya || 0, r.bakti?.selisih || 0, persenTeks(r.bakti),
+            `Hadir ${fmt(r.bakti?.hadir)} (${persenNilai(r.bakti?.persenHadir)}) | Izin ${fmt(r.bakti?.izin)} | Sakit ${fmt(r.bakti?.sakit)} | Belum ${fmt(r.bakti?.belum)} | Santri ${fmt(r.bakti?.santri)} | Kamar ${fmt(r.bakti?.kamar)} | Tugas ${fmt(r.bakti?.tugas)}`],
+          ['SARPRA (laporan)', r.sarpra?.total || 0, r.sarpra?.sebelumnya || 0, r.sarpra?.selisih || 0, persenTeks(r.sarpra),
+            `Baru ${fmt(r.sarpra?.baru)} | Diproses ${fmt(r.sarpra?.diproses)} | Selesai ${fmt(r.sarpra?.selesai)} | Barang ${fmt(r.sarpra?.jumlahBarang)} | Kamar terdampak ${fmt(r.sarpra?.kamarTerdampak)} | Belum selesai semua ${fmt(r.sarpra?.belumSelesaiSemua)}`],
+            ['Titipan Uang (transaksi)', r.titipanUang.total, r.titipanUang.sebelumnya, r.titipanUang.selisih, persenTeks(r.titipanUang),
             `Nominal ${rupiah(r.titipanUang.nominal)} | Sebelumnya ${rupiah(r.titipanUang.nominalSebelumnya)}`],
           ['Titipan Barang (transaksi)', r.titipanBarang.total, r.titipanBarang.sebelumnya, r.titipanBarang.selisih, persenTeks(r.titipanBarang),
             `Santri ${fmt(r.titipanBarang.santri)}`],
@@ -473,13 +484,87 @@ export default function LaporanRekapPage() {
         headers: ['Asrama', 'Transaksi', 'Santri'],
         rows: d.titipanBarang.perAsrama.map((x: any) => [x.Asrama, x.Transaksi, x.Santri]),
       },
+            {
+        sheet: 'Kembali-Bakti-SARPRA',
+        judul: 'Kembali Laundry per Tingkat',
+        headers: ['Tingkat', 'Nota', 'Sudah', 'Belum', 'Pakaian Belum', 'Nominal Belum (Rp)'],
+        rows: (d.kembaliLaundry?.perTingkat || []).map((x: any) => [
+          x.Tingkat, x.Total, x.Sudah, x.Belum, x.BelumPakaian, x.BelumHarga,
+        ]),
+      },
+      {
+        sheet: 'Kembali-Bakti-SARPRA',
+        judul: 'Nota Belum Kembali Tertua',
+        headers: ['Tanggal', 'No Nota', 'Tingkat', 'Kamar', 'No Tas', 'Pakaian', 'Harga (Rp)'],
+        rows: (d.kembaliLaundry?.belumTertua || []).map((x: any) => [
+          tanggalIndo(x.Tanggal), x.NoTransaksi, x.Tingkat, x.Kamar, x.NoTas, x.Pakaian, x.Harga,
+        ]),
+      },
+      {
+        sheet: 'Kembali-Bakti-SARPRA',
+        judul: 'Bakti Lingkungan per Asrama',
+        headers: ['Asrama', 'Total', 'Hadir', 'Izin', 'Sakit', 'Belum'],
+        rows: (d.bakti?.perAsrama || []).map((x: any) => [
+          x.Asrama, x.Total, x.Hadir, x.Izin, x.Sakit, x.Belum,
+        ]),
+      },
+      {
+        sheet: 'Kembali-Bakti-SARPRA',
+        judul: 'Bakti Lingkungan per Tugas',
+        headers: ['Tugas', 'Total', 'Hadir', 'Izin', 'Sakit', 'Belum'],
+        rows: (d.bakti?.perTugas || []).map((x: any) => [
+          x.Tugas, x.Total, x.Hadir, x.Izin, x.Sakit, x.Belum,
+        ]),
+      },
+      {
+        sheet: 'Kembali-Bakti-SARPRA',
+        judul: 'Kamar dengan Ketidakhadiran Bakti Terbanyak',
+        headers: ['Asrama', 'Kamar', 'Tugas', 'Total', 'Hadir', 'Izin', 'Sakit', 'Belum'],
+        rows: (d.bakti?.kamarBelum || []).map((x: any) => [
+          x.Asrama, x.Kamar, x.Tugas, x.Total, x.Hadir, x.Izin, x.Sakit, x.Belum,
+        ]),
+      },
+      {
+        sheet: 'Kembali-Bakti-SARPRA',
+        judul: 'SARPRA per Asrama',
+        headers: ['Asrama', 'Total', 'Baru', 'Diproses', 'Selesai', 'Jumlah Barang'],
+        rows: (d.sarpra?.perAsrama || []).map((x: any) => [
+          x.Asrama, x.Total, x.Baru, x.Diproses, x.Selesai, x.JumlahBarang,
+        ]),
+      },
+      {
+        sheet: 'Kembali-Bakti-SARPRA',
+        judul: 'SARPRA per Kategori',
+        headers: ['Kategori', 'Laporan', 'Belum Selesai', 'Jumlah Barang'],
+        rows: (d.sarpra?.perKategori || []).map((x: any) => [
+          x.Kategori, x.Total, x.BelumSelesai, x.JumlahBarang,
+        ]),
+      },
+      {
+        sheet: 'Kembali-Bakti-SARPRA',
+        judul: 'SARPRA per Kondisi',
+        headers: ['Kondisi', 'Laporan', 'Belum Selesai', 'Jumlah Barang'],
+        rows: (d.sarpra?.perKondisi || []).map((x: any) => [
+          x.Kondisi, x.Total, x.BelumSelesai, x.JumlahBarang,
+        ]),
+      },
+      {
+        sheet: 'Kembali-Bakti-SARPRA',
+        judul: 'SARPRA Belum Selesai Tertua',
+        headers: ['Tanggal', 'No Laporan', 'Asrama', 'Tingkat / Kamar', 'Kategori', 'Jenis', 'Kondisi', 'Jumlah', 'Status'],
+        rows: (d.sarpra?.belumSelesai || []).map((x: any) => [
+          tanggalIndo(x.Tanggal), x.NoLaporan || '-', x.Asrama, `${x.Tingkat} / ${x.Kamar}`,
+          x.Kategori, x.Jenis, x.Kondisi, x.Jumlah, x.Status,
+        ]),
+      },
       {
         sheet: 'Tren',
         judul: 'Tren Harian Semua Modul',
         headers: ['Tanggal', 'Kesehatan', 'Ajuan', 'Suket', 'Catatan', 'Rekom', 'Laundry',
-          'Titipan Uang', 'Titipan Barang', 'Total'],
+          'Kembali Laundry', 'Bakti', 'SARPRA', 'Titipan Uang', 'Titipan Barang', 'Total'],
         rows: (data.tren || []).map((x: any) => [
           x.tanggal, x.kesehatan, x.ajuan, x.suket, x.catatan, x.rekom, x.laundry,
+          x.kembaliLaundry || 0, x.bakti || 0, x.sarpra || 0,
           x.titipanUang, x.titipanBarang, x.total,
         ]),
       },
@@ -1000,6 +1085,21 @@ export default function LaporanRekapPage() {
                 data={r.laundry}
                 detail={`Santri ${fmt(r.laundry.santri)} | Kamar ${fmt(r.laundry.kamar)} | Pakaian ${fmt(r.laundry.pakaian)} | Pendapatan ${rupiah(r.laundry.pendapatan)}`}
               />
+                            <KartuModul
+                judul="Kembali Laundry"
+                data={r.kembaliLaundry}
+                detail={`Sudah ${fmt(r.kembaliLaundry?.sudah)} (${persenNilai(r.kembaliLaundry?.persenSudah)}) | Belum ${fmt(r.kembaliLaundry?.belum)} nota | Nominal belum ${rupiah(r.kembaliLaundry?.belumHarga)} | Konfirmasi periode ini ${fmt(r.kembaliLaundry?.konfirmasi)}`}
+              />
+              <KartuModul
+                judul="Bakti Lingkungan"
+                data={r.bakti}
+                detail={`Hadir ${fmt(r.bakti?.hadir)} (${persenNilai(r.bakti?.persenHadir)}) | Izin ${fmt(r.bakti?.izin)} | Sakit ${fmt(r.bakti?.sakit)} | Belum ${fmt(r.bakti?.belum)}`}
+              />
+              <KartuModul
+                judul="SARPRA"
+                data={r.sarpra}
+                detail={`Baru ${fmt(r.sarpra?.baru)} | Diproses ${fmt(r.sarpra?.diproses)} | Selesai ${fmt(r.sarpra?.selesai)} | Belum selesai semua ${fmt(r.sarpra?.belumSelesaiSemua)}`}
+              />
               <KartuModul
                 judul="Titipan Uang"
                 data={r.titipanUang}
@@ -1334,6 +1434,108 @@ export default function LaporanRekapPage() {
                   ])}
                 />
               </div>
+            </div>
+          </Bagian>
+          <Bagian judul="Bab 5. Kembali Laundry, Bakti Lingkungan, dan SARPRA">
+            <div style={{ display: 'grid', gap: 12 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                  gap: 12,
+                }}
+              >
+                <TabelSederhana
+                  judul="Kembali Laundry per Tingkat"
+                  headers={['Tingkat', 'Nota', 'Sudah', 'Belum', 'Pakaian Belum', 'Nominal Belum']}
+                  kolomAngka={[1, 2, 3, 4, 5]}
+                  rows={(d.kembaliLaundry?.perTingkat || []).map((x: any) => [
+                    x.Tingkat, x.Total, x.Sudah, x.Belum, x.BelumPakaian, rupiah(x.BelumHarga),
+                  ])}
+                />
+                <TabelSederhana
+                  judul="Nota Belum Kembali Tertua"
+                  headers={['Tanggal', 'No Nota', 'Tingkat', 'Kamar', 'No Tas', 'Pakaian', 'Harga']}
+                  kolomAngka={[5, 6]}
+                  rows={(d.kembaliLaundry?.belumTertua || []).map((x: any) => [
+                    tanggalIndo(x.Tanggal), x.NoTransaksi, x.Tingkat, x.Kamar, x.NoTas,
+                    x.Pakaian, rupiah(x.Harga),
+                  ])}
+                />
+              </div>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                  gap: 12,
+                }}
+              >
+                <TabelSederhana
+                  judul="Bakti Lingkungan per Asrama"
+                  headers={['Asrama', 'Total', 'Hadir', 'Izin', 'Sakit', 'Belum']}
+                  kolomAngka={[1, 2, 3, 4, 5]}
+                  rows={(d.bakti?.perAsrama || []).map((x: any) => [
+                    x.Asrama, x.Total, x.Hadir, x.Izin, x.Sakit, x.Belum,
+                  ])}
+                />
+                <TabelSederhana
+                  judul="Bakti Lingkungan per Tugas"
+                  headers={['Tugas', 'Total', 'Hadir', 'Izin', 'Sakit', 'Belum']}
+                  kolomAngka={[1, 2, 3, 4, 5]}
+                  rows={(d.bakti?.perTugas || []).map((x: any) => [
+                    x.Tugas, x.Total, x.Hadir, x.Izin, x.Sakit, x.Belum,
+                  ])}
+                />
+              </div>
+              <TabelSederhana
+                judul="Kamar dengan Ketidakhadiran Bakti Terbanyak"
+                headers={['Asrama', 'Kamar', 'Tugas', 'Total', 'Hadir', 'Izin', 'Sakit', 'Belum']}
+                kolomAngka={[3, 4, 5, 6, 7]}
+                rows={(d.bakti?.kamarBelum || []).map((x: any) => [
+                  x.Asrama, x.Kamar, x.Tugas, x.Total, x.Hadir, x.Izin, x.Sakit, x.Belum,
+                ])}
+              />
+              <TabelSederhana
+                judul="SARPRA per Asrama"
+                headers={['Asrama', 'Total', 'Baru', 'Diproses', 'Selesai', 'Jumlah Barang']}
+                kolomAngka={[1, 2, 3, 4, 5]}
+                rows={(d.sarpra?.perAsrama || []).map((x: any) => [
+                  x.Asrama, x.Total, x.Baru, x.Diproses, x.Selesai, x.JumlahBarang,
+                ])}
+              />
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                  gap: 12,
+                }}
+              >
+                <TabelSederhana
+                  judul="SARPRA per Kategori"
+                  headers={['Kategori', 'Laporan', 'Belum Selesai', 'Jumlah Barang']}
+                  kolomAngka={[1, 2, 3]}
+                  rows={(d.sarpra?.perKategori || []).map((x: any) => [
+                    x.Kategori, x.Total, x.BelumSelesai, x.JumlahBarang,
+                  ])}
+                />
+                <TabelSederhana
+                  judul="SARPRA per Kondisi"
+                  headers={['Kondisi', 'Laporan', 'Belum Selesai', 'Jumlah Barang']}
+                  kolomAngka={[1, 2, 3]}
+                  rows={(d.sarpra?.perKondisi || []).map((x: any) => [
+                    x.Kondisi, x.Total, x.BelumSelesai, x.JumlahBarang,
+                  ])}
+                />
+              </div>
+              <TabelSederhana
+                judul="SARPRA Belum Selesai Tertua"
+                headers={['Tanggal', 'No Laporan', 'Asrama', 'Tingkat / Kamar', 'Kategori', 'Jenis', 'Kondisi', 'Jumlah', 'Status']}
+                kolomAngka={[7]}
+                rows={(d.sarpra?.belumSelesai || []).map((x: any) => [
+                  tanggalIndo(x.Tanggal), x.NoLaporan || '-', x.Asrama, `${x.Tingkat} / ${x.Kamar}`,
+                  x.Kategori, x.Jenis, x.Kondisi, x.Jumlah, x.Status,
+                ])}
+              />
             </div>
           </Bagian>
 
