@@ -48,6 +48,8 @@ const KATEGORI_MODUL: Record<string, string> = {
   rekom: 'PERIZINAN',
   rekomendasi: 'PERIZINAN',
   'pendataan laundry': 'OPERASIONAL',
+  'bakti lingkungan': 'OPERASIONAL',
+  'data log hapus': 'UTILITY',
 }
 
 const URUTAN_MODUL: Record<string, number> = {
@@ -60,6 +62,8 @@ const URUTAN_MODUL: Record<string, number> = {
   rekom: 30,
   rekomendasi: 30,
   'pendataan laundry': 40,
+  'bakti lingkungan': 41,
+  'data log hapus': 90,
 }
 
 type ModulSidebar = {
@@ -111,6 +115,8 @@ function ikonModul(nama: string, kode = '', route = '') {
   if (n.includes('pelanggaran') || n.includes('catatan') || r.includes('pelanggaran')) return '/icons/catatan-pelajar.png'
   if (n.includes('rekom') || r.includes('rekom')) return '/icons/rekom.png'
   if (n.includes('laundry') || r.includes('laundry')) return '/icons/laundry.png'
+  if (n.includes('bakti') || k.includes('BALING') || r.includes('bakti')) return '/icons/bakti-lingkungan.png'
+  if (n.includes('log hapus') || k === 'UTI_LOG_HAPUS' || r.includes('log-hapus')) return '/icons/log-hapus.png'
   if (n.includes('akses user') || n.includes('admin') || k === 'MASTER_ADMIN' || r.includes('admin')) return '/icons/admin.png'
   if (n.includes('akses') || r.includes('akses')) return '/icons/akses-level.png'
   if (n.includes('master') || n.includes('setting') || n.includes('pengaturan')) return '/icons/master-menu.png'

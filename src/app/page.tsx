@@ -22,6 +22,12 @@ const MODUL = [
   { key: 'titipanBarang', label: 'Titipan Barang', warna: '#EA580C', icon: '/icons/titipan-barang.png', cocok: ['titipan-barang'], input: '/titipan-barang/input' },
 ]
 
+const MODUL_AKSI = [
+  ...MODUL.map((m) => ({ ...m, labelAksi: 'Input', tunggal: false })),
+  { key: 'bakti', label: 'Bakti Lingkungan', warna: '#65A30D', icon: '/icons/bakti-lingkungan.png', cocok: ['bakti-lingkungan'], input: '/bakti-lingkungan/input', labelAksi: 'Input', tunggal: false },
+  { key: 'logHapus', label: 'Log Hapus', warna: '#991B1B', icon: '/icons/log-hapus.png', cocok: ['log-hapus'], input: '/log-hapus', labelAksi: 'Lihat', tunggal: true },
+]
+
 const ROUTE_DAFTAR_PASTI = [
   '/pelanggaran', '/rekom', '/kesehatan-harian', '/ajuan-berobat',
   '/suket-berobat', '/pendataan-laundry', '/titipan-uang', '/titipan-barang',
@@ -169,7 +175,7 @@ export default function Dashboard() {
       const route = mentah.startsWith('/') ? mentah : `/${mentah}`
       if (route.includes('master')) return false
       if (!modul.cocok.some((c: string) => route.includes(c))) return false
-      if (jenis === 'input') return route.includes('input')
+      if (jenis === 'input') return route.includes('input') || (modul.tunggal && route === modul.input)
       return !route.includes('input') && (route.includes('daftar') || ROUTE_DAFTAR_PASTI.includes(route))
     })
     if (!ketemu) return null
@@ -177,7 +183,7 @@ export default function Dashboard() {
     return route.startsWith('/') ? route : `/${route}`
   }
 
-  const aksiCepat = MODUL
+  const aksiCepat = MODUL_AKSI
     .map((m) => ({ ...m, route: routeMenu(m, 'input') }))
     .filter((m) => m.route)
 
@@ -278,7 +284,7 @@ export default function Dashboard() {
                 </span>
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: 12, fontWeight: 600, opacity: 0.85, lineHeight: 1.15 }}>
-                    Input
+                    {m.labelAksi}
                   </span>
                   <span style={{ display: 'block', fontSize: 15, fontWeight: 700, lineHeight: 1.25 }}>
                     {m.label}
