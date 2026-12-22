@@ -16,8 +16,11 @@ const LABEL_MODUL: Record<string, string> = {
   TBL_DAFTAR_PELANGGARAN: 'Catatan Pelajar',
   TBL_REKOM_SISWA: 'Rekom Siswa',
   TBL_REKOM_PENDIDIK: 'Rekom Pendidik',
+  TBL_SARPRA_LAPORAN: 'SARPRA',
   TBL_ADMIN: 'User / Admin',
 }
+
+
 
 function labelModul(tabel: string) {
   const kunci = String(tabel || '').trim().toUpperCase()
