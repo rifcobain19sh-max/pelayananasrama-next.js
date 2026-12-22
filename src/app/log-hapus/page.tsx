@@ -47,6 +47,9 @@ type Ringkasan = { totalFilter: number; totalSemua: number; hariIni: number }
 export default function LogHapusPage() {
   const [kodeAdmin, setKodeAdmin] = useState('')
   const [namaAdmin, setNamaAdmin] = useState('')
+  const [levelAdmin, setLevelAdmin] = useState('')
+  const [targetHapus, setTargetHapus] = useState<Baris | null>(null)
+  const [menghapus, setMenghapus] = useState(false)
 
   const [dari, setDari] = useState('')
   const [sampai, setSampai] = useState('')
@@ -71,6 +74,7 @@ export default function LogHapusPage() {
         String(a.KodeAdmin || a.kodeAdmin || a.Kode || a.kode || a.Username || a.username || '').trim()
       )
       setNamaAdmin(String(a.NamaAdmin || a.namaAdmin || '').trim())
+      setLevelAdmin(String(a.LevelAdmin || a.levelAdmin || '').trim().toUpperCase())
     }
   }, [])
 
@@ -121,6 +125,28 @@ export default function LogHapusPage() {
   function pilihModul(nilai: string) {
     setTabel(nilai)
     muat(1, { dari, sampai, tabel: nilai, search })
+  }
+
+  async function hapusLog() {
+    if (!targetHapus || menghapus) return
+    setMenghapus(true)
+    setError('')
+    try {
+      const r = await fetch(
+        `${API}/api/log-hapus/${targetHapus.IdLogHapus}?kodeAdmin=${encodeURIComponent(kodeAdmin)}`,
+        { method: 'DELETE' }
+      )
+      const hasil = await r.json().catch(() => null)
+      if (!r.ok) throw new Error(hasil?.message || hasil?.error || 'Gagal menghapus log')
+      setTargetHapus(null)
+      // Kalau baris terakhir di halaman ini, mundur satu halaman
+      muat(data.length === 1 && page > 1 ? page - 1 : page)
+    } catch (e: any) {
+      setError(e.message || 'Gagal menghapus log')
+      setTargetHapus(null)
+    } finally {
+      setMenghapus(false)
+    }
   }
 
   const inputStyle: CSSProperties = {
@@ -376,6 +402,7 @@ export default function LogHapusPage() {
                 <th style={thStyle}>Nama / Keterangan</th>
                 <th style={thStyle}>No. Transaksi</th>
                 <th style={thStyle}>Dihapus Oleh</th>
+                {levelAdmin === 'CREATOR' && <th style={thStyle}>Aksi</th>}
               </tr>
             </thead>
             <tbody>
@@ -409,6 +436,27 @@ export default function LogHapusPage() {
                   </td>
                   <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>{d.NoRekom || '-'}</td>
                   <td style={tdStyle}>{d.DiHapusOleh || '-'}</td>
+                  {levelAdmin === 'CREATOR' && (
+                    <td style={tdStyle}>
+                      <button
+                        type="button"
+                        onClick={() => setTargetHapus(d)}
+                        style={{
+                          padding: '7px 14px',
+                          borderRadius: 9,
+                          border: '1px solid #fecaca',
+                          background: '#fef2f2',
+                          color: '#b91c1c',
+                          fontWeight: 800,
+                          fontSize: 13,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        Hapus
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
               {!loading && data.length === 0 && (
@@ -429,6 +477,70 @@ export default function LogHapusPage() {
           </table>
         </div>
       </section>
+
+      {targetHapus && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            display: 'grid',
+            placeItems: 'center',
+            padding: 20,
+            zIndex: 60,
+          }}
+          onClick={() => !menghapus && setTargetHapus(null)}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: 460,
+              background: '#fff',
+              borderRadius: 18,
+              padding: 24,
+              boxShadow: '0 24px 60px rgba(15, 23, 42, 0.35)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ fontSize: 20, margin: '0 0 8px' }}>Hapus Data Log Ini?</h2>
+            <p style={{ margin: '0 0 6px', color: '#475569', lineHeight: 1.6 }}>
+              <b>{labelModul(targetHapus.TabelAsal)}</b> · {targetHapus.Nama || '-'}
+              {targetHapus.Id ? ` (ID ${targetHapus.Id})` : ''}
+            </p>
+            <p style={{ margin: '0 0 20px', color: '#64748b', fontSize: 14, lineHeight: 1.6 }}>
+              Dihapus oleh {targetHapus.DiHapusOleh || '-'} pada {targetHapus.TglHapus || '-'}
+              {targetHapus.JamHapus ? ` ${targetHapus.JamHapus}` : ''}.
+              Baris log ini hilang permanen dan tidak dicatat lagi.
+            </p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                style={tombolKedua}
+                onClick={() => setTargetHapus(null)}
+                disabled={menghapus}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={hapusLog}
+                disabled={menghapus}
+                style={{
+                  padding: '11px 18px',
+                  borderRadius: 10,
+                  border: 'none',
+                  background: menghapus ? '#94a3b8' : '#b91c1c',
+                  color: '#fff',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                {menghapus ? 'Menghapus...' : 'Ya, Hapus Log'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   )
 }
