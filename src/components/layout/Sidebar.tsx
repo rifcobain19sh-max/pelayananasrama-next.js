@@ -102,6 +102,8 @@ function ikonModul(nama: string, kode = '', route = '') {
   const r = route.toLowerCase()
   if (k === 'WEB_DASHBOARD' || n === 'dashboard' || r === '/') return '/icons/dashboard.png'
   if (n.includes('sarpra') || k.includes('SARPRA') || r.includes('sarpra')) return '/icons/sarpra.png'
+   if (n.includes('edit biodata') || k === 'MASTER_BIODATA_EDIT' || r === '/biodata/edit') return '/icons/edit-biodata.png'
+  if (n.includes('biodata') || k === 'MASTER_BIODATA' || r.includes('biodata')) return '/icons/master-biodata.png'
   if (n.includes('laporan') || k.includes('LAPORAN') || r.includes('laporan')) return '/icons/laporan-rekap.png'
   if (n.includes('master menu') || k === 'MASTER_MENU' || r.includes('master-menu')) return '/icons/master-menu.png'
   if (n.includes('akses level') || k.includes('AKSES_LEVEL') || r.includes('akses-level')) return '/icons/akses-level.png'
