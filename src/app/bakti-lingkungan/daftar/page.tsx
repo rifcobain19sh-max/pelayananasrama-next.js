@@ -37,6 +37,38 @@ function hariIni() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
+const NAMA_BULAN = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+]
+
+function formatTanggal(iso: string) {
+  const bagian = String(iso || '').slice(0, 10).split('-')
+  if (bagian.length !== 3) return iso || '-'
+  const bulan = NAMA_BULAN[Number(bagian[1]) - 1] || bagian[1]
+  return `${Number(bagian[2])} ${bulan} ${bagian[0]}`
+}
+
+function formatWaktuSekarang() {
+  return new Date().toLocaleString('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function persen(bagian: number, total: number) {
+  if (!total) return '0%'
+  return `${((bagian / total) * 100).toFixed(1).replace('.', ',')}%`
+}
+
+function labelStatus(nilai: string) {
+  return nilai === '-' ? 'Belum' : nilai || '-'
+}
+
 function escapeHtml(nilai: unknown) {
   return String(nilai ?? '')
     .replace(/&/g, '&amp;')
@@ -47,6 +79,7 @@ function escapeHtml(nilai: unknown) {
 
 export default function DaftarBaktiLingkunganPage() {
   const [kodeAdmin, setKodeAdmin] = useState('')
+  const [namaAdmin, setNamaAdmin] = useState('')
   const [levelAdmin, setLevelAdmin] = useState('')
   const [asramaAdmin, setAsramaAdmin] = useState('')
 
@@ -71,6 +104,7 @@ export default function DaftarBaktiLingkunganPage() {
   const [ringkasan, setRingkasan] = useState<Ringkasan | null>(null)
   const [rekapKamar, setRekapKamar] = useState<RekapKamar[]>([])
   const [loading, setLoading] = useState(false)
+  const [loadingLaporan, setLoadingLaporan] = useState('')
   const [error, setError] = useState('')
   const [sukses, setSukses] = useState('')
 
@@ -84,6 +118,7 @@ export default function DaftarBaktiLingkunganPage() {
       setKodeAdmin(
         String(a.KodeAdmin || a.kodeAdmin || a.Kode || a.kode || a.Username || a.username || '').trim()
       )
+      setNamaAdmin(String(a.NamaAdmin || a.namaAdmin || '').trim())
       setLevelAdmin(String(a.LevelAdmin || a.levelAdmin || '').trim().toLowerCase())
       setAsramaAdmin(String(a.AsramaAdmin || a.asramaAdmin || '').trim())
     }
@@ -220,71 +255,320 @@ export default function DaftarBaktiLingkunganPage() {
     }
   }
 
-  function exportCsv() {
-    if (!data.length) {
-      setError('Tidak ada data di halaman ini untuk diexport.')
-      return
+  async function ambilDataLaporan() {
+    // Laporan selalu selain Hadir. Filter status Izin/Sakit/Belum tetap dihormati,
+    // filter Hadir di halaman diabaikan karena laporan ini khusus selain Hadir.
+    const statusLaporan = status && status !== 'Hadir' ? status : 'selain-hadir'
+    const semua: Baris[] = []
+    let ringkasanLaporan: Ringkasan | null = null
+    let totalSelainHadir = 0
+    let halaman = 1
+
+    while (true) {
+      const params = new URLSearchParams({
+        kodeAdmin,
+        asrama,
+        dari,
+        sampai,
+        status: statusLaporan,
+        page: String(halaman),
+        pageSize: '200',
+      })
+      if (tingkat) params.set('tingkat', tingkat)
+      if (kamar.trim()) params.set('kamar', kamar.trim())
+      if (tugas) params.set('tugas', tugas)
+      if (search.trim()) params.set('search', search.trim())
+
+      const r = await fetch(`${API}/api/baling/daftar?${params.toString()}`)
+      const hasil = await r.json()
+      if (!r.ok) throw new Error(hasil.message || hasil.error || 'Gagal mengambil data laporan')
+      if (halaman === 1) {
+        ringkasanLaporan = hasil.ringkasan || null
+        totalSelainHadir = Number(hasil.total || 0)
+        if (totalSelainHadir > 10000) {
+          throw new Error(
+            `Data selain Hadir ada ${totalSelainHadir} baris, terlalu banyak untuk satu laporan. Persempit periode atau filternya dulu.`
+          )
+        }
+      }
+      const isi: Baris[] = Array.isArray(hasil.data) ? hasil.data : []
+      semua.push(...isi)
+      if (semua.length >= totalSelainHadir || isi.length === 0) break
+      halaman += 1
     }
-    const kolom = ['Tanggal', 'Id', 'Nama', 'Tingkat', 'Kelas', 'Kamar', 'Asrama', 'Tugas', 'Status', 'Keterangan', 'Petugas']
-    const isi = [
-      kolom.join(';'),
-      ...data.map((d) =>
-        kolom
-          .map((k) => `"${String((d as any)[k] ?? '').replace(/"/g, '""')}"`)
-          .join(';')
-      ),
-    ].join('\n')
-    const blob = new Blob(['\ufeff' + isi], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `bakti-lingkungan-${asrama}-${dari}-sd-${sampai}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+
+    return { rows: semua, ringkasanLaporan, totalSelainHadir }
   }
 
-  function cetak() {
-    if (!data.length) {
-      setError('Tidak ada data di halaman ini untuk dicetak.')
-      return
+  function infoLaporan() {
+    return [
+      ['Asrama', asrama || '-'],
+      ['Periode', `${formatTanggal(dari)} s.d. ${formatTanggal(sampai)}`],
+      ['Tingkat', tingkat || 'Semua Tingkat'],
+      ['Kamar', kamar.trim() || 'Semua Kamar'],
+      ['Tugas', tugas || 'Semua Tugas'],
+      [
+        'Status Ditampilkan',
+        status && status !== 'Hadir'
+          ? labelStatus(status)
+          : 'Selain Hadir (Izin, Sakit, Belum)',
+      ],
+      ...(search.trim() ? [['Pencarian', search.trim()]] : []),
+    ]
+  }
+
+  async function exportCsv() {
+    if (!asrama || loadingLaporan) return
+    setLoadingLaporan('csv')
+    setError('')
+    setSukses('')
+    try {
+      const { rows, ringkasanLaporan } = await ambilDataLaporan()
+      const r = ringkasanLaporan || { total: 0, hadir: 0, izin: 0, sakit: 0, belum: 0 }
+      const kutip = (nilai: unknown) => `"${String(nilai ?? '').replace(/"/g, '""')}"`
+      const barisCsv: string[] = [
+        kutip('LAPORAN BAKTI LINGKUNGAN'),
+        kutip(`Ma'had Al-Zaytun, Asrama ${asrama}`),
+        kutip('Daftar Santri Selain Hadir (Izin, Sakit, Belum)'),
+        '',
+        kutip('INFORMASI DATA'),
+        ...infoLaporan().map(([label, nilai]) => `${kutip(label)};${kutip(nilai)}`),
+        `${kutip('Tanggal Export')};${kutip(formatWaktuSekarang())}`,
+        `${kutip('Diexport Oleh')};${kutip(namaAdmin || kodeAdmin || '-')}`,
+        '',
+        kutip('RINGKASAN'),
+        `${kutip('Total Presensi')};${r.total}`,
+        `${kutip('Hadir')};${r.hadir};${kutip(persen(r.hadir, r.total))}`,
+        `${kutip('Izin')};${r.izin};${kutip(persen(r.izin, r.total))}`,
+        `${kutip('Sakit')};${r.sakit};${kutip(persen(r.sakit, r.total))}`,
+        `${kutip('Belum')};${r.belum};${kutip(persen(r.belum, r.total))}`,
+        `${kutip('Selain Hadir Ditampilkan')};${rows.length}`,
+        '',
+        kutip('DATA SELAIN HADIR'),
+        [
+          'No', 'Tanggal', 'No. Induk', 'Nama', 'Gender', 'Tingkat', 'Kelas', 'Kamar',
+          'Asrama', 'Instansi', 'Tugas', 'Status', 'Keterangan', 'Petugas', 'Asal',
+        ]
+          .map(kutip)
+          .join(';'),
+        ...rows.map((d, i) =>
+          [
+            i + 1,
+            kutip(formatTanggal(d.TglBalingDate || d.Tanggal)),
+            `="${String(d.Id || '').replace(/"/g, '')}"`,
+            kutip(d.Nama),
+            kutip(d.Gender),
+            kutip(d.Tingkat),
+            kutip(d.Kelas),
+            kutip(d.Kamar),
+            kutip(d.Asrama),
+            kutip(d.Instansi),
+            kutip(d.Tugas),
+            kutip(labelStatus(d.Status)),
+            kutip(d.Keterangan && d.Keterangan !== '-' ? d.Keterangan : ''),
+            kutip(d.Petugas),
+            kutip(d.Asal),
+          ].join(';')
+        ),
+        '',
+        `${kutip('Catatan')};${kutip('Data berstatus Hadir tidak ditampilkan di tabel ini. Ringkasan di atas adalah ringkasan seluruh presensi sesuai periode dan filter utama.')}`,
+      ]
+
+      const blob = new Blob(['\ufeff' + barisCsv.join('\r\n')], {
+        type: 'text/csv;charset=utf-8',
+      })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `laporan-bakti-lingkungan-selain-hadir-${asrama.replace(/\s+/g, '-').toLowerCase()}-${dari}-sd-${sampai}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+      setSukses(`CSV terdownload, ${rows.length} baris selain Hadir.`)
+    } catch (e: any) {
+      setError(e.message || 'Gagal export CSV')
+    } finally {
+      setLoadingLaporan('')
     }
-    const jendela = window.open('', '_blank')
-    if (!jendela) {
-      setError('Jendela cetak diblokir browser. Izinkan pop-up untuk halaman ini.')
-      return
+  }
+
+  async function cetak() {
+    if (!asrama || loadingLaporan) return
+    setLoadingLaporan('cetak')
+    setError('')
+    setSukses('')
+    try {
+      const { rows, ringkasanLaporan } = await ambilDataLaporan()
+      const r = ringkasanLaporan || { total: 0, hadir: 0, izin: 0, sakit: 0, belum: 0 }
+
+      const warnaBadge = (nilai: string) =>
+        nilai === 'Izin'
+          ? 'background:#fef9c3;color:#854d0e'
+          : nilai === 'Sakit'
+            ? 'background:#fee2e2;color:#991b1b'
+            : 'background:#e2e8f0;color:#334155'
+
+      const barisInfo = infoLaporan()
+        .map(
+          ([label, nilai]) =>
+            `<tr><td class="info-label">${escapeHtml(label)}</td><td class="info-nilai">${escapeHtml(nilai)}</td></tr>`
+        )
+        .join('')
+
+      const kartu = [
+        ['Total Presensi', r.total, '#0b2a4a', ''],
+        ['Hadir', r.hadir, '#15803d', persen(r.hadir, r.total)],
+        ['Izin', r.izin, '#a16207', persen(r.izin, r.total)],
+        ['Sakit', r.sakit, '#b91c1c', persen(r.sakit, r.total)],
+        ['Belum', r.belum, '#64748b', persen(r.belum, r.total)],
+        ['Ditampilkan', rows.length, '#0e7490', 'selain Hadir'],
+      ]
+        .map(
+          ([label, nilai, warna, kecil]) =>
+            `<div class="kartu"><div class="kartu-label">${label}</div><div class="kartu-angka" style="color:${warna}">${nilai}</div><div class="kartu-kecil">${kecil || '&nbsp;'}</div></div>`
+        )
+        .join('')
+
+      const barisData = rows.length
+        ? rows
+            .map(
+              (d, i) => `<tr>
+                <td class="tengah">${i + 1}</td>
+                <td class="nowrap">${escapeHtml(formatTanggal(d.TglBalingDate || d.Tanggal))}</td>
+                <td class="nowrap">${escapeHtml(d.Id)}</td>
+                <td><strong>${escapeHtml(d.Nama)}</strong></td>
+                <td class="nowrap">${escapeHtml(d.Tingkat)}${d.Kelas ? ` / ${escapeHtml(d.Kelas)}` : ''}</td>
+                <td class="tengah">${escapeHtml(d.Kamar)}</td>
+                <td>${escapeHtml(d.Tugas)}</td>
+                <td class="tengah"><span class="badge" style="${warnaBadge(d.Status)}">${escapeHtml(labelStatus(d.Status))}</span></td>
+                <td>${escapeHtml(d.Keterangan && d.Keterangan !== '-' ? d.Keterangan : '-')}</td>
+                <td>${escapeHtml(d.Petugas || '-')}</td>
+              </tr>`
+            )
+            .join('')
+        : `<tr><td colspan="10" class="kosong">Tidak ada santri selain Hadir pada periode dan filter ini. Semua presensi berstatus Hadir, atau datanya memang belum ada.</td></tr>`
+
+      const html = `<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Laporan Bakti Lingkungan ${escapeHtml(asrama)}</title>
+<style>
+  @page { size: A4 landscape; margin: 11mm 12mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0; font-size: 12px; }
+  .bismillah { text-align: center; font-size: 19px; margin-bottom: 8px; }
+  .kop { display: flex; align-items: center; gap: 16px; }
+  .kop img { width: 74px; height: 74px; object-fit: contain; }
+  .kop-teks { flex: 1; text-align: center; }
+  .kop-lembaga { font-size: 21px; font-weight: 900; letter-spacing: 1.2px; color: #0b2a4a; }
+  .kop-asrama { font-size: 16px; font-weight: 800; letter-spacing: 2.4px; color: #b8860b; margin-top: 2px; }
+  .kop-sub { font-size: 11.5px; color: #475569; margin-top: 3px; letter-spacing: 0.4px; }
+  .garis { border-bottom: 3px solid #0b2a4a; margin-top: 10px; }
+  .garis-emas { border-bottom: 1.2px solid #c9a227; margin-top: 2.5px; }
+  h1 { text-align: center; font-size: 18px; letter-spacing: 1px; margin: 16px 0 3px; color: #0b2a4a; }
+  .judul-sub { text-align: center; color: #475569; font-size: 12.5px; margin-bottom: 16px; }
+  .info-wrap { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 16px; }
+  .info { border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; min-width: 380px; }
+  .info-judul { background: #0b2a4a; color: #f5c451; font-weight: 800; letter-spacing: 0.8px; font-size: 11px; padding: 8px 12px; }
+  .info table { width: 100%; border-collapse: collapse; }
+  .info td { padding: 5.5px 12px; border-top: 1px solid #e2e8f0; vertical-align: top; }
+  .info-label { width: 150px; color: #64748b; font-weight: 700; }
+  .info-nilai { font-weight: 700; }
+  .kartu-wrap { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .kartu { border: 1px solid #e2e8f0; border-top: 3px solid #c9a227; border-radius: 10px; padding: 9px 12px; }
+  .kartu-label { font-size: 10.5px; font-weight: 800; letter-spacing: 0.6px; color: #64748b; text-transform: uppercase; }
+  .kartu-angka { font-size: 24px; font-weight: 900; line-height: 1.15; }
+  .kartu-kecil { font-size: 11px; color: #64748b; }
+  .catatan { color: #64748b; font-size: 11.5px; margin: -6px 0 12px; }
+  table.data { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  table.data thead { display: table-header-group; }
+  table.data th { background: #0b2a4a; color: #fff; text-align: left; padding: 8px 9px; font-size: 10.5px; letter-spacing: 0.5px; text-transform: uppercase; }
+  table.data td { padding: 6.5px 9px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+  table.data tbody tr:nth-child(even) td { background: #f8fafc; }
+  table.data tr { page-break-inside: avoid; }
+  .tengah { text-align: center; }
+  .nowrap { white-space: nowrap; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .kosong { text-align: center; color: #64748b; padding: 22px 12px !important; }
+  .kaki { display: flex; justify-content: space-between; gap: 24px; margin-top: 26px; page-break-inside: avoid; }
+  .cetak-info { color: #64748b; font-size: 11.5px; line-height: 1.7; }
+  .ttd-wrap { display: flex; gap: 70px; text-align: center; }
+  .ttd-label { color: #475569; }
+  .ttd-ruang { height: 62px; }
+  .ttd-nama { font-weight: 800; text-decoration: underline; }
+</style></head><body>
+  <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+  <div class="kop">
+    <img src="/logo-asrama.png" alt="" onerror="this.style.display='none'">
+    <div class="kop-teks">
+      <div class="kop-lembaga">MA'HAD AL-ZAYTUN</div>
+      <div class="kop-asrama">ASRAMA ${escapeHtml(asrama.toUpperCase())}</div>
+      <div class="kop-sub">Pelayanan Asrama &middot; Aplikasi Pelayanan Asrama</div>
+    </div>
+    <div style="width:74px"></div>
+  </div>
+  <div class="garis"></div><div class="garis-emas"></div>
+
+  <h1>LAPORAN BAKTI LINGKUNGAN</h1>
+  <div class="judul-sub">Daftar Santri Selain Hadir (Izin, Sakit, Belum)</div>
+
+  <div class="info-wrap">
+    <div class="info">
+      <div class="info-judul">INFORMASI DATA</div>
+      <table>${barisInfo}</table>
+    </div>
+    <div class="kartu-wrap">${kartu}</div>
+  </div>
+  ${status === 'Hadir' ? '<div class="catatan">Catatan: filter status Hadir di halaman tidak dipakai, karena laporan ini khusus menampilkan data selain Hadir.</div>' : ''}
+
+  <table class="data">
+    <thead><tr>
+      <th style="width:4%">No</th><th style="width:11%">Tanggal</th><th style="width:10%">No. Induk</th>
+      <th style="width:18%">Nama</th><th style="width:11%">Tingkat / Kelas</th><th style="width:7%">Kamar</th>
+      <th style="width:12%">Tugas</th><th style="width:8%">Status</th><th style="width:13%">Keterangan</th><th style="width:10%">Petugas</th>
+    </tr></thead>
+    <tbody>${barisData}</tbody>
+  </table>
+
+  <div class="kaki">
+    <div class="cetak-info">
+      Dicetak ${escapeHtml(formatWaktuSekarang())}<br>
+      Oleh ${escapeHtml(namaAdmin || kodeAdmin || '-')}<br>
+      Total ditampilkan ${rows.length} baris selain Hadir
+    </div>
+    <div class="ttd-wrap">
+      <div>
+        <div class="ttd-label">Petugas,</div>
+        <div class="ttd-ruang"></div>
+        <div class="ttd-nama">${escapeHtml(namaAdmin || '................................')}</div>
+      </div>
+      <div>
+        <div class="ttd-label">Mengetahui,<br>Mudabbir Asrama ${escapeHtml(asrama)}</div>
+        <div class="ttd-ruang"></div>
+        <div class="ttd-nama">................................</div>
+      </div>
+    </div>
+  </div>
+</body></html>`
+
+      const iframe = document.createElement('iframe')
+      iframe.style.position = 'fixed'
+      iframe.style.right = '0'
+      iframe.style.bottom = '0'
+      iframe.style.width = '0'
+      iframe.style.height = '0'
+      iframe.style.border = '0'
+      document.body.appendChild(iframe)
+      iframe.onload = () => {
+        iframe.contentWindow?.focus()
+        iframe.contentWindow?.print()
+        setTimeout(() => iframe.remove(), 1000)
+      }
+      iframe.srcdoc = html
+      setSukses(`Laporan cetak disiapkan, ${rows.length} baris selain Hadir.`)
+    } catch (e: any) {
+      setError(e.message || 'Gagal menyiapkan cetakan')
+    } finally {
+      setLoadingLaporan('')
     }
-    const barisRekap = rekapKamar
-      .map(
-        (r) =>
-          `<tr><td>${escapeHtml(r.kamar)}</td><td style="text-align:center">${r.sudah}</td><td style="text-align:center">${r.belum}</td></tr>`
-      )
-      .join('')
-    const barisData = data
-      .map(
-        (d, i) =>
-          `<tr><td>${(page - 1) * PAGE_SIZE + i + 1}</td><td>${escapeHtml(d.Tanggal)}</td><td>${escapeHtml(d.Id)}</td><td>${escapeHtml(d.Nama)}</td><td>${escapeHtml(d.Tingkat)}</td><td>${escapeHtml(d.Kamar)}</td><td>${escapeHtml(d.Tugas)}</td><td>${escapeHtml(d.Status)}</td><td>${escapeHtml(d.Keterangan)}</td><td>${escapeHtml(d.Petugas)}</td></tr>`
-      )
-      .join('')
-    jendela.document.write(`<!doctype html><html><head><title>Laporan Bakti Lingkungan</title>
-      <style>
-        body{font-family:Arial,sans-serif;color:#0f172a;margin:24px}
-        h1{font-size:20px;margin:0 0 4px} p{margin:0 0 14px;color:#475569;font-size:13px}
-        table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px}
-        th{background:#0b2a4a;color:#fff;text-align:left;padding:7px 8px}
-        td{border-bottom:1px solid #e2e8f0;padding:6px 8px}
-        h2{font-size:15px;margin:18px 0 8px}
-      </style></head><body>
-      <h1>Laporan Bakti Lingkungan ${escapeHtml(asrama)}</h1>
-      <p>Periode ${escapeHtml(dari)} s.d. ${escapeHtml(sampai)}${tingkat ? `, ${escapeHtml(tingkat)}` : ''}${kamar ? `, Kamar ${escapeHtml(kamar)}` : ''}${tugas ? `, ${escapeHtml(tugas)}` : ''}.
-      Total ${ringkasan?.total || 0}, Hadir ${ringkasan?.hadir || 0}, Izin ${ringkasan?.izin || 0}, Sakit ${ringkasan?.sakit || 0}, Belum ${ringkasan?.belum || 0}.</p>
-      <h2>Rekap per Kamar</h2>
-      <table><thead><tr><th>Kamar</th><th>Sudah Tugas</th><th>Belum Tugas</th></tr></thead><tbody>${barisRekap}</tbody></table>
-      <h2>Daftar Presensi</h2>
-      <table><thead><tr><th>No</th><th>Tanggal</th><th>No. Induk</th><th>Nama</th><th>Tingkat</th><th>Kamar</th><th>Tugas</th><th>Status</th><th>Keterangan</th><th>Petugas</th></tr></thead>
-      <tbody>${barisData}</tbody></table>
-      <script>window.onload=function(){window.print()}</script>
-      </body></html>`)
-    jendela.document.close()
   }
 
   const inputStyle: CSSProperties = {
@@ -527,11 +811,21 @@ export default function DaftarBaktiLingkunganPage() {
           >
             {loading ? 'Memuat...' : 'Tampilkan'}
           </button>
-          <button type="button" style={tombolKedua} onClick={cetak} disabled={!data.length}>
-            Cetak
+          <button
+            type="button"
+            style={tombolKedua}
+            onClick={cetak}
+            disabled={!asrama || !!loadingLaporan}
+          >
+            {loadingLaporan === 'cetak' ? 'Menyiapkan Cetak...' : 'Cetak Selain Hadir'}
           </button>
-          <button type="button" style={tombolKedua} onClick={exportCsv} disabled={!data.length}>
-            Export CSV
+          <button
+            type="button"
+            style={tombolKedua}
+            onClick={exportCsv}
+            disabled={!asrama || !!loadingLaporan}
+          >
+            {loadingLaporan === 'csv' ? 'Menyiapkan CSV...' : 'Export CSV Selain Hadir'}
           </button>
         </div>
       </section>
