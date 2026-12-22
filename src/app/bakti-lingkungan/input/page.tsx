@@ -1,3 +1,4 @@
+
 'use client'
 
 import Link from 'next/link'
@@ -51,6 +52,7 @@ export default function InputBaktiLingkunganPage() {
   const [loadingKamar, setLoadingKamar] = useState(false)
   const [loadingLoad, setLoadingLoad] = useState(false)
   const [loadingSimpan, setLoadingSimpan] = useState(false)
+  const [tampilKonfirmasi, setTampilKonfirmasi] = useState(false)
   const [error, setError] = useState('')
   const [sukses, setSukses] = useState('')
 
@@ -171,17 +173,17 @@ export default function InputBaktiLingkunganPage() {
     setDetail((lama) => lama.map((d) => ({ ...d, status })))
   }
 
-  async function simpan() {
+  function bukaKonfirmasi() {
     if (!detail.length) {
       setError('Data santri masih kosong. Klik Load dulu.')
       return
     }
-    const tanya = window.confirm(
-      `Simpan presensi ${tugas}\n${tingkat} Kamar ${kamar} ${asrama}\n` +
-        `Hadir ${hitung.hadir}, Izin ${hitung.izin}, Sakit ${hitung.sakit}, Belum ${hitung.belum} dari ${detail.length} santri.\n\nLanjut?`
-    )
-    if (!tanya) return
+    setError('')
+    setSukses('')
+    setTampilKonfirmasi(true)
+  }
 
+  async function simpanFinal() {
     setLoadingSimpan(true)
     setError('')
     setSukses('')
@@ -194,11 +196,13 @@ export default function InputBaktiLingkunganPage() {
       const data = await r.json()
       if (!r.ok) throw new Error(data.message || data.error || 'Gagal menyimpan presensi')
       setSudahAda(true)
+      setTampilKonfirmasi(false)
       setSukses(
         `Presensi bakti lingkungan tersimpan ${data.jumlah || detail.length} santri. ` +
           `Hadir ${hitung.hadir}, Izin ${hitung.izin}, Sakit ${hitung.sakit}, Belum ${hitung.belum}.`
       )
     } catch (e: any) {
+      setTampilKonfirmasi(false)
       setError(e.message || 'Gagal menyimpan presensi')
     } finally {
       setLoadingSimpan(false)
@@ -550,7 +554,7 @@ export default function InputBaktiLingkunganPage() {
             <button
               type="button"
               style={{ ...tombolSimpan, background: loadingSimpan ? '#94a3b8' : '#15803d' }}
-              onClick={simpan}
+              onClick={bukaKonfirmasi}
               disabled={loadingSimpan}
             >
               {loadingSimpan ? 'Menyimpan...' : 'Simpan'}
@@ -561,6 +565,100 @@ export default function InputBaktiLingkunganPage() {
           </div>
         </section>
       )}
+      {tampilKonfirmasi && (
+        <div
+          onClick={() => {
+            if (!loadingSimpan) setTampilKonfirmasi(false)
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(2, 20, 38, 0.62)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 18,
+            zIndex: 9999,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: 460,
+              background: '#fff',
+              borderRadius: 18,
+              overflow: 'hidden',
+              boxShadow: '0 24px 60px rgba(2, 20, 38, 0.35)',
+            }}
+          >
+            <div style={{ background: '#0b2a4a', color: '#fff', padding: '18px 22px' }}>
+              <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 0.6, color: '#f5c451', textTransform: 'uppercase' }}>
+                Konfirmasi Simpan
+              </div>
+              <div style={{ fontSize: 20, fontWeight: 900, marginTop: 4 }}>Simpan presensi ini?</div>
+            </div>
+
+            <div style={{ padding: 22 }}>
+              <div style={{ fontWeight: 800, fontSize: 16 }}>{tugas}</div>
+              <div style={{ color: '#64748b', marginTop: 4 }}>
+                {tingkat} Kamar {kamar}, {asrama}
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, 1fr)',
+                  gap: 8,
+                  marginTop: 18,
+                  textAlign: 'center',
+                }}
+              >
+                <div style={{ background: '#dcfce7', borderRadius: 12, padding: '10px 4px' }}>
+                  <div style={{ fontSize: 22, fontWeight: 900, color: '#166534' }}>{hitung.hadir}</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: '#166534' }}>Hadir</div>
+                </div>
+                <div style={{ background: '#fef9c3', borderRadius: 12, padding: '10px 4px' }}>
+                  <div style={{ fontSize: 22, fontWeight: 900, color: '#854d0e' }}>{hitung.izin}</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: '#854d0e' }}>Izin</div>
+                </div>
+                <div style={{ background: '#fee2e2', borderRadius: 12, padding: '10px 4px' }}>
+                  <div style={{ fontSize: 22, fontWeight: 900, color: '#991b1b' }}>{hitung.sakit}</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: '#991b1b' }}>Sakit</div>
+                </div>
+                <div style={{ background: '#f1f5f9', borderRadius: 12, padding: '10px 4px' }}>
+                  <div style={{ fontSize: 22, fontWeight: 900, color: '#475569' }}>{hitung.belum}</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: '#475569' }}>Belum</div>
+                </div>
+              </div>
+
+              <p style={{ margin: '16px 0 0', color: '#64748b', fontSize: 14 }}>
+                Total {detail.length} santri akan disimpan ke presensi bakti lingkungan.
+              </p>
+
+              <div style={{ display: 'flex', gap: 10, marginTop: 22 }}>
+                <button
+                  type="button"
+                  style={{ ...tombolKedua, flex: 1 }}
+                  onClick={() => setTampilKonfirmasi(false)}
+                  disabled={loadingSimpan}
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  style={{ ...tombolSimpan, flex: 1, background: loadingSimpan ? '#94a3b8' : '#15803d' }}
+                  onClick={simpanFinal}
+                  disabled={loadingSimpan}
+                >
+                  {loadingSimpan ? 'Menyimpan...' : 'Ya, Simpan'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   )
 }
+
