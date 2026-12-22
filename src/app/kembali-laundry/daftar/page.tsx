@@ -342,11 +342,11 @@ export default function DaftarKembaliLaundryPage() {
           }}
         >
           <div>
-            <label style={labelStyle}>Dari Tanggal Transaksi</label>
+<label style={labelStyle}>Dari Tanggal</label>
             <input type="date" style={inputStyle} value={dari} onChange={(e) => setDari(e.target.value)} />
           </div>
           <div>
-            <label style={labelStyle}>Sampai Tanggal Transaksi</label>
+<label style={labelStyle}>Sampai Tanggal</label>
             <input type="date" style={inputStyle} value={sampai} onChange={(e) => setSampai(e.target.value)} />
           </div>
           <div>
@@ -369,7 +369,7 @@ export default function DaftarKembaliLaundryPage() {
             </select>
           </div>
           <div>
-            <label style={labelStyle}>Cari No Transaksi / Kamar / Tas</label>
+<label style={labelStyle}>Cari No Transaksi</label>
             <input
               style={inputStyle}
               value={search}
