@@ -22,6 +22,52 @@ import {
   type ProfilGuru,
 } from '@/lib/izin'
 
+const PILIHAN_JAM = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
+const PILIHAN_MENIT = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'))
+
+function PilihJam24({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (v: string) => void
+}) {
+  const [jam = '07', menit = '00'] = value.split(':')
+  const pilihanMenit = PILIHAN_MENIT.includes(menit)
+    ? PILIHAN_MENIT
+    : [...PILIHAN_MENIT, menit].sort()
+  const gayaSelect = { ...inputStyle, flex: 1, minWidth: 0, textAlign: 'center' as const }
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <select
+        aria-label="Jam"
+        style={gayaSelect}
+        value={jam}
+        onChange={(e) => onChange(`${e.target.value}:${menit}`)}
+      >
+        {PILIHAN_JAM.map((j) => (
+          <option key={j} value={j}>
+            {j}
+          </option>
+        ))}
+      </select>
+      <strong>:</strong>
+      <select
+        aria-label="Menit"
+        style={gayaSelect}
+        value={menit}
+        onChange={(e) => onChange(`${jam}:${e.target.value}`)}
+      >
+        {pilihanMenit.map((m) => (
+          <option key={m} value={m}>
+            {m}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
 export default function AjuanIzinPage() {
   const [kodeAdmin, setKodeAdmin] = useState('')
   const [guru, setGuru] = useState<ProfilGuru | null>(null)
@@ -221,6 +267,7 @@ export default function AjuanIzinPage() {
                 <label style={labelStyle}>Tanggal Berangkat</label>
                 <input
                   type="date"
+                  lang="id-ID"
                   style={inputStyle}
                   value={tglBerangkat}
                   onChange={(e) => setTglBerangkat(e.target.value)}
@@ -228,17 +275,13 @@ export default function AjuanIzinPage() {
               </div>
               <div>
                 <label style={labelStyle}>Jam Berangkat</label>
-                <input
-                  type="time"
-                  style={inputStyle}
-                  value={jamBerangkat}
-                  onChange={(e) => setJamBerangkat(e.target.value)}
-                />
+                <PilihJam24 value={jamBerangkat} onChange={setJamBerangkat} />
               </div>
               <div>
                 <label style={labelStyle}>Tanggal Kembali</label>
                 <input
                   type="date"
+                  lang="id-ID"
                   style={inputStyle}
                   value={tglKembali}
                   onChange={(e) => setTglKembali(e.target.value)}
@@ -246,12 +289,7 @@ export default function AjuanIzinPage() {
               </div>
               <div>
                 <label style={labelStyle}>Jam Kembali</label>
-                <input
-                  type="time"
-                  style={inputStyle}
-                  value={jamKembali}
-                  onChange={(e) => setJamKembali(e.target.value)}
-                />
+                <PilihJam24 value={jamKembali} onChange={setJamKembali} />
               </div>
               <div style={{ gridColumn: 'span 2' }}>
                 <label style={labelStyle}>Tujuan</label>
