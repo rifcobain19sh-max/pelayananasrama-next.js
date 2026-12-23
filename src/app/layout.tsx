@@ -1,6 +1,7 @@
 import './globals.css'
 import AppShell from '@/components/layout/AppShell'
 import AuthGuard from '@/components/AuthGuard'
+import NotifikasiIzin from '@/components/NotifikasiIzin'
 
 export const metadata = {
   title: 'Pelayanan Asrama',
@@ -13,6 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <AppShell>
 <AuthGuard>{children}</AuthGuard></AppShell>
+<NotifikasiIzin />
       </body>
     </html>
   )

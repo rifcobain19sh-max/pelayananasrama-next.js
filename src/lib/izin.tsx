@@ -1,3 +1,5 @@
+'use client'
+
 import { useEffect, useState, type CSSProperties } from 'react'
 
 export const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.pelayananasrama.my.id'
@@ -228,6 +230,155 @@ export function PesanSukses({ pesan }: { pesan: string }) {
   )
 }
 
+
+// ===== CETAK SURAT IZIN =====
+
+function escapeHtml(nilai: string): string {
+  return String(nilai || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+const HARI_PANJANG = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+const BULAN_PANJANG = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+]
+
+export function formatTanggalPanjang(tanggal: string, jam?: string): string {
+  const t = String(tanggal || '').slice(0, 10)
+  const b = t.split('-').map(Number)
+  if (b.length !== 3 || b.some((n) => !n)) return t || '-'
+  const d = new Date(b[0], b[1] - 1, b[2])
+  const dasar = `${HARI_PANJANG[d.getDay()]}, ${b[2]} ${BULAN_PANJANG[b[1] - 1]} ${b[0]}`
+  return jam ? `${dasar} pukul ${String(jam).slice(0, 5)}` : dasar
+}
+
+function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
+  const sekarang = new Date()
+  const tglCetak = `${sekarang.getDate()} ${BULAN_PANJANG[sekarang.getMonth()]} ${sekarang.getFullYear()}`
+  const nomor = izin.noRekom || izin.noIzin
+  const penandatangan = tahap.filter((t) => t.status === 'Disetujui')
+
+  const blokTandaTangan = [
+    `<div class="ttd">
+       <div>Pemohon,</div>
+       <div class="ruang"></div>
+       <div class="nama">${escapeHtml(izin.namaGuru)}</div>
+       <div>${escapeHtml(izin.kategoriGuru)} ${escapeHtml(izin.asrama)}</div>
+     </div>`,
+    ...penandatangan.map(
+      (t) => `<div class="ttd">
+       <div>${escapeHtml(t.jabatanPenindak || t.keteranganTahap)},</div>
+       <div class="ruang"></div>
+       <div class="nama">${escapeHtml(t.namaPenindak)}</div>
+       <div>Disetujui ${escapeHtml(formatTanggalJam(t.tglTindak))}</div>
+     </div>`
+    ),
+  ].join('')
+
+  return `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>Surat Izin ${escapeHtml(izin.noIzin)}</title>
+<style>
+  @page { size: A4 portrait; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Times New Roman", Times, serif; color: #111; margin: 0; }
+  .surat { border: 2px solid #111; outline: 1px solid #111; outline-offset: 3px; padding: 28px 36px; }
+  .kop { text-align: center; border-bottom: 3px double #111; padding-bottom: 12px; margin-bottom: 20px; }
+  .kop .yayasan { font-size: 15px; letter-spacing: 1px; }
+  .kop .asrama { font-size: 22px; font-weight: bold; letter-spacing: 1px; margin: 2px 0; }
+  .kop .mahad { font-size: 14px; letter-spacing: 2px; }
+  h1 { text-align: center; font-size: 19px; text-decoration: underline; margin: 0 0 6px; letter-spacing: 1px; }
+  .nomor { text-align: center; font-size: 15px; margin-bottom: 22px; }
+  p { font-size: 16px; line-height: 1.65; text-align: justify; margin: 0 0 12px; }
+  table.isi { border-collapse: collapse; margin: 6px 0 16px 24px; font-size: 16px; }
+  table.isi td { padding: 3px 8px 3px 0; vertical-align: top; line-height: 1.5; }
+  table.isi td.label { width: 170px; }
+  .penutup { margin-top: 4px; }
+  .tanggal { text-align: right; font-size: 16px; margin: 22px 0 6px; }
+  .daftar-ttd { display: flex; flex-wrap: wrap; gap: 24px 40px; margin-top: 10px; }
+  .ttd { width: 220px; font-size: 15px; line-height: 1.45; }
+  .ttd .ruang { height: 72px; }
+  .ttd .nama { font-weight: bold; text-decoration: underline; }
+  .catatan { margin-top: 26px; font-size: 12px; color: #444; border-top: 1px solid #999; padding-top: 8px; }
+</style>
+</head>
+<body>
+  <div class="surat">
+    <div class="kop">
+      <div class="yayasan">YAYASAN PESANTREN INDONESIA</div>
+      <div class="asrama">MANAJEMEN ASRAMA 130 ${escapeHtml(izin.asrama.toUpperCase())}</div>
+      <div class="mahad">MA'HAD AL-ZAYTUN</div>
+    </div>
+
+    <h1>SURAT IZIN KELUAR KAMPUS</h1>
+    <div class="nomor">Nomor: ${escapeHtml(nomor)}</div>
+
+    <p>Yang bertanda tangan di bawah ini memberikan izin keluar kampus kepada:</p>
+
+    <table class="isi">
+      <tr><td class="label">Nama</td><td>:</td><td><strong>${escapeHtml(izin.namaGuru)}</strong></td></tr>
+      <tr><td class="label">Kategori</td><td>:</td><td>Guru ${escapeHtml(izin.kategoriGuru)} (${escapeHtml(izin.idGuru)})</td></tr>
+      <tr><td class="label">Asrama / Kamar</td><td>:</td><td>${escapeHtml(izin.asrama)} / ${escapeHtml(izin.kamar)}</td></tr>
+      <tr><td class="label">Tingkat / Kelas</td><td>:</td><td>${escapeHtml(izin.tingkat)} / ${escapeHtml(izin.kelas)}</td></tr>
+      <tr><td class="label">Berangkat</td><td>:</td><td>${escapeHtml(formatTanggalPanjang(izin.tglBerangkat, izin.jamBerangkat))}</td></tr>
+      <tr><td class="label">Kembali</td><td>:</td><td>${escapeHtml(formatTanggalPanjang(izin.tglKembali, izin.jamKembali))}</td></tr>
+      <tr><td class="label">Tujuan</td><td>:</td><td>${escapeHtml(izin.tujuan)}</td></tr>
+      <tr><td class="label">Keperluan</td><td>:</td><td>${escapeHtml(izin.keperluan)}</td></tr>
+    </table>
+
+    <p class="penutup">
+      Demikian surat izin ini dibuat untuk dipergunakan sebagaimana mestinya.
+      Pemohon wajib kembali ke kampus sesuai waktu yang tercantum di atas.
+    </p>
+
+    <div class="tanggal">Al-Zaytun, ${tglCetak}</div>
+    <div class="daftar-ttd">${blokTandaTangan}</div>
+
+    <div class="catatan">
+      Dicetak mandiri dari Aplikasi Pelayanan Asrama. No izin ${escapeHtml(izin.noIzin)},
+      diajukan ${escapeHtml(formatTanggalJam(izin.tglAjuan))},
+      disetujui berjenjang melalui aplikasi.
+    </div>
+  </div>
+</body>
+</html>`
+}
+
+// Cetak lewat iframe tersembunyi, pola yang sama dengan titipan/rekom:
+// tidak ada jendela about:blank, langsung dialog print.
+export function cetakSuratIzin(izin: Izin, tahap: TahapIzin[]) {
+  const iframe = document.createElement('iframe')
+  iframe.style.position = 'fixed'
+  iframe.style.right = '0'
+  iframe.style.bottom = '0'
+  iframe.style.width = '0'
+  iframe.style.height = '0'
+  iframe.style.border = '0'
+  document.body.appendChild(iframe)
+
+  const jendela = iframe.contentWindow
+  if (!jendela) {
+    iframe.remove()
+    throw new Error('Cetak gagal dibuka. Coba klik Cetak Surat lagi.')
+  }
+
+  jendela.document.open()
+  jendela.document.write(htmlSuratIzin(izin, tahap))
+  jendela.document.close()
+
+  setTimeout(() => {
+    jendela.focus()
+    jendela.print()
+    setTimeout(() => iframe.remove(), 1000)
+  }, 300)
+}
+
 // Modal detail satu ajuan beserta semua tahapnya.
 export function DetailIzinModal({
   idIzin,
@@ -379,7 +530,22 @@ export function DetailIzinModal({
           </>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap', marginTop: 20 }}>
+          {izin && izin.status === 'Disetujui' && (
+            <button
+              type="button"
+              style={{ ...tombolUtama, background: '#15803d' }}
+              onClick={() => {
+                try {
+                  cetakSuratIzin(izin, tahap)
+                } catch (e: any) {
+                  setError(e.message || 'Cetak gagal dibuka.')
+                }
+              }}
+            >
+              Cetak Surat Izin
+            </button>
+          )}
           <button type="button" style={tombolKedua} onClick={onClose}>
             Tutup
           </button>
