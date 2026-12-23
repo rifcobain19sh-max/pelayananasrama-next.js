@@ -324,30 +324,28 @@ export default function AjuanIzinPage() {
 
           <section style={cardStyle}>
             <h2 style={{ fontSize: 18, margin: '0 0 16px' }}>Form Izin Keluar Kampus</h2>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-                gap: 14,
-              }}
-            >
-              <div>
-                <label style={labelStyle}>Tanggal Berangkat</label>
-                <PilihTanggal value={tglBerangkat} onChange={setTglBerangkat} />
+            <div style={{ display: 'grid', gap: 14 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+                <div style={{ flex: '1 1 300px', minWidth: 0 }}>
+                  <label style={labelStyle}>Tanggal Berangkat</label>
+                  <PilihTanggal value={tglBerangkat} onChange={setTglBerangkat} />
+                </div>
+                <div style={{ flex: '1 1 300px', minWidth: 0 }}>
+                  <label style={labelStyle}>Jam Berangkat</label>
+                  <PilihJam24 value={jamBerangkat} onChange={setJamBerangkat} />
+                </div>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+                <div style={{ flex: '1 1 300px', minWidth: 0 }}>
+                  <label style={labelStyle}>Tanggal Kembali</label>
+                  <PilihTanggal value={tglKembali} onChange={setTglKembali} />
+                </div>
+                <div style={{ flex: '1 1 300px', minWidth: 0 }}>
+                  <label style={labelStyle}>Jam Kembali</label>
+                  <PilihJam24 value={jamKembali} onChange={setJamKembali} />
+                </div>
               </div>
               <div>
-                <label style={labelStyle}>Jam Berangkat</label>
-                <PilihJam24 value={jamBerangkat} onChange={setJamBerangkat} />
-              </div>
-              <div>
-                <label style={labelStyle}>Tanggal Kembali</label>
-                <PilihTanggal value={tglKembali} onChange={setTglKembali} />
-              </div>
-              <div>
-                <label style={labelStyle}>Jam Kembali</label>
-                <PilihJam24 value={jamKembali} onChange={setJamKembali} />
-              </div>
-              <div style={{ gridColumn: 'span 2' }}>
                 <label style={labelStyle}>Tujuan</label>
                 <input
                   style={inputStyle}
