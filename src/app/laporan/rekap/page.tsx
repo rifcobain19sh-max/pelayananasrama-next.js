@@ -11,6 +11,14 @@ const angkaFmt = new Intl.NumberFormat('id-ID')
 const fmt = (v: any) => angkaFmt.format(Number(v || 0))
 const rupiah = (v: any) => (v === null || v === undefined ? '-' : `Rp. ${fmt(v)},-`)
 
+function namaPakaian(nama: any) {
+  return String(nama || '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 function formatTanggalLocal(d: Date) {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -540,7 +548,7 @@ export default function LaporanRekapPage() {
         judul: 'Jenis Pakaian Terbanyak',
         headers: ['No', 'Jenis', 'Jumlah', 'Pendapatan (Rp)'],
         rows: d.laundry.jenisTerbanyak.map((x: any, i: number) => [
-          i + 1, x.Jenis, x.Jumlah, x.Pendapatan,
+          i + 1, namaPakaian(x.Jenis), x.Jumlah, x.Pendapatan,
         ]),
       },
       {
@@ -1630,7 +1638,7 @@ export default function LaporanRekapPage() {
                   headers={['No', 'Jenis', 'Jumlah', 'Pendapatan']}
                   kolomAngka={[0, 2, 3]}
                   rows={d.laundry.jenisTerbanyak.map((x: any, i: number) => [
-                    i + 1, x.Jenis, x.Jumlah, rupiah(x.Pendapatan),
+                    i + 1, namaPakaian(x.Jenis), x.Jumlah, rupiah(x.Pendapatan),
                   ])}
                 />
               </div>
