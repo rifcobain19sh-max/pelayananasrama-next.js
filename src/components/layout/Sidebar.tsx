@@ -25,13 +25,14 @@ const URUTAN_KATEGORI = [
   'OPERASIONAL',
   'PELAYANAN',
   'LAPORAN',
+  'MASTER',
   'PENGATURAN',
   'UTILITY',
 ]
 
 const LABEL_KATEGORI: Record<string, string> = {
   'Menu Utama': 'MENU UTAMA',
-  Master: 'PENGATURAN',
+  Master: 'MASTER',
   Transaksi: 'PELAYANAN',
   Rekomendasi: 'PERIZINAN',
   Laporan: 'LAPORAN',
@@ -65,6 +66,23 @@ const URUTAN_MODUL: Record<string, number> = {
   'pendataan laundry': 40,
   'bakti lingkungan': 41,
   sarpra: 42,
+  andalan: 60,
+  'master andalan': 60,
+  mbt: 61,
+  'master mbt': 61,
+  gsb: 62,
+  'master gsb': 62,
+  ma: 63,
+  'master ma': 63,
+  mi: 64,
+  'master mi': 64,
+  biodata: 65,
+  'master biodata': 65,
+  'edit biodata': 66,
+  admin: 70,
+  'akses user': 70,
+  'akses level': 71,
+  'master menu': 72,
   'data log hapus': 90,
 }
 
@@ -94,6 +112,66 @@ function jenisAksi(m: Menu): 'input' | 'daftar' | null {
     return 'daftar'
   }
   return null
+}
+
+function kategoriModul(m: Menu, key: string) {
+  const kode = m.KodeMenu.toUpperCase()
+  const route = m.Route.toLowerCase()
+
+  // Pengaturan dicek dulu, karena Master Menu juga mengandung kata master.
+  if (
+    kode === 'MASTER_MENU' ||
+    kode === 'MASTER_ADMIN' ||
+    kode.includes('AKSES_LEVEL') ||
+    kode.includes('AKSES_USER') ||
+    route.includes('master-menu') ||
+    route.includes('akses-level') ||
+    route.includes('akses-user') ||
+    route.includes('admin') ||
+    key === 'master menu' ||
+    key === 'admin' ||
+    key === 'akses user' ||
+    key === 'akses level'
+  ) {
+    return 'PENGATURAN'
+  }
+
+  if (
+    [
+      'MASTER_ANDALAN',
+      'MASTER_MBT',
+      'MASTER_GSB',
+      'MASTER_MA',
+      'MASTER_MI',
+      'MASTER_BIODATA',
+      'MASTER_BIODATA_EDIT',
+    ].includes(kode) ||
+    route.includes('master-andalan') ||
+    route.includes('master-mbt') ||
+    route.includes('master-gsb') ||
+    route.includes('master-ma') ||
+    route.includes('master-mi') ||
+    route.includes('biodata') ||
+    [
+      'andalan',
+      'master andalan',
+      'mbt',
+      'master mbt',
+      'gsb',
+      'master gsb',
+      'ma',
+      'master ma',
+      'mi',
+      'master mi',
+      'biodata',
+      'master biodata',
+      'edit biodata',
+    ].includes(key)
+  ) {
+    return 'MASTER'
+  }
+
+  return KATEGORI_MODUL[key] || LABEL_KATEGORI[m.Kategori] || m.Kategori.toUpperCase()
 }
 
 function ikonModul(nama: string, kode = '', route = '') {
@@ -182,8 +260,7 @@ export default function Sidebar() {
       const nama = namaModul(m)
       const key = nama.toLowerCase()
       const aksi = jenisAksi(m)
-      const kategori =
-        KATEGORI_MODUL[key] || LABEL_KATEGORI[m.Kategori] || m.Kategori.toUpperCase()
+      const kategori = kategoriModul(m, key)
       const urutan = URUTAN_MODUL[key] ?? (m.Urutan || 999)
 
       const modul =
