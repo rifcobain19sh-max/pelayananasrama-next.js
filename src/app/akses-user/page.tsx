@@ -5,7 +5,18 @@ import { getAdmin } from '@/lib/auth'
 
 const API = process.env.NEXT_PUBLIC_API_URL || ''
 
-type AdminRow = { KodeAdmin: string; NamaAdmin: string; LevelAdmin: string; AsramaAdmin: string }
+type AdminRow = {
+  KodeAdmin: string
+  NamaAdmin: string
+  LevelAdmin: string
+  AsramaAdmin: string
+  IdGR?: string | null
+  IdMBT?: string | null
+  IdGSB?: string | null
+  NoWA?: string | null
+  PinACC?: string | null
+  FileTTD?: string | null
+}
 
 const LEVEL_OPTIONS = ['Creator', 'Supervisor', 'Administrator', 'Operator', 'Piket', 'Kontributor']
 function getAllowedLevels(levelLogin: string) {
@@ -16,6 +27,16 @@ function getAllowedLevels(levelLogin: string) {
   return [];
 }
 const ASRAMA_OPTIONS = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al Nur']
+
+function idGuru(row: AdminRow) {
+  return [
+    row.IdGR && `GR ${row.IdGR}`,
+    row.IdMBT && `MBT ${row.IdMBT}`,
+    row.IdGSB && `GSB ${row.IdGSB}`,
+  ]
+    .filter(Boolean)
+    .join(' • ')
+}
 
 export default function AksesUser() {
   const [list, setList] = useState<AdminRow[]>([])
@@ -29,7 +50,19 @@ export default function AksesUser() {
   const [showModal, setShowModal] = useState(false)
   const [isEdit, setIsEdit] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [form, setForm] = useState({ kodeAdmin: '', namaAdmin: '', passwordAdmin: '', levelAdmin: 'Administrator', asramaAdmin: 'Persahabatan' })
+  const [form, setForm] = useState({
+    kodeAdmin: '',
+    namaAdmin: '',
+    passwordAdmin: '',
+    levelAdmin: 'Administrator',
+    asramaAdmin: 'Persahabatan',
+    idGR: '',
+    idMBT: '',
+    idGSB: '',
+    noWA: '',
+    pinACC: '',
+    fileTTD: '',
+  })
   const [aksesUser, setAksesUser] = useState<AdminRow | null>(null)
   const [aksesList, setAksesList] = useState<any[]>([])
   const [showAkses, setShowAkses] = useState(false)
@@ -62,18 +95,46 @@ export default function AksesUser() {
     setIsEdit(false)
     const defaultLevel = (levelLogin || '').toUpperCase() === 'ADMINISTRATOR' ? 'Operator' : 'Administrator';
     const defaultAsrama = (asramaLogin && asramaLogin !== 'Semua') ? asramaLogin : 'Persahabatan';
-    setForm({ kodeAdmin: '', namaAdmin: '', passwordAdmin: '', levelAdmin: defaultLevel, asramaAdmin: defaultAsrama })
+    setForm({
+      kodeAdmin: '',
+      namaAdmin: '',
+      passwordAdmin: '',
+      levelAdmin: defaultLevel,
+      asramaAdmin: defaultAsrama,
+      idGR: '',
+      idMBT: '',
+      idGSB: '',
+      noWA: '',
+      pinACC: '',
+      fileTTD: '',
+    })
     setShowModal(true)
   }
   function openEdit(row: AdminRow) {
     setIsEdit(true)
-    setForm({ kodeAdmin: row.KodeAdmin, namaAdmin: row.NamaAdmin, passwordAdmin: '', levelAdmin: row.LevelAdmin, asramaAdmin: row.AsramaAdmin === 'Semua' ? 'Persahabatan' : row.AsramaAdmin })
+    setForm({
+      kodeAdmin: row.KodeAdmin,
+      namaAdmin: row.NamaAdmin,
+      passwordAdmin: '',
+      levelAdmin: row.LevelAdmin,
+      asramaAdmin: row.AsramaAdmin === 'Semua' ? 'Persahabatan' : row.AsramaAdmin,
+      idGR: row.IdGR || '',
+      idMBT: row.IdMBT || '',
+      idGSB: row.IdGSB || '',
+      noWA: row.NoWA || '',
+      pinACC: row.PinACC || '',
+      fileTTD: row.FileTTD || '',
+    })
     setShowModal(true)
   }
 
   async function handleSimpan() {
     if (!form.kodeAdmin.trim() || !form.namaAdmin.trim() || !form.levelAdmin) return alert('Kode, Nama, Level wajib diisi')
     if (!isEdit && !form.passwordAdmin.trim()) return alert('Password wajib diisi untuk user baru')
+    const jumlahId = [form.idGR, form.idMBT, form.idGSB].filter((v) => v.trim()).length
+    if (jumlahId > 1) return alert('IdGR, IdMBT, IdGSB cukup isi salah satu sesuai kategori guru')
+    const noWA = form.noWA.replace(/[\s-]/g, '')
+    if (noWA && !/^\+?\d{10,15}$/.test(noWA)) return alert('NoWA tidak valid, contoh: 081234567890 atau 6281234567890')
     setSaving(true)
     try {
       const url = isEdit
@@ -82,7 +143,17 @@ export default function AksesUser() {
       const r = await fetch(url, {
         method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, levelReq: levelLogin, asramaReq: asramaLogin }),
+        body: JSON.stringify({
+          ...form,
+          idGR: form.idGR.trim(),
+          idMBT: form.idMBT.trim(),
+          idGSB: form.idGSB.trim(),
+          noWA,
+          pinACC: form.pinACC.trim(),
+          fileTTD: form.fileTTD.trim(),
+          levelReq: levelLogin,
+          asramaReq: asramaLogin,
+        }),
       })
       const d = await r.json()
       if (!r.ok) throw new Error(d.message || 'Gagal simpan')
@@ -149,7 +220,9 @@ export default function AksesUser() {
 
   const filtered = list.filter((r) => {
     const q = search.toLowerCase()
-    const matchSearch = r.KodeAdmin.toLowerCase().includes(q) || r.NamaAdmin.toLowerCase().includes(q)
+    const matchSearch = [r.KodeAdmin, r.NamaAdmin, r.IdGR, r.IdMBT, r.IdGSB, r.NoWA].some((v) =>
+      (v || '').toLowerCase().includes(q)
+    )
     const matchAsrama = filterAsrama === 'Semua' || r.AsramaAdmin === filterAsrama
     return matchSearch && matchAsrama
   })
@@ -161,7 +234,7 @@ export default function AksesUser() {
 
       <div className="card" style={{ marginBottom: 16 }}>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          <input className="input" placeholder="Cari Kode / Nama..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1, minWidth: 180 }} />
+          <input className="input" placeholder="Cari Kode / Nama / ID Guru / No WA..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1, minWidth: 180 }} />
           <select className="input" value={filterAsrama} onChange={(e) => setFilterAsrama(e.target.value)} style={{ width: 160 }}>
             <option value="Semua">Semua Asrama</option>
             {ASRAMA_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
@@ -174,7 +247,7 @@ export default function AksesUser() {
         {loading ? <div className="empty">Memuat data...</div> : filtered.length === 0 ? <div className="empty">Belum ada user.</div> : (
           <div className="table-wrap">
             <table className="table-admin">
-              <thead><tr><th>KODE ADMIN</th><th>NAMA ADMIN</th><th>LEVEL</th><th>ASRAMA</th><th>AKSI</th></tr></thead>
+              <thead><tr><th>KODE ADMIN</th><th>NAMA ADMIN</th><th>LEVEL</th><th>ASRAMA</th><th>ID GURU</th><th>NO WA</th><th>PIN ACC</th><th>FILE TTD</th><th>AKSI</th></tr></thead>
               <tbody>
                 {filtered.map((r) => (
                   <tr key={r.KodeAdmin}>
@@ -182,6 +255,10 @@ export default function AksesUser() {
                     <td>{r.NamaAdmin}</td>
                     <td><span className="badge badge-ksr">{r.LevelAdmin}</span></td>
                     <td>{r.AsramaAdmin}</td>
+                    <td>{idGuru(r) || '-'}</td>
+                    <td>{r.NoWA || '-'}</td>
+                    <td>{r.PinACC ? 'Ada' : '-'}</td>
+                    <td style={{ wordBreak: 'break-all' }}>{r.FileTTD || '-'}</td>
                     <td>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <button className="btn btn-navy" style={{ padding: '6px 12px', fontSize: 12 }} onClick={() => openEdit(r)}>Edit</button>
@@ -199,7 +276,7 @@ export default function AksesUser() {
 
       {showModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99, padding: 16 }} onClick={() => setShowModal(false)}>
-          <div className="card" style={{ width: '100%', maxWidth: 440, margin: 0 }} onClick={(e) => e.stopPropagation()}>
+          <div className="card" style={{ width: '100%', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto', margin: 0 }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: '0 0 14px' }}>{isEdit ? 'Edit User' : 'Tambah User'}</h3>
             <label style={{ fontSize: 13, fontWeight: 600 }}>KodeAdmin (Username Login) *</label>
             <input className="input" maxLength={20} value={form.kodeAdmin} disabled={isEdit} onChange={(e) => setForm({ ...form, kodeAdmin: e.target.value.toLowerCase().replace(/\s/g, '') })} placeholder="Contoh: syarif" style={{ width: '100%', margin: '4px 0 10px' }} />
@@ -212,10 +289,34 @@ export default function AksesUser() {
               {allowedLevels.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
             <label style={{ fontSize: 13, fontWeight: 600 }}>AsramaAdmin *</label>
-            <select className="input" value={form.asramaAdmin} disabled={form.levelAdmin.toUpperCase() === 'CREATOR'} onChange={(e) => setForm({ ...form, asramaAdmin: e.target.value })} style={{ width: '100%', margin: '4px 0 16px' }}>
+            <select className="input" value={form.asramaAdmin} disabled={form.levelAdmin.toUpperCase() === 'CREATOR'} onChange={(e) => setForm({ ...form, asramaAdmin: e.target.value })} style={{ width: '100%', margin: '4px 0 10px' }}>
               {ASRAMA_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
-            {form.levelAdmin.toUpperCase() === 'CREATOR' && <p style={{ fontSize: 12, color: '#6B7280', margin: '-10px 0 12px' }}>CREATOR otomatis Asrama = Semua</p>}
+            {form.levelAdmin.toUpperCase() === 'CREATOR' && <p style={{ fontSize: 12, color: '#6B7280', margin: '-4px 0 12px' }}>CREATOR otomatis Asrama = Semua</p>}
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+              <div>
+                <label style={{ fontSize: 13, fontWeight: 600 }}>IdGR (Andalan)</label>
+                <input className="input" maxLength={100} value={form.idGR} onChange={(e) => setForm({ ...form, idGR: e.target.value })} placeholder="ID Andalan" style={{ width: '100%', margin: '4px 0 10px' }} />
+              </div>
+              <div>
+                <label style={{ fontSize: 13, fontWeight: 600 }}>IdMBT</label>
+                <input className="input" maxLength={100} value={form.idMBT} onChange={(e) => setForm({ ...form, idMBT: e.target.value })} placeholder="ID MBT" style={{ width: '100%', margin: '4px 0 10px' }} />
+              </div>
+              <div>
+                <label style={{ fontSize: 13, fontWeight: 600 }}>IdGSB</label>
+                <input className="input" maxLength={100} value={form.idGSB} onChange={(e) => setForm({ ...form, idGSB: e.target.value })} placeholder="ID GSB" style={{ width: '100%', margin: '4px 0 10px' }} />
+              </div>
+            </div>
+            <p style={{ fontSize: 12, color: '#6B7280', margin: '-4px 0 12px' }}>IdGR, IdMBT, IdGSB cukup isi salah satu sesuai kategori guru. Kosongkan kalau bukan guru.</p>
+
+            <label style={{ fontSize: 13, fontWeight: 600 }}>NoWA</label>
+            <input className="input" maxLength={20} value={form.noWA} onChange={(e) => setForm({ ...form, noWA: e.target.value })} placeholder="Contoh: 081234567890" style={{ width: '100%', margin: '4px 0 10px' }} />
+            <label style={{ fontSize: 13, fontWeight: 600 }}>PinACC</label>
+            <input className="input" type="password" autoComplete="off" maxLength={100} value={form.pinACC} onChange={(e) => setForm({ ...form, pinACC: e.target.value })} placeholder="PIN persetujuan, kosongkan kalau tidak ada" style={{ width: '100%', margin: '4px 0 10px' }} />
+            <label style={{ fontSize: 13, fontWeight: 600 }}>FileTTD</label>
+            <input className="input" maxLength={255} value={form.fileTTD} onChange={(e) => setForm({ ...form, fileTTD: e.target.value })} placeholder="Contoh: ttd/nama-pejabat.png" style={{ width: '100%', margin: '4px 0 16px' }} />
+
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button className="btn" onClick={() => setShowModal(false)}>Batal</button>
               <button className="btn btn-teal" onClick={handleSimpan} disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan'}</button>
