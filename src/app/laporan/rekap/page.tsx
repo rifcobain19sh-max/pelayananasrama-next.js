@@ -578,6 +578,14 @@ export default function LaporanRekapPage() {
         rows: (d.kembaliLaundry?.perTingkat || []).map((x: any) => [
           x.Tingkat, x.Total, x.Sudah, x.Belum, x.BelumPakaian, x.BelumHarga,
         ]),
+        footer: [
+          'Total',
+          r.kembaliLaundry?.total || 0,
+          r.kembaliLaundry?.sudah || 0,
+          r.kembaliLaundry?.belum || 0,
+          r.kembaliLaundry?.belumPakaian || 0,
+          r.kembaliLaundry?.belumHarga || 0,
+        ],
       },
       {
         sheet: 'Kembali-Bakti-SARPRA',
@@ -591,9 +599,19 @@ export default function LaporanRekapPage() {
         sheet: 'Kembali-Bakti-SARPRA',
         judul: 'Bakti Lingkungan per Asrama',
         headers: ['Asrama', 'Total', 'Hadir', 'Izin', 'Sakit', 'Belum'],
-        rows: (d.bakti?.perAsrama || []).map((x: any) => [
-          x.Asrama, x.Total, x.Hadir, x.Izin, x.Sakit, x.Belum,
-        ]),
+        rows: lengkapiAsrama(
+          d.bakti?.perAsrama || [],
+          ['Total', 'Hadir', 'Izin', 'Sakit', 'Belum'],
+          data.scope.asrama
+        ).map((x: any) => [x.Asrama, x.Total, x.Hadir, x.Izin, x.Sakit, x.Belum]),
+        footer: [
+          'Total',
+          r.bakti?.total || 0,
+          r.bakti?.hadir || 0,
+          r.bakti?.izin || 0,
+          r.bakti?.sakit || 0,
+          r.bakti?.belum || 0,
+        ],
       },
       {
         sheet: 'Kembali-Bakti-SARPRA',
@@ -602,6 +620,14 @@ export default function LaporanRekapPage() {
         rows: (d.bakti?.perTugas || []).map((x: any) => [
           x.Tugas, x.Total, x.Hadir, x.Izin, x.Sakit, x.Belum,
         ]),
+        footer: [
+          'Total',
+          r.bakti?.total || 0,
+          r.bakti?.hadir || 0,
+          r.bakti?.izin || 0,
+          r.bakti?.sakit || 0,
+          r.bakti?.belum || 0,
+        ],
       },
       {
         sheet: 'Kembali-Bakti-SARPRA',
@@ -615,9 +641,21 @@ export default function LaporanRekapPage() {
         sheet: 'Kembali-Bakti-SARPRA',
         judul: 'SARPRA per Asrama',
         headers: ['Asrama', 'Total', 'Baru', 'Diproses', 'Selesai', 'Jumlah Barang'],
-        rows: (d.sarpra?.perAsrama || []).map((x: any) => [
+        rows: lengkapiAsrama(
+          d.sarpra?.perAsrama || [],
+          ['Total', 'Baru', 'Diproses', 'Selesai', 'JumlahBarang'],
+          data.scope.asrama
+        ).map((x: any) => [
           x.Asrama, x.Total, x.Baru, x.Diproses, x.Selesai, x.JumlahBarang,
         ]),
+        footer: [
+          'Total',
+          r.sarpra?.total || 0,
+          r.sarpra?.baru || 0,
+          r.sarpra?.diproses || 0,
+          r.sarpra?.selesai || 0,
+          r.sarpra?.jumlahBarang || 0,
+        ],
       },
       {
         sheet: 'Kembali-Bakti-SARPRA',
@@ -626,6 +664,12 @@ export default function LaporanRekapPage() {
         rows: (d.sarpra?.perKategori || []).map((x: any) => [
           x.Kategori, x.Total, x.BelumSelesai, x.JumlahBarang,
         ]),
+        footer: [
+          'Total',
+          jumlahKolom(d.sarpra?.perKategori || [], 'Total'),
+          jumlahKolom(d.sarpra?.perKategori || [], 'BelumSelesai'),
+          jumlahKolom(d.sarpra?.perKategori || [], 'JumlahBarang'),
+        ],
       },
       {
         sheet: 'Kembali-Bakti-SARPRA',
@@ -634,6 +678,12 @@ export default function LaporanRekapPage() {
         rows: (d.sarpra?.perKondisi || []).map((x: any) => [
           x.Kondisi, x.Total, x.BelumSelesai, x.JumlahBarang,
         ]),
+        footer: [
+          'Total',
+          jumlahKolom(d.sarpra?.perKondisi || [], 'Total'),
+          jumlahKolom(d.sarpra?.perKondisi || [], 'BelumSelesai'),
+          jumlahKolom(d.sarpra?.perKondisi || [], 'JumlahBarang'),
+        ],
       },
       {
         sheet: 'Kembali-Bakti-SARPRA',
