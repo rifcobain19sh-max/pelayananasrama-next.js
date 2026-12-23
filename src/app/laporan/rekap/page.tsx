@@ -979,20 +979,25 @@ export default function LaporanRekapPage() {
       doc.setTextColor(15, 23, 42)
       doc.text(`Dicetak pada ${tanggalIndo(formatTanggalLocal(new Date()))}`, 12, y)
       y += 10
-      doc.text('Penyusun,', 35, y)
-      doc.text('Mengetahui,', 205, y)
-      y += 6
-      doc.text('Mudabbir', 205, y)
+    doc.text('Penyusun,', 35, y)
+    doc.text('Mengetahui,', 205, y)
+    y += 6
+    doc.text(
+      data.scope.asramaMudabbir
+        ? `Mudabbir Asrama ${data.scope.asramaMudabbir}`
+        : 'Mudabbir',
+      205,
+      y
+    )
       y += 24
       doc.setDrawColor(15, 23, 42)
       doc.setLineWidth(0.3)
       doc.line(35, y, 95, y)
       doc.line(205, y, 265, y)
       y += 6
-      doc.setFont('helvetica', 'bold')
-      doc.text(data.scope.namaAdmin || namaAdmin || '', 35, y)
-      doc.setFont('helvetica', 'normal')
-      doc.text('(............................)', 205, y)
+    doc.setFont('helvetica', 'bold')
+    doc.text(data.scope.namaAdmin || namaAdmin || '', 35, y)
+    doc.text(data.scope.namaMudabbir || '(............................)', 205, y)
 
       doc.save(namaFileExport('pdf'))
     } catch (e: any) {
