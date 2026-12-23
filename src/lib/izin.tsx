@@ -285,7 +285,7 @@ function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
 <style>
   @page { size: 107mm 110mm; margin: 0; }
   * { box-sizing: border-box; }
-  html, body { width: 107mm; height: 110mm; }
+  html, body { width: 107mm; }
   body {
     font-family: "Times New Roman", Times, serif;
     color: #111;
@@ -294,38 +294,41 @@ function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
   }
   .surat {
     width: 107mm;
-    height: 109.8mm;
+    height: 109.5mm;
     border: 1.5px solid #111;
     outline: 1px solid #111;
     outline-offset: -4px;
-    padding: 5mm 6mm 4mm;
+    padding: 3mm 5mm 2.5mm;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
     page-break-inside: avoid;
+    break-inside: avoid;
   }
-  .kop { text-align: center; border-bottom: 3px double #111; padding-bottom: 2mm; margin-bottom: 3mm; }
-  .kop .yayasan { font-size: 7.5pt; letter-spacing: 0.6px; }
-  .kop .asrama { font-size: 11pt; font-weight: bold; letter-spacing: 0.4px; margin: 0.5mm 0; white-space: nowrap; }
-  .kop .mahad { font-size: 8pt; letter-spacing: 1.6px; }
-  h1 { text-align: center; font-size: 11pt; text-decoration: underline; margin: 0 0 1mm; letter-spacing: 0.6px; }
-  .nomor { text-align: center; font-size: 8.5pt; margin-bottom: 3mm; }
-  p { font-size: 9pt; line-height: 1.35; text-align: justify; margin: 0 0 2mm; }
-  table.isi { border-collapse: collapse; margin: 0 0 2.5mm 4mm; font-size: 9pt; }
-  table.isi td { padding: 0.45mm 1.5mm 0.45mm 0; vertical-align: top; line-height: 1.3; }
+  .kop { text-align: center; border-bottom: 3px double #111; padding-bottom: 1.2mm; margin-bottom: 1.8mm; line-height: 1.15; }
+  .kop .yayasan { font-size: 6.5pt; letter-spacing: 0.6px; }
+  .kop .asrama { font-size: 10pt; font-weight: bold; letter-spacing: 0.4px; margin: 0.4mm 0; white-space: nowrap; }
+  .kop .mahad { font-size: 7pt; letter-spacing: 1.6px; }
+  h1 { text-align: center; font-size: 10pt; line-height: 1.15; text-decoration: underline; margin: 0 0 0.5mm; letter-spacing: 0.6px; }
+  .nomor { text-align: center; font-size: 8pt; line-height: 1.2; margin-bottom: 1.8mm; }
+  p { font-size: 8.5pt; line-height: 1.25; text-align: justify; margin: 0 0 1.2mm; }
+  table.isi { border-collapse: collapse; margin: 0 0 1.5mm 4mm; font-size: 8.5pt; }
+  table.isi td { padding: 0.25mm 1.5mm 0.25mm 0; vertical-align: top; line-height: 1.22; }
   table.isi td.label { width: 29mm; }
   .penutup { margin-bottom: 0; }
-  .ttd-wrap { width: 48mm; margin: 3mm 0 0 auto; }
-  .tanggal { font-size: 9pt; margin-bottom: 1mm; }
-  .ttd { font-size: 9pt; line-height: 1.35; }
-  .ttd .ruang { height: 14mm; }
+  .ttd-wrap { width: 48mm; margin: 1.8mm 0 0 auto; }
+  .tanggal { font-size: 8.5pt; line-height: 1.25; margin-bottom: 0.5mm; }
+  .ttd { font-size: 8.5pt; line-height: 1.25; }
+  .ttd .ruang { height: 9mm; }
   .ttd .nama { font-weight: bold; text-decoration: underline; }
   .catatan {
     margin-top: auto;
-    font-size: 6.5pt;
+    font-size: 6pt;
     color: #444;
     border-top: 1px solid #999;
-    padding-top: 1.5mm;
-    line-height: 1.3;
+    padding-top: 1mm;
+    line-height: 1.2;
+    white-space: nowrap;
   }
 </style>
 </head>
@@ -353,20 +356,14 @@ function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
       <tr><td class="label">Keperluan</td><td>:</td><td>${escapeHtml(izin.keperluan)}</td></tr>
     </table>
 
-    <p class="penutup">
-      Demikian surat izin ini dibuat untuk dipergunakan sebagaimana mestinya.
-      Pemohon wajib kembali sesuai waktu di atas.
-    </p>
+    <p class="penutup">Demikian surat izin ini dibuat untuk dipergunakan seperlunya.</p>
 
     <div class="ttd-wrap">
       <div class="tanggal">Al-Zaytun, ${tglCetak}</div>
       ${blokTandaTangan}
     </div>
 
-    <div class="catatan">
-      Dicetak dari Aplikasi Pelayanan Asrama. No izin ${escapeHtml(izin.noIzin)},
-      disetujui berjenjang melalui aplikasi.
-    </div>
+    <div class="catatan">Dicetak dari Aplikasi Pelayanan Asrama. No izin ${escapeHtml(izin.noIzin)}.</div>
   </div>
 </body>
 </html>`
