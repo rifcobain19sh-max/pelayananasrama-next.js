@@ -63,6 +63,10 @@ const URUTAN_MODUL: Record<string, number> = {
   'catatan pelajar': 21,
   rekom: 30,
   rekomendasi: 30,
+  'ajuan izin': 31,
+  'persetujuan izin': 32,
+  'daftar izin': 33,
+  izin: 33,
   'pendataan laundry': 40,
   'bakti lingkungan': 41,
   sarpra: 42,
@@ -97,6 +101,8 @@ type ModulSidebar = {
 }
 
 function namaModul(m: Menu) {
+  // Daftar Izin menu tersendiri, namanya jangan dipotong jadi "Izin".
+  if (m.KodeMenu.toUpperCase() === 'TRX_IZIN_DAFTAR') return 'Daftar Izin'
   const nama = m.NamaMenu.replace(/^(input|daftar)\s+/i, '').trim()
   return nama.toLowerCase() === 'rekom' ? 'Rekomendasi' : nama
 }
@@ -105,6 +111,8 @@ function jenisAksi(m: Menu): 'input' | 'daftar' | null {
   const nama = m.NamaMenu.toLowerCase()
   const route = m.Route.toLowerCase()
   const kode = m.KodeMenu.toUpperCase()
+  // Tiga menu izin masing-masing berdiri sendiri, tanpa tombol + / ☰.
+  if (kode.startsWith('TRX_IZIN_')) return null
   if (nama.startsWith('input ') || route.endsWith('/input') || kode.includes('INPUT')) {
     return 'input'
   }
@@ -117,6 +125,9 @@ function jenisAksi(m: Menu): 'input' | 'daftar' | null {
 function kategoriModul(m: Menu, key: string) {
   const kode = m.KodeMenu.toUpperCase()
   const route = m.Route.toLowerCase()
+
+  // Tiga menu izin masuk PERIZINAN, satu kelompok dengan Rekomendasi.
+  if (kode.startsWith('TRX_IZIN_')) return 'PERIZINAN'
 
   // Pengaturan dicek dulu, karena Master Menu juga mengandung kata master.
   if (
@@ -198,6 +209,9 @@ function ikonModul(nama: string, kode = '', route = '') {
   if (n.includes('titipan uang') || r.includes('titipan-uang')) return '/icons/titipan-uang.png'
   if (n.includes('titipan barang') || r.includes('titipan-barang')) return '/icons/titipan-barang.png'
   if (n.includes('kesehatan') || r.includes('kesehatan')) return '/icons/kesehatan.png'
+  if (n.includes('persetujuan izin') || k === 'TRX_IZIN_PERSETUJUAN' || r === '/izin/persetujuan') return '/icons/persetujuan-izin.png'
+  if (n.includes('ajuan izin') || k === 'TRX_IZIN_AJUAN' || r === '/izin/ajuan') return '/icons/ajuan-izin.png'
+  if (n === 'izin' || n.includes('daftar izin') || k === 'TRX_IZIN_DAFTAR' || r === '/izin/daftar') return '/icons/daftar-izin.png'
   if (n.includes('ajuan') || r.includes('ajuan-berobat')) return '/icons/ajuan-berobat.png'
   if (n.includes('suket') || r.includes('suket')) return '/icons/suket-berobat.png'
   if (n.includes('pelanggaran') || n.includes('catatan') || r.includes('pelanggaran')) return '/icons/catatan-pelajar.png'
