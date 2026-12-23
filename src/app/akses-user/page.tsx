@@ -279,11 +279,11 @@ export default function AksesUser() {
           <div className="card" style={{ width: '100%', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto', margin: 0 }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: '0 0 14px' }}>{isEdit ? 'Edit User' : 'Tambah User'}</h3>
             <label style={{ fontSize: 13, fontWeight: 600 }}>KodeAdmin (Username Login) *</label>
-            <input className="input" maxLength={20} value={form.kodeAdmin} disabled={isEdit} onChange={(e) => setForm({ ...form, kodeAdmin: e.target.value.toLowerCase().replace(/\s/g, '') })} placeholder="Contoh: syarif" style={{ width: '100%', margin: '4px 0 10px' }} />
+            <input className="input" autoComplete="off" name="kode-admin-baru" maxLength={20} value={form.kodeAdmin} disabled={isEdit} onChange={(e) => setForm({ ...form, kodeAdmin: e.target.value.toLowerCase().replace(/\s/g, '') })} placeholder="Contoh: syarif" style={{ width: '100%', margin: '4px 0 10px' }} />
             <label style={{ fontSize: 13, fontWeight: 600 }}>NamaAdmin *</label>
-            <input className="input" maxLength={50} value={form.namaAdmin} onChange={(e) => setForm({ ...form, namaAdmin: e.target.value })} placeholder="Nama lengkap" style={{ width: '100%', margin: '4px 0 10px' }} />
+            <input className="input" autoComplete="off" name="nama-admin-baru" maxLength={50} value={form.namaAdmin} onChange={(e) => setForm({ ...form, namaAdmin: e.target.value })} placeholder="Nama lengkap" style={{ width: '100%', margin: '4px 0 10px' }} />
             <label style={{ fontSize: 13, fontWeight: 600 }}>PasswordAdmin {isEdit ? '(Kosongkan kalau tidak diubah)' : '*'}</label>
-            <input className="input" type="text" maxLength={20} value={form.passwordAdmin} onChange={(e) => setForm({ ...form, passwordAdmin: e.target.value })} placeholder={isEdit ? 'Kosongkan = password lama' : 'Maks 20 karakter'} style={{ width: '100%', margin: '4px 0 10px' }} />
+            <input className="input" type="text" autoComplete="new-password" name="password-admin-baru" maxLength={20} value={form.passwordAdmin} onChange={(e) => setForm({ ...form, passwordAdmin: e.target.value })} placeholder={isEdit ? 'Kosongkan = password lama' : 'Maks 20 karakter'} style={{ width: '100%', margin: '4px 0 10px' }} />
             <label style={{ fontSize: 13, fontWeight: 600 }}>LevelAdmin *</label>
             <select className="input" value={form.levelAdmin} onChange={(e) => setForm({ ...form, levelAdmin: e.target.value })} style={{ width: '100%', margin: '4px 0 10px' }}>
               {allowedLevels.map((l) => <option key={l} value={l}>{l}</option>)}
@@ -311,9 +311,9 @@ export default function AksesUser() {
             <p style={{ fontSize: 12, color: '#6B7280', margin: '-4px 0 12px' }}>IdGR, IdMBT, IdGSB cukup isi salah satu sesuai kategori guru. Kosongkan kalau bukan guru.</p>
 
             <label style={{ fontSize: 13, fontWeight: 600 }}>NoWA</label>
-            <input className="input" maxLength={20} value={form.noWA} onChange={(e) => setForm({ ...form, noWA: e.target.value })} placeholder="Contoh: 081234567890" style={{ width: '100%', margin: '4px 0 10px' }} />
+            <input className="input" autoComplete="off" name="nowa-admin" inputMode="tel" maxLength={20} value={form.noWA} onChange={(e) => setForm({ ...form, noWA: e.target.value })} placeholder="Contoh: 081234567890" style={{ width: '100%', margin: '4px 0 10px' }} />
             <label style={{ fontSize: 13, fontWeight: 600 }}>PinACC</label>
-            <input className="input" type="password" autoComplete="off" maxLength={100} value={form.pinACC} onChange={(e) => setForm({ ...form, pinACC: e.target.value })} placeholder="PIN persetujuan, kosongkan kalau tidak ada" style={{ width: '100%', margin: '4px 0 10px' }} />
+            <input className="input" type="password" autoComplete="new-password" name="pinacc-admin" maxLength={100} value={form.pinACC} onChange={(e) => setForm({ ...form, pinACC: e.target.value })} placeholder="PIN persetujuan, kosongkan kalau tidak ada" style={{ width: '100%', margin: '4px 0 10px' }} />
             <label style={{ fontSize: 13, fontWeight: 600 }}>FileTTD</label>
             <input className="input" maxLength={255} value={form.fileTTD} onChange={(e) => setForm({ ...form, fileTTD: e.target.value })} placeholder="Contoh: ttd/nama-pejabat.png" style={{ width: '100%', margin: '4px 0 16px' }} />
 
