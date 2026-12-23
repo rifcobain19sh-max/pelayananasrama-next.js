@@ -260,24 +260,22 @@ function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
   const sekarang = new Date()
   const tglCetak = `${sekarang.getDate()} ${BULAN_PANJANG[sekarang.getMonth()]} ${sekarang.getFullYear()}`
   const nomor = izin.noRekom || izin.noIzin
-  const penandatangan = tahap.filter((t) => t.status === 'Disetujui')
 
-  const blokTandaTangan = [
-    `<div class="ttd">
-       <div>Pemohon,</div>
-       <div class="ruang"></div>
-       <div class="nama">${escapeHtml(izin.namaGuru)}</div>
-       <div>${escapeHtml(izin.kategoriGuru)} ${escapeHtml(izin.asrama)}</div>
-     </div>`,
-    ...penandatangan.map(
-      (t) => `<div class="ttd">
-       <div>${escapeHtml(t.jabatanPenindak || t.keteranganTahap)},</div>
-       <div class="ruang"></div>
-       <div class="nama">${escapeHtml(t.namaPenindak)}</div>
-       <div>Disetujui ${escapeHtml(formatTanggalJam(t.tglTindak))}</div>
-     </div>`
-    ),
-  ].join('')
+  // Tanda tangan cukup jajaran Mudabbir yang menindak tahap asrama.
+  // Persetujuan tahap lain tercatat elektronik di aplikasi.
+  const tahapDisetujui = tahap.filter((t) => t.status === 'Disetujui')
+  const penandatangan =
+    tahapDisetujui.find((t) =>
+      `${t.jabatanPenindak} ${t.keteranganTahap}`.toLowerCase().includes('mudabbir')
+    ) || tahapDisetujui[tahapDisetujui.length - 1]
+
+  const blokTandaTangan = penandatangan
+    ? `<div class="ttd">
+         <div>${escapeHtml(penandatangan.jabatanPenindak || penandatangan.keteranganTahap)},</div>
+         <div class="ruang"></div>
+         <div class="nama">${escapeHtml(penandatangan.namaPenindak)}</div>
+       </div>`
+    : ''
 
   return `<!doctype html>
 <html lang="id">
@@ -285,27 +283,50 @@ function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
 <meta charset="utf-8" />
 <title>Surat Izin ${escapeHtml(izin.noIzin)}</title>
 <style>
-  @page { size: A4 portrait; margin: 10mm; }
+  @page { size: 107mm 110mm; margin: 0; }
   * { box-sizing: border-box; }
-  body { font-family: "Times New Roman", Times, serif; color: #111; margin: 0; }
-  .surat { border: 2px solid #111; outline: 1px solid #111; outline-offset: 3px; padding: 28px 36px; }
-  .kop { text-align: center; border-bottom: 3px double #111; padding-bottom: 12px; margin-bottom: 20px; }
-  .kop .yayasan { font-size: 15px; letter-spacing: 1px; }
-  .kop .asrama { font-size: 22px; font-weight: bold; letter-spacing: 1px; margin: 2px 0; }
-  .kop .mahad { font-size: 14px; letter-spacing: 2px; }
-  h1 { text-align: center; font-size: 19px; text-decoration: underline; margin: 0 0 6px; letter-spacing: 1px; }
-  .nomor { text-align: center; font-size: 15px; margin-bottom: 22px; }
-  p { font-size: 16px; line-height: 1.65; text-align: justify; margin: 0 0 12px; }
-  table.isi { border-collapse: collapse; margin: 6px 0 16px 24px; font-size: 16px; }
-  table.isi td { padding: 3px 8px 3px 0; vertical-align: top; line-height: 1.5; }
-  table.isi td.label { width: 170px; }
-  .penutup { margin-top: 4px; }
-  .tanggal { text-align: right; font-size: 16px; margin: 22px 0 6px; }
-  .daftar-ttd { display: flex; flex-wrap: wrap; gap: 24px 40px; margin-top: 10px; }
-  .ttd { width: 220px; font-size: 15px; line-height: 1.45; }
-  .ttd .ruang { height: 72px; }
+  html, body { width: 107mm; height: 110mm; }
+  body {
+    font-family: "Times New Roman", Times, serif;
+    color: #111;
+    margin: 0;
+    overflow: hidden;
+  }
+  .surat {
+    width: 107mm;
+    height: 109.8mm;
+    border: 1.5px solid #111;
+    outline: 1px solid #111;
+    outline-offset: -4px;
+    padding: 5mm 6mm 4mm;
+    display: flex;
+    flex-direction: column;
+    page-break-inside: avoid;
+  }
+  .kop { text-align: center; border-bottom: 3px double #111; padding-bottom: 2mm; margin-bottom: 3mm; }
+  .kop .yayasan { font-size: 7.5pt; letter-spacing: 0.6px; }
+  .kop .asrama { font-size: 11pt; font-weight: bold; letter-spacing: 0.4px; margin: 0.5mm 0; white-space: nowrap; }
+  .kop .mahad { font-size: 8pt; letter-spacing: 1.6px; }
+  h1 { text-align: center; font-size: 11pt; text-decoration: underline; margin: 0 0 1mm; letter-spacing: 0.6px; }
+  .nomor { text-align: center; font-size: 8.5pt; margin-bottom: 3mm; }
+  p { font-size: 9pt; line-height: 1.35; text-align: justify; margin: 0 0 2mm; }
+  table.isi { border-collapse: collapse; margin: 0 0 2.5mm 4mm; font-size: 9pt; }
+  table.isi td { padding: 0.45mm 1.5mm 0.45mm 0; vertical-align: top; line-height: 1.3; }
+  table.isi td.label { width: 29mm; }
+  .penutup { margin-bottom: 0; }
+  .ttd-wrap { width: 48mm; margin: 3mm 0 0 auto; }
+  .tanggal { font-size: 9pt; margin-bottom: 1mm; }
+  .ttd { font-size: 9pt; line-height: 1.35; }
+  .ttd .ruang { height: 14mm; }
   .ttd .nama { font-weight: bold; text-decoration: underline; }
-  .catatan { margin-top: 26px; font-size: 12px; color: #444; border-top: 1px solid #999; padding-top: 8px; }
+  .catatan {
+    margin-top: auto;
+    font-size: 6.5pt;
+    color: #444;
+    border-top: 1px solid #999;
+    padding-top: 1.5mm;
+    line-height: 1.3;
+  }
 </style>
 </head>
 <body>
@@ -319,7 +340,7 @@ function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
     <h1>SURAT IZIN KELUAR KAMPUS</h1>
     <div class="nomor">Nomor: ${escapeHtml(nomor)}</div>
 
-    <p>Yang bertanda tangan di bawah ini memberikan izin keluar kampus kepada:</p>
+    <p>Memberikan izin keluar kampus kepada:</p>
 
     <table class="isi">
       <tr><td class="label">Nama</td><td>:</td><td><strong>${escapeHtml(izin.namaGuru)}</strong></td></tr>
@@ -334,15 +355,16 @@ function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
 
     <p class="penutup">
       Demikian surat izin ini dibuat untuk dipergunakan sebagaimana mestinya.
-      Pemohon wajib kembali ke kampus sesuai waktu yang tercantum di atas.
+      Pemohon wajib kembali sesuai waktu di atas.
     </p>
 
-    <div class="tanggal">Al-Zaytun, ${tglCetak}</div>
-    <div class="daftar-ttd">${blokTandaTangan}</div>
+    <div class="ttd-wrap">
+      <div class="tanggal">Al-Zaytun, ${tglCetak}</div>
+      ${blokTandaTangan}
+    </div>
 
     <div class="catatan">
-      Dicetak mandiri dari Aplikasi Pelayanan Asrama. No izin ${escapeHtml(izin.noIzin)},
-      diajukan ${escapeHtml(formatTanggalJam(izin.tglAjuan))},
+      Dicetak dari Aplikasi Pelayanan Asrama. No izin ${escapeHtml(izin.noIzin)},
       disetujui berjenjang melalui aplikasi.
     </div>
   </div>
