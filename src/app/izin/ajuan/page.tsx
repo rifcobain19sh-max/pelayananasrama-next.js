@@ -22,6 +22,13 @@ import {
   type ProfilGuru,
 } from '@/lib/izin'
 
+type TujuanRekom = {
+  IdTujuan: number
+  NamaTujuan: string
+  Kategori: string
+  Urutan: number
+}
+
 const PILIHAN_JAM = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
 const PILIHAN_MENIT = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'))
 
@@ -147,6 +154,8 @@ export default function AjuanIzinPage() {
   const [tglKembali, setTglKembali] = useState(hariIni())
   const [jamKembali, setJamKembali] = useState('17:00')
   const [tujuan, setTujuan] = useState('')
+  const [daftarTujuan, setDaftarTujuan] = useState<TujuanRekom[]>([])
+  const [loadingTujuan, setLoadingTujuan] = useState(false)
   const [keperluan, setKeperluan] = useState('')
 
   const [riwayat, setRiwayat] = useState<Izin[]>([])
@@ -168,6 +177,11 @@ export default function AjuanIzinPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kodeAdmin])
+
+  useEffect(() => {
+    if (guru?.asrama) muatTujuan(guru.asrama)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guru?.asrama])
 
   async function muatProfil() {
     setLoadingProfil(true)
@@ -200,6 +214,22 @@ export default function AjuanIzinPage() {
     }
   }
 
+  async function muatTujuan(asrama: string) {
+    setLoadingTujuan(true)
+    try {
+      const r = await fetch(
+        `${API}/api/rekom/tujuan?peruntukan=Guru&asrama=${encodeURIComponent(asrama)}`
+      )
+      const hasil = await r.json()
+      if (!r.ok) throw new Error(hasil.message || 'Gagal memuat daftar tujuan')
+      setDaftarTujuan(Array.isArray(hasil) ? hasil : [])
+    } catch (e: any) {
+      setError(e.message || 'Gagal memuat daftar tujuan')
+    } finally {
+      setLoadingTujuan(false)
+    }
+  }
+
   function periksaForm(): string {
     if (!tglBerangkat) return 'Tanggal Berangkat wajib dipilih.'
     if (!jamBerangkat) return 'Jam Berangkat wajib diisi.'
@@ -208,7 +238,7 @@ export default function AjuanIzinPage() {
     if (`${tglKembali}T${jamKembali}` <= `${tglBerangkat}T${jamBerangkat}`) {
       return 'Waktu Kembali harus setelah waktu Berangkat.'
     }
-    if (!tujuan.trim()) return 'Tujuan wajib diisi.'
+    if (!tujuan.trim()) return 'Tujuan wajib dipilih.'
     if (!keperluan.trim()) return 'Keperluan wajib diisi.'
     return ''
   }
@@ -260,6 +290,13 @@ export default function AjuanIzinPage() {
       setMengirim(false)
     }
   }
+
+  const kelompokTujuan = Array.from(new Set(daftarTujuan.map((t) => t.Kategori))).map(
+    (kategori) => ({
+      kategori,
+      daftar: daftarTujuan.filter((t) => t.Kategori === kategori),
+    })
+  )
 
   return (
     <main style={{ maxWidth: 1180, margin: '0 auto', padding: 24, color: '#0f172a' }}>
@@ -347,13 +384,25 @@ export default function AjuanIzinPage() {
               </div>
               <div>
                 <label style={labelStyle}>Tujuan</label>
-                <input
+                <select
                   style={inputStyle}
                   value={tujuan}
                   onChange={(e) => setTujuan(e.target.value)}
-                  placeholder="Contoh: Indramayu"
-                  maxLength={200}
-                />
+                  disabled={loadingTujuan || daftarTujuan.length === 0}
+                >
+                  <option value="">
+                    {loadingTujuan ? 'Memuat daftar tujuan...' : 'Pilih Tujuan'}
+                  </option>
+                  {kelompokTujuan.map((k) => (
+                    <optgroup key={k.kategori} label={k.kategori}>
+                      {k.daftar.map((t) => (
+                        <option key={t.IdTujuan} value={t.NamaTujuan}>
+                          {t.NamaTujuan}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
               </div>
             </div>
             <div style={{ marginTop: 14 }}>
