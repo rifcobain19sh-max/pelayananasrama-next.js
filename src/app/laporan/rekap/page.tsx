@@ -283,9 +283,10 @@ export default function LaporanRekapPage() {
     const p = data.penghuni
     const d = data.detail
 
-    const asramaRekom: string[] = Array.from(
-      new Set(d.rekom.perAsrama.map((x: any) => x.Asrama))
-    )
+    const asramaRekom: string[] =
+      !data.scope.asrama || data.scope.asrama === 'Semua Asrama'
+        ? DAFTAR_ASRAMA
+        : [data.scope.asrama]
     const rowsRekomPerAsrama = asramaRekom.map((asrama) => {
       const ambil = (jenis: string) =>
         Number(
@@ -413,7 +414,18 @@ export default function LaporanRekapPage() {
         sheet: 'Kesehatan',
         judul: 'Kesehatan Harian per Asrama',
         headers: ['Asrama', 'MI', 'MTs', 'MA', 'Total'],
-        rows: d.kesehatan.perAsrama.map((x: any) => [x.Asrama, x.MI, x.MTs, x.MA, x.Total]),
+        rows: lengkapiAsrama(
+          d.kesehatan.perAsrama,
+          ['MI', 'MTs', 'MA', 'Total'],
+          data.scope.asrama
+        ).map((x: any) => [x.Asrama, x.MI, x.MTs, x.MA, x.Total]),
+        footer: [
+          'Total',
+          jumlahKolom(d.kesehatan.perAsrama, 'MI'),
+          jumlahKolom(d.kesehatan.perAsrama, 'MTs'),
+          jumlahKolom(d.kesehatan.perAsrama, 'MA'),
+          jumlahKolom(d.kesehatan.perAsrama, 'Total'),
+        ],
       },
       {
         sheet: 'Kesehatan',
@@ -425,7 +437,18 @@ export default function LaporanRekapPage() {
         sheet: 'Kesehatan',
         judul: 'Ajuan Berobat per Asrama',
         headers: ['Asrama', 'MI', 'MTs', 'MA', 'Total'],
-        rows: d.ajuan.perAsrama.map((x: any) => [x.Asrama, x.MI, x.MTs, x.MA, x.Total]),
+        rows: lengkapiAsrama(
+          d.ajuan.perAsrama,
+          ['MI', 'MTs', 'MA', 'Total'],
+          data.scope.asrama
+        ).map((x: any) => [x.Asrama, x.MI, x.MTs, x.MA, x.Total]),
+        footer: [
+          'Total',
+          jumlahKolom(d.ajuan.perAsrama, 'MI'),
+          jumlahKolom(d.ajuan.perAsrama, 'MTs'),
+          jumlahKolom(d.ajuan.perAsrama, 'MA'),
+          jumlahKolom(d.ajuan.perAsrama, 'Total'),
+        ],
       },
       {
         sheet: 'Kesehatan',
@@ -437,13 +460,35 @@ export default function LaporanRekapPage() {
         sheet: 'Kesehatan',
         judul: 'Suket Berobat per Asrama',
         headers: ['Asrama', 'MI', 'MTs', 'MA', 'Total'],
-        rows: d.suket.perAsrama.map((x: any) => [x.Asrama, x.MI, x.MTs, x.MA, x.Total]),
+        rows: lengkapiAsrama(
+          d.suket.perAsrama,
+          ['MI', 'MTs', 'MA', 'Total'],
+          data.scope.asrama
+        ).map((x: any) => [x.Asrama, x.MI, x.MTs, x.MA, x.Total]),
+        footer: [
+          'Total',
+          jumlahKolom(d.suket.perAsrama, 'MI'),
+          jumlahKolom(d.suket.perAsrama, 'MTs'),
+          jumlahKolom(d.suket.perAsrama, 'MA'),
+          jumlahKolom(d.suket.perAsrama, 'Total'),
+        ],
       },
       {
         sheet: 'Catatan-Rekom',
         judul: 'Catatan Pelajar per Asrama',
         headers: ['Asrama', 'Ringan', 'Sedang', 'Berat', 'Total'],
-        rows: d.catatan.perAsrama.map((x: any) => [x.Asrama, x.Ringan, x.Sedang, x.Berat, x.Total]),
+        rows: lengkapiAsrama(
+          d.catatan.perAsrama,
+          ['Ringan', 'Sedang', 'Berat', 'Total'],
+          data.scope.asrama
+        ).map((x: any) => [x.Asrama, x.Ringan, x.Sedang, x.Berat, x.Total]),
+        footer: [
+          'Total',
+          jumlahKolom(d.catatan.perAsrama, 'Ringan'),
+          jumlahKolom(d.catatan.perAsrama, 'Sedang'),
+          jumlahKolom(d.catatan.perAsrama, 'Berat'),
+          jumlahKolom(d.catatan.perAsrama, 'Total'),
+        ],
       },
       {
         sheet: 'Catatan-Rekom',
@@ -458,10 +503,18 @@ export default function LaporanRekapPage() {
         judul: 'Rekomendasi per Asrama',
         headers: ['Asrama', 'Siswa', 'Pendidik', 'Khusus', 'Mudabbir', 'Total'],
         rows: rowsRekomPerAsrama,
+        footer: [
+          'Total',
+          r.rekom.siswa,
+          r.rekom.pendidik,
+          r.rekom.khusus,
+          r.rekom.mudabbir,
+          r.rekom.total,
+        ],
       },
       {
         sheet: 'Catatan-Rekom',
-        judul: 'Tujuan Rekomendasi Terbanyak',
+        judul: 'Tujuan Eksternal Terbanyak',
         headers: ['No', 'Tujuan', 'Total'],
         rows: d.rekom.tujuanTerbanyak.map((x: any, i: number) => [i + 1, x.Tujuan, x.Total]),
       },
