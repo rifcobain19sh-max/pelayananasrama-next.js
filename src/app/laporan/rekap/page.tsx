@@ -525,6 +525,13 @@ export default function LaporanRekapPage() {
         rows: d.laundry.status.map((x: any) => [
           x.Status, x.Transaksi, x.Santri, x.Pakaian, x.Pendapatan,
         ]),
+        footer: [
+          'Total',
+          r.laundry.total,
+          r.laundry.santri,
+          r.laundry.pakaian,
+          r.laundry.pendapatan,
+        ],
       },
       {
         sheet: 'Laundry-Titipan',
@@ -546,13 +553,23 @@ export default function LaporanRekapPage() {
         sheet: 'Laundry-Titipan',
         judul: 'Titipan Uang per Asrama',
         headers: ['Asrama', 'Transaksi', 'Nominal (Rp)'],
-        rows: d.titipanUang.perAsrama.map((x: any) => [x.Asrama, x.Transaksi, x.Nominal]),
+        rows: lengkapiAsrama(
+          d.titipanUang.perAsrama,
+          ['Transaksi', 'Nominal'],
+          data.scope.asrama
+        ).map((x: any) => [x.Asrama, x.Transaksi, x.Nominal]),
+        footer: ['Total', r.titipanUang.total, r.titipanUang.nominal],
       },
       {
         sheet: 'Laundry-Titipan',
         judul: 'Titipan Barang per Asrama',
         headers: ['Asrama', 'Transaksi', 'Santri'],
-        rows: d.titipanBarang.perAsrama.map((x: any) => [x.Asrama, x.Transaksi, x.Santri]),
+        rows: lengkapiAsrama(
+          d.titipanBarang.perAsrama,
+          ['Transaksi', 'Santri'],
+          data.scope.asrama
+        ).map((x: any) => [x.Asrama, x.Transaksi, x.Santri]),
+        footer: ['Total', r.titipanBarang.total, r.titipanBarang.santri],
       },
             {
         sheet: 'Kembali-Bakti-SARPRA',
