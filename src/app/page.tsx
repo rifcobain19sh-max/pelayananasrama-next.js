@@ -62,6 +62,13 @@ const WARNA_AKTIVITAS: Record<string, string> = {
 function fmt(n: any) {
   return Number(n || 0).toLocaleString('id-ID')
 }
+function namaPakaian(nama: any) {
+  return String(nama || '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 function rupiah(n: any) {
   if (n === null || n === undefined) return 'Disembunyikan'
   return `Rp ${fmt(Math.round(Number(n || 0)))}`
@@ -508,7 +515,7 @@ export default function DashboardPage() {
             <h3 style={{ margin: '0 0 10px', fontSize: 15 }}>Jenis Pakaian Terbanyak</h3>
             {(laundry.jenisTerbanyak || []).map((r: any) => (
               <div key={r.Jenis} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '8px 0', borderBottom: '1px solid #F1F5F9', fontSize: 13 }}>
-                <span>{r.Jenis}</span><strong>{fmt(r.Jumlah)}</strong>
+                <span>{namaPakaian(r.Jenis)}</span><strong>{fmt(r.Jumlah)}</strong>
               </div>
             ))}
             {!laundry.jenisTerbanyak?.length && <span style={{ color: '#64748B', fontSize: 13 }}>Belum ada data.</span>}
