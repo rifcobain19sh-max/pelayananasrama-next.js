@@ -18,7 +18,7 @@ type MiRow = {
 }
 
 const ASRAMA_OPTIONS = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al Nur']
-const TINGKAT_OPTIONS = ['MI']
+const KELAS_OPTIONS = ['Kelas 01', 'Kelas 02', 'Kelas 03', 'Kelas 04', 'Kelas 05', 'Kelas 06']
 const GENDER_OPTIONS = ['Laki-laki', 'Perempuan']
 
 const labelStyle = { fontSize: 13, fontWeight: 600 } as const
@@ -29,7 +29,7 @@ export default function MasterMi() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filterAsrama, setFilterAsrama] = useState('Semua')
-  const [filterTingkat, setFilterTingkat] = useState('Semua')
+  const [filterKelas, setFilterKelas] = useState('Semua')
   const [levelLogin, setLevelLogin] = useState('')
   const [asramaLogin, setAsramaLogin] = useState('')
   const [kodeLogin, setKodeLogin] = useState('')
@@ -42,7 +42,7 @@ export default function MasterMi() {
   const [formError, setFormError] = useState('')
   const [form, setForm] = useState({
     idMI: '', namaMI: '', genderMI: 'Laki-laki', kamarMI: '',
-    asramaMI: 'Persahabatan', tingkatMI: 'MI', asalMI: '', kelasMI: '1', instansiMI: 'Siswa',
+    asramaMI: 'Persahabatan', tingkatMI: 'Kelas 01', asalMI: '', kelasMI: '', instansiMI: 'Santri',
   })
 
   const [hapusRow, setHapusRow] = useState<MiRow | null>(null)
@@ -82,7 +82,7 @@ export default function MasterMi() {
     setIsEdit(false)
     setFormError('')
     const defaultAsrama = (!isCreator && asramaLogin && asramaLogin !== 'Semua') ? asramaLogin : 'Persahabatan'
-    setForm({ idMI: '', namaMI: '', genderMI: 'Laki-laki', kamarMI: '', asramaMI: defaultAsrama, tingkatMI: 'MI', asalMI: '', kelasMI: '1', instansiMI: 'Siswa' })
+    setForm({ idMI: '', namaMI: '', genderMI: 'Laki-laki', kamarMI: '', asramaMI: defaultAsrama, tingkatMI: 'Kelas 01', asalMI: '', kelasMI: '', instansiMI: 'Santri' })
     setShowModal(true)
   }
 
@@ -95,10 +95,10 @@ export default function MasterMi() {
       genderMI: row.GenderMI || 'Laki-laki',
       kamarMI: row.KamarMI || '',
       asramaMI: String(row.AsramaMI || 'Persahabatan').replace(/-/g, ' '),
-      tingkatMI: row.TingkatMI || 'MI',
+      tingkatMI: row.TingkatMI || 'Kelas 01',
       asalMI: row.AsalMI || '',
-      kelasMI: row.KelasMI || '1',
-      instansiMI: row.InstansiMI || 'Siswa',
+      kelasMI: row.KelasMI || '',
+      instansiMI: row.InstansiMI || 'Santri',
     })
     setShowModal(true)
   }
@@ -175,21 +175,27 @@ export default function MasterMi() {
       || String(r.IdMI || '').toLowerCase().includes(q)
       || String(r.NamaMI || '').toLowerCase().includes(q)
       || String(r.KamarMI || '').toLowerCase().includes(q)
+      || String(r.TingkatMI || '').toLowerCase().includes(q)
+      || String(r.KelasMI || '').toLowerCase().includes(q)
       || String(r.AsalMI || '').toLowerCase().includes(q)
     const matchAsrama = filterAsrama === 'Semua' || r.AsramaMI === filterAsrama
-    const matchTingkat = filterTingkat === 'Semua' || r.TingkatMI === filterTingkat
-    return matchSearch && matchAsrama && matchTingkat
+    const matchKelas = filterKelas === 'Semua' || r.TingkatMI === filterKelas
+    return matchSearch && matchAsrama && matchKelas
   })
 
   const asramaFormOptions = ASRAMA_OPTIONS.includes(form.asramaMI)
     ? ASRAMA_OPTIONS
     : [form.asramaMI, ...ASRAMA_OPTIONS]
 
+  const kelasFormOptions = KELAS_OPTIONS.includes(form.tingkatMI)
+    ? KELAS_OPTIONS
+    : [form.tingkatMI, ...KELAS_OPTIONS]
+
   return (
     <div>
       <h1 className="page-title">Master MI</h1>
       <p style={{ color: '#6B7280', fontSize: 13.5, margin: '0 0 16px' }}>
-        Kelola data pelajar MI dari TBL_MI, umur 6 sampai 12 tahun, kelas 1 sampai 6. Kelas dan Instansi mengikuti data yang sudah ada.
+        Kelola data pelajar MI dari TBL_MI, umur 6 sampai 12 tahun. Kelas dipilih dari dropdown Kelas 01 sampai Kelas 06, Rombel mengikuti data yang sudah ada, contoh 6-B03.
         {!isCreator && asramaLogin ? ` Kamu hanya melihat asrama ${asramaLogin}.` : ''}
       </p>
 
@@ -207,9 +213,9 @@ export default function MasterMi() {
             <option value="Semua">Semua Asrama</option>
             {ASRAMA_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
-          <select className="input" value={filterTingkat} onChange={(e) => setFilterTingkat(e.target.value)} style={{ width: 140 }}>
-            <option value="Semua">Semua Tingkat</option>
-            {TINGKAT_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
+          <select className="input" value={filterKelas} onChange={(e) => setFilterKelas(e.target.value)} style={{ width: 140 }}>
+            <option value="Semua">Semua Kelas</option>
+            {KELAS_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
           <button className="btn btn-teal" onClick={openTambah}>+ Tambah MI</button>
         </div>
@@ -224,7 +230,7 @@ export default function MasterMi() {
             <table className="table-admin">
               <thead>
                 <tr>
-                  <th>ID</th><th>NAMA</th><th>GENDER</th><th>TINGKAT</th><th>KELAS</th>
+                  <th>ID</th><th>NAMA</th><th>GENDER</th><th>KELAS</th><th>ROMBEL</th>
                   <th>KAMAR</th><th>ASRAMA</th><th>INSTANSI</th><th>ASAL</th><th>AKSI</th>
                 </tr>
               </thead>
@@ -279,14 +285,14 @@ export default function MasterMi() {
             <input className="input" maxLength={200} value={form.namaMI} onChange={(e) => setForm({ ...form, namaMI: e.target.value })} placeholder="Nama lengkap" style={inputStyle} />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 14px' }}>
               <div>
-                <label style={labelStyle}>Tingkat *</label>
+                <label style={labelStyle}>Kelas *</label>
                 <select className="input" value={form.tingkatMI} onChange={(e) => setForm({ ...form, tingkatMI: e.target.value })} style={inputStyle}>
-                  {TINGKAT_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
+                  {kelasFormOptions.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
               </div>
               <div>
-                <label style={labelStyle}>Kelas</label>
-                <input className="input" maxLength={20} value={form.kelasMI} onChange={(e) => setForm({ ...form, kelasMI: e.target.value })} style={inputStyle} />
+                <label style={labelStyle}>Rombel</label>
+                <input className="input" maxLength={10} value={form.kelasMI} onChange={(e) => setForm({ ...form, kelasMI: e.target.value })} placeholder="Contoh: 6-B03" style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>Kamar</label>

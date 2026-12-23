@@ -18,7 +18,7 @@ type MaRow = {
 }
 
 const ASRAMA_OPTIONS = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al Nur']
-const TINGKAT_OPTIONS = ['MTs', 'MA']
+const KELAS_OPTIONS = ['Kelas 07', 'Kelas 08', 'Kelas 09', 'Kelas 10', 'Kelas 11', 'Kelas 12']
 const GENDER_OPTIONS = ['Laki-laki', 'Perempuan']
 
 const labelStyle = { fontSize: 13, fontWeight: 600 } as const
@@ -29,7 +29,7 @@ export default function MasterMa() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filterAsrama, setFilterAsrama] = useState('Semua')
-  const [filterTingkat, setFilterTingkat] = useState('Semua')
+  const [filterKelas, setFilterKelas] = useState('Semua')
   const [levelLogin, setLevelLogin] = useState('')
   const [asramaLogin, setAsramaLogin] = useState('')
   const [kodeLogin, setKodeLogin] = useState('')
@@ -42,7 +42,7 @@ export default function MasterMa() {
   const [formError, setFormError] = useState('')
   const [form, setForm] = useState({
     idMA: '', namaMA: '', genderMA: 'Laki-laki', kamarMA: '',
-    asramaMA: 'Persahabatan', tingkatMA: 'MTs', asalMA: '', kelasMA: '7', instansiMA: 'Siswa',
+    asramaMA: 'Persahabatan', tingkatMA: 'Kelas 07', asalMA: '', kelasMA: '', instansiMA: 'Santri',
   })
 
   const [hapusRow, setHapusRow] = useState<MaRow | null>(null)
@@ -82,7 +82,7 @@ export default function MasterMa() {
     setIsEdit(false)
     setFormError('')
     const defaultAsrama = (!isCreator && asramaLogin && asramaLogin !== 'Semua') ? asramaLogin : 'Persahabatan'
-    setForm({ idMA: '', namaMA: '', genderMA: 'Laki-laki', kamarMA: '', asramaMA: defaultAsrama, tingkatMA: 'MTs', asalMA: '', kelasMA: '7', instansiMA: 'Siswa' })
+    setForm({ idMA: '', namaMA: '', genderMA: 'Laki-laki', kamarMA: '', asramaMA: defaultAsrama, tingkatMA: 'Kelas 07', asalMA: '', kelasMA: '', instansiMA: 'Santri' })
     setShowModal(true)
   }
 
@@ -95,10 +95,10 @@ export default function MasterMa() {
       genderMA: row.GenderMA || 'Laki-laki',
       kamarMA: row.KamarMA || '',
       asramaMA: String(row.AsramaMA || 'Persahabatan').replace(/-/g, ' '),
-      tingkatMA: row.TingkatMA || 'MTs',
+      tingkatMA: row.TingkatMA || 'Kelas 07',
       asalMA: row.AsalMA || '',
-      kelasMA: row.KelasMA || '7',
-      instansiMA: row.InstansiMA || 'Siswa',
+      kelasMA: row.KelasMA || '',
+      instansiMA: row.InstansiMA || 'Santri',
     })
     setShowModal(true)
   }
@@ -175,21 +175,27 @@ export default function MasterMa() {
       || String(r.IdMA || '').toLowerCase().includes(q)
       || String(r.NamaMA || '').toLowerCase().includes(q)
       || String(r.KamarMA || '').toLowerCase().includes(q)
+      || String(r.TingkatMA || '').toLowerCase().includes(q)
+      || String(r.KelasMA || '').toLowerCase().includes(q)
       || String(r.AsalMA || '').toLowerCase().includes(q)
     const matchAsrama = filterAsrama === 'Semua' || r.AsramaMA === filterAsrama
-    const matchTingkat = filterTingkat === 'Semua' || r.TingkatMA === filterTingkat
-    return matchSearch && matchAsrama && matchTingkat
+    const matchKelas = filterKelas === 'Semua' || r.TingkatMA === filterKelas
+    return matchSearch && matchAsrama && matchKelas
   })
 
   const asramaFormOptions = ASRAMA_OPTIONS.includes(form.asramaMA)
     ? ASRAMA_OPTIONS
     : [form.asramaMA, ...ASRAMA_OPTIONS]
 
+  const kelasFormOptions = KELAS_OPTIONS.includes(form.tingkatMA)
+    ? KELAS_OPTIONS
+    : [form.tingkatMA, ...KELAS_OPTIONS]
+
   return (
     <div>
       <h1 className="page-title">Master MA</h1>
       <p style={{ color: '#6B7280', fontSize: 13.5, margin: '0 0 16px' }}>
-        Kelola data pelajar MTs dan MA dari TBL_MA, umur 13 sampai 17 tahun. MTs kelas 7, 8, 9 dan MA kelas 10, 11, 12. Kelas dan Instansi mengikuti data yang sudah ada.
+        Kelola data pelajar MTs dan MA dari TBL_MA, umur 13 sampai 17 tahun. Kelas dipilih dari dropdown Kelas 07 sampai Kelas 12, Rombel mengikuti data yang sudah ada, contoh XI.S.C.
         {!isCreator && asramaLogin ? ` Kamu hanya melihat asrama ${asramaLogin}.` : ''}
       </p>
 
@@ -207,9 +213,9 @@ export default function MasterMa() {
             <option value="Semua">Semua Asrama</option>
             {ASRAMA_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
-          <select className="input" value={filterTingkat} onChange={(e) => setFilterTingkat(e.target.value)} style={{ width: 140 }}>
-            <option value="Semua">Semua Tingkat</option>
-            {TINGKAT_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
+          <select className="input" value={filterKelas} onChange={(e) => setFilterKelas(e.target.value)} style={{ width: 140 }}>
+            <option value="Semua">Semua Kelas</option>
+            {KELAS_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
           <button className="btn btn-teal" onClick={openTambah}>+ Tambah MA</button>
         </div>
@@ -224,7 +230,7 @@ export default function MasterMa() {
             <table className="table-admin">
               <thead>
                 <tr>
-                  <th>ID</th><th>NAMA</th><th>GENDER</th><th>TINGKAT</th><th>KELAS</th>
+                  <th>ID</th><th>NAMA</th><th>GENDER</th><th>KELAS</th><th>ROMBEL</th>
                   <th>KAMAR</th><th>ASRAMA</th><th>INSTANSI</th><th>ASAL</th><th>AKSI</th>
                 </tr>
               </thead>
@@ -279,14 +285,14 @@ export default function MasterMa() {
             <input className="input" maxLength={200} value={form.namaMA} onChange={(e) => setForm({ ...form, namaMA: e.target.value })} placeholder="Nama lengkap" style={inputStyle} />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 14px' }}>
               <div>
-                <label style={labelStyle}>Tingkat *</label>
+                <label style={labelStyle}>Kelas *</label>
                 <select className="input" value={form.tingkatMA} onChange={(e) => setForm({ ...form, tingkatMA: e.target.value })} style={inputStyle}>
-                  {TINGKAT_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
+                  {kelasFormOptions.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
               </div>
               <div>
-                <label style={labelStyle}>Kelas</label>
-                <input className="input" maxLength={20} value={form.kelasMA} onChange={(e) => setForm({ ...form, kelasMA: e.target.value })} style={inputStyle} />
+                <label style={labelStyle}>Rombel</label>
+                <input className="input" maxLength={20} value={form.kelasMA} onChange={(e) => setForm({ ...form, kelasMA: e.target.value })} placeholder="Contoh: XI.S.C" style={inputStyle} />
               </div>
               <div>
                 <label style={labelStyle}>Kamar</label>
