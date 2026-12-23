@@ -1448,14 +1448,28 @@ export default function LaporanRekapPage() {
                   gap: 12,
                 }}
               >
-                <TabelSederhana
-                  judul="Laundry per Status"
-                  headers={['Status', 'Transaksi', 'Santri', 'Pakaian', 'Pendapatan']}
-                  kolomAngka={[1, 2, 3, 4]}
-                  rows={d.laundry.status.map((x: any) => [
-                    x.Status, x.Transaksi, x.Santri, x.Pakaian, rupiah(x.Pendapatan),
-                  ])}
-                />
+                <div style={{ display: 'grid', gap: 8, alignContent: 'start' }}>
+                  <TabelSederhana
+                    judul="Laundry per Status"
+                    headers={['Status', 'Transaksi', 'Santri', 'Pakaian', 'Pendapatan']}
+                    kolomAngka={[1, 2, 3, 4]}
+                    rows={d.laundry.status.map((x: any) => [
+                      x.Status, x.Transaksi, x.Santri, x.Pakaian, rupiah(x.Pendapatan),
+                    ])}
+                    footer={[
+                      'Total',
+                      r.laundry.total,
+                      r.laundry.santri,
+                      r.laundry.pakaian,
+                      rupiah(r.laundry.pendapatan),
+                    ]}
+                  />
+                  <div style={{ fontSize: 12, color: '#64748b', padding: '0 4px' }}>
+                    Catatan: santri yang sama dapat tercatat pada status Harian dan
+                    Seragam, sehingga jumlah santri per status dapat melebihi total
+                    santri unik pada baris Total.
+                  </div>
+                </div>
                 <TabelSederhana
                   judul="Jenis Pakaian Terbanyak"
                   headers={['No', 'Jenis', 'Jumlah', 'Pendapatan']}
@@ -1484,17 +1498,31 @@ export default function LaporanRekapPage() {
                   judul="Titipan Uang per Asrama"
                   headers={['Asrama', 'Transaksi', 'Nominal']}
                   kolomAngka={[1, 2]}
-                  rows={d.titipanUang.perAsrama.map((x: any) => [
-                    x.Asrama, x.Transaksi, rupiah(x.Nominal),
-                  ])}
+                  rows={lengkapiAsrama(
+                    d.titipanUang.perAsrama,
+                    ['Transaksi', 'Nominal'],
+                    data.scope.asrama
+                  ).map((x: any) => [x.Asrama, x.Transaksi, rupiah(x.Nominal)])}
+                  footer={[
+                    'Total',
+                    r.titipanUang.total,
+                    rupiah(r.titipanUang.nominal),
+                  ]}
                 />
                 <TabelSederhana
                   judul="Titipan Barang per Asrama"
                   headers={['Asrama', 'Transaksi', 'Santri']}
                   kolomAngka={[1, 2]}
-                  rows={d.titipanBarang.perAsrama.map((x: any) => [
-                    x.Asrama, x.Transaksi, x.Santri,
-                  ])}
+                  rows={lengkapiAsrama(
+                    d.titipanBarang.perAsrama,
+                    ['Transaksi', 'Santri'],
+                    data.scope.asrama
+                  ).map((x: any) => [x.Asrama, x.Transaksi, x.Santri])}
+                  footer={[
+                    'Total',
+                    r.titipanBarang.total,
+                    r.titipanBarang.santri,
+                  ]}
                 />
               </div>
             </div>
