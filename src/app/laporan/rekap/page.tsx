@@ -54,6 +54,23 @@ function persenNilai(v: any) {
   return `${String(v).replace('.', ',')}%`
 }
 
+function lengkapiAsrama(rows: any[], kolom: string[], cakupan?: string) {
+  const daftar =
+    !cakupan || cakupan === 'Semua Asrama' ? DAFTAR_ASRAMA : [cakupan]
+  return daftar.map((asrama) => {
+    const ketemu = (rows || []).find((x: any) => x.Asrama === asrama)
+    const hasil: any = { Asrama: asrama }
+    kolom.forEach((k) => {
+      hasil[k] = Number(ketemu?.[k] || 0)
+    })
+    return hasil
+  })
+}
+
+function jumlahKolom(rows: any[], kolom: string) {
+  return (rows || []).reduce((total, x: any) => total + Number(x?.[kolom] || 0), 0)
+}
+
 function selisihTeks(r: any) {
   if (!r) return '-'
   const tanda = r.selisih > 0 ? '+' : ''
@@ -1277,9 +1294,18 @@ export default function LaporanRekapPage() {
                   judul="Kesehatan per Asrama"
                   headers={['Asrama', 'MI', 'MTs', 'MA', 'Total']}
                   kolomAngka={[1, 2, 3, 4]}
-                  rows={d.kesehatan.perAsrama.map((x: any) => [
-                    x.Asrama, x.MI, x.MTs, x.MA, x.Total,
-                  ])}
+                  rows={lengkapiAsrama(
+                    d.kesehatan.perAsrama,
+                    ['MI', 'MTs', 'MA', 'Total'],
+                    data.scope.asrama
+                  ).map((x: any) => [x.Asrama, x.MI, x.MTs, x.MA, x.Total])}
+                  footer={[
+                    'Total',
+                    jumlahKolom(d.kesehatan.perAsrama, 'MI'),
+                    jumlahKolom(d.kesehatan.perAsrama, 'MTs'),
+                    jumlahKolom(d.kesehatan.perAsrama, 'MA'),
+                    jumlahKolom(d.kesehatan.perAsrama, 'Total'),
+                  ]}
                 />
                 <TabelSederhana
                   judul="Jenis Sakit Terbanyak"
@@ -1301,9 +1327,18 @@ export default function LaporanRekapPage() {
                   judul="Ajuan Berobat per Asrama"
                   headers={['Asrama', 'MI', 'MTs', 'MA', 'Total']}
                   kolomAngka={[1, 2, 3, 4]}
-                  rows={d.ajuan.perAsrama.map((x: any) => [
-                    x.Asrama, x.MI, x.MTs, x.MA, x.Total,
-                  ])}
+                  rows={lengkapiAsrama(
+                    d.ajuan.perAsrama,
+                    ['MI', 'MTs', 'MA', 'Total'],
+                    data.scope.asrama
+                  ).map((x: any) => [x.Asrama, x.MI, x.MTs, x.MA, x.Total])}
+                  footer={[
+                    'Total',
+                    jumlahKolom(d.ajuan.perAsrama, 'MI'),
+                    jumlahKolom(d.ajuan.perAsrama, 'MTs'),
+                    jumlahKolom(d.ajuan.perAsrama, 'MA'),
+                    jumlahKolom(d.ajuan.perAsrama, 'Total'),
+                  ]}
                 />
                 <TabelSederhana
                   judul="Tujuan Ajuan Terbanyak"
@@ -1318,9 +1353,18 @@ export default function LaporanRekapPage() {
                 judul="Suket Berobat per Asrama"
                 headers={['Asrama', 'MI', 'MTs', 'MA', 'Total']}
                 kolomAngka={[1, 2, 3, 4]}
-                rows={d.suket.perAsrama.map((x: any) => [
-                  x.Asrama, x.MI, x.MTs, x.MA, x.Total,
-                ])}
+                rows={lengkapiAsrama(
+                  d.suket.perAsrama,
+                  ['MI', 'MTs', 'MA', 'Total'],
+                  data.scope.asrama
+                ).map((x: any) => [x.Asrama, x.MI, x.MTs, x.MA, x.Total])}
+                footer={[
+                  'Total',
+                  jumlahKolom(d.suket.perAsrama, 'MI'),
+                  jumlahKolom(d.suket.perAsrama, 'MTs'),
+                  jumlahKolom(d.suket.perAsrama, 'MA'),
+                  jumlahKolom(d.suket.perAsrama, 'Total'),
+                ]}
               />
             </div>
           </Bagian>
