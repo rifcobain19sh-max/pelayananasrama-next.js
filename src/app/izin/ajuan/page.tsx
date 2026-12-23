@@ -68,6 +68,74 @@ function PilihJam24({
   )
 }
 
+function PilihTanggal({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (v: string) => void
+}) {
+  const [tahun = '2026', bulan = '01', tanggal = '01'] = value.split('-')
+  const jumlahHari = new Date(Number(tahun), Number(bulan), 0).getDate()
+  const pilihanTanggal = Array.from({ length: jumlahHari }, (_, i) =>
+    String(i + 1).padStart(2, '0')
+  )
+  const pilihanBulan = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
+  const tahunIni = new Date().getFullYear()
+  let pilihanTahun = [tahunIni - 1, tahunIni, tahunIni + 1, tahunIni + 2].map(String)
+  if (!pilihanTahun.includes(tahun)) pilihanTahun = [...pilihanTahun, tahun].sort()
+  const gayaSelect = { ...inputStyle, flex: 1, minWidth: 0, textAlign: 'center' as const }
+
+  function ubah(tgl: string, bln: string, thn: string) {
+    const maks = new Date(Number(thn), Number(bln), 0).getDate()
+    const t = String(Math.min(Number(tgl), maks)).padStart(2, '0')
+    onChange(`${thn}-${bln}-${t}`)
+  }
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <select
+        aria-label="Tanggal"
+        style={gayaSelect}
+        value={tanggal}
+        onChange={(e) => ubah(e.target.value, bulan, tahun)}
+      >
+        {pilihanTanggal.map((t) => (
+          <option key={t} value={t}>
+            {t}
+          </option>
+        ))}
+      </select>
+      <strong>/</strong>
+      <select
+        aria-label="Bulan"
+        style={gayaSelect}
+        value={bulan}
+        onChange={(e) => ubah(tanggal, e.target.value, tahun)}
+      >
+        {pilihanBulan.map((b) => (
+          <option key={b} value={b}>
+            {b}
+          </option>
+        ))}
+      </select>
+      <strong>/</strong>
+      <select
+        aria-label="Tahun"
+        style={{ ...gayaSelect, flex: 1.4 }}
+        value={tahun}
+        onChange={(e) => ubah(tanggal, bulan, e.target.value)}
+      >
+        {pilihanTahun.map((t) => (
+          <option key={t} value={t}>
+            {t}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
 export default function AjuanIzinPage() {
   const [kodeAdmin, setKodeAdmin] = useState('')
   const [guru, setGuru] = useState<ProfilGuru | null>(null)
@@ -259,19 +327,13 @@ export default function AjuanIzinPage() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
                 gap: 14,
               }}
             >
               <div>
                 <label style={labelStyle}>Tanggal Berangkat</label>
-                <input
-                  type="date"
-                  lang="id-ID"
-                  style={inputStyle}
-                  value={tglBerangkat}
-                  onChange={(e) => setTglBerangkat(e.target.value)}
-                />
+                <PilihTanggal value={tglBerangkat} onChange={setTglBerangkat} />
               </div>
               <div>
                 <label style={labelStyle}>Jam Berangkat</label>
@@ -279,13 +341,7 @@ export default function AjuanIzinPage() {
               </div>
               <div>
                 <label style={labelStyle}>Tanggal Kembali</label>
-                <input
-                  type="date"
-                  lang="id-ID"
-                  style={inputStyle}
-                  value={tglKembali}
-                  onChange={(e) => setTglKembali(e.target.value)}
-                />
+                <PilihTanggal value={tglKembali} onChange={setTglKembali} />
               </div>
               <div>
                 <label style={labelStyle}>Jam Kembali</label>
