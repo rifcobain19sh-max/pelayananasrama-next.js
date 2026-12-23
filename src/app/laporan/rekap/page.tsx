@@ -532,6 +532,8 @@ export default function LaporanRekapPage() {
           r.laundry.pakaian,
           r.laundry.pendapatan,
         ],
+        catatan:
+          'Catatan: Total Santri adalah santri unik. Santri yang sama bisa tercatat pada status Harian dan Seragam, sehingga Total Santri bukan penjumlahan kolom Santri.',
       },
       {
         sheet: 'Laundry-Titipan',
@@ -760,11 +762,16 @@ export default function LaporanRekapPage() {
         kop2.alignment = { horizontal: 'center', vertical: 'middle' }
         ws.getRow(2).height = 20
 
-        ws.mergeCells(3, 1, 3, maksKolom)
-        ws.getCell(3, 1).value =
-          `Periode: ${tanggalIndo(data.periode.dari)} sampai ${tanggalIndo(data.periode.sampai)}` +
-          ` | Pembanding: ${tanggalIndo(data.periode.pembanding.dari)} sampai ${tanggalIndo(data.periode.pembanding.sampai)}`
-        ws.getCell(3, 1).alignment = { horizontal: 'center' }
+      ws.mergeCells(3, 1, 3, maksKolom)
+      ws.getCell(3, 1).value =
+        `Periode: ${tanggalIndo(data.periode.dari)} sampai ${tanggalIndo(data.periode.sampai)}` +
+        `\nPembanding: ${tanggalIndo(data.periode.pembanding.dari)} sampai ${tanggalIndo(data.periode.pembanding.sampai)}`
+      ws.getCell(3, 1).alignment = {
+        horizontal: 'center',
+        vertical: 'middle',
+        wrapText: true,
+      }
+      ws.getRow(3).height = 30
 
         ws.mergeCells(4, 1, 4, maksKolom)
         ws.getCell(4, 1).value =
@@ -820,10 +827,19 @@ export default function LaporanRekapPage() {
                 cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'F1F5F9' } }
               }
             })
-            catatLebar(row.map((c: any) => (typeof c === 'number' ? fmt(c) : c)))
-            baris++
-          })
+          catatLebar(row.map((c: any) => (typeof c === 'number' ? fmt(c) : c)))
           baris++
+        })
+        if (tabel.catatan) {
+          ws.mergeCells(baris, 1, baris, Math.max(tabel.headers.length, 1))
+          const catatanCell = ws.getCell(baris, 1)
+          catatanCell.value = tabel.catatan
+          catatanCell.font = { size: 10, italic: true, color: { argb: '64748B' } }
+          catatanCell.alignment = { vertical: 'middle', wrapText: true }
+          ws.getRow(baris).height = 28
+          baris++
+        }
+        baris++
         }
 
         lebar.forEach((w, i) => {
@@ -937,8 +953,22 @@ export default function LaporanRekapPage() {
             })
           },
         })
-        y = (doc as any).lastAutoTable.finalY + 9
+      y = (doc as any).lastAutoTable.finalY + 5
+      if (tabel.catatan) {
+        if (y > tinggiHalaman - 18) {
+          doc.addPage()
+          y = 16
+        }
+        doc.setFont('helvetica', 'italic')
+        doc.setFontSize(8)
+        doc.setTextColor(100, 116, 139)
+        const barisCatatan = doc.splitTextToSize(tabel.catatan, lebarHalaman - 24)
+        doc.text(barisCatatan, 12, y)
+        y += barisCatatan.length * 4 + 4
+      } else {
+        y += 4
       }
+    }
 
       if (y > 160) {
         doc.addPage()
