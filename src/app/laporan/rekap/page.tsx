@@ -892,7 +892,9 @@ export default function LaporanRekapPage() {
   const d = data?.detail
 
   const asramaRekom: string[] = d
-    ? Array.from(new Set(d.rekom.perAsrama.map((x: any) => x.Asrama)))
+    ? !data.scope.asrama || data.scope.asrama === 'Semua Asrama'
+      ? DAFTAR_ASRAMA
+      : [data.scope.asrama]
     : []
   const rowsRekomPerAsrama = asramaRekom.map((asrama) => {
     const ambil = (jenis: string) =>
@@ -1382,9 +1384,18 @@ export default function LaporanRekapPage() {
                   judul="Catatan per Asrama"
                   headers={['Asrama', 'Ringan', 'Sedang', 'Berat', 'Total']}
                   kolomAngka={[1, 2, 3, 4]}
-                  rows={d.catatan.perAsrama.map((x: any) => [
-                    x.Asrama, x.Ringan, x.Sedang, x.Berat, x.Total,
-                  ])}
+                  rows={lengkapiAsrama(
+                    d.catatan.perAsrama,
+                    ['Ringan', 'Sedang', 'Berat', 'Total'],
+                    data.scope.asrama
+                  ).map((x: any) => [x.Asrama, x.Ringan, x.Sedang, x.Berat, x.Total])}
+                  footer={[
+                    'Total',
+                    jumlahKolom(d.catatan.perAsrama, 'Ringan'),
+                    jumlahKolom(d.catatan.perAsrama, 'Sedang'),
+                    jumlahKolom(d.catatan.perAsrama, 'Berat'),
+                    jumlahKolom(d.catatan.perAsrama, 'Total'),
+                  ]}
                 />
                 <TabelSederhana
                   judul="Kasus Terbanyak"
@@ -1407,9 +1418,17 @@ export default function LaporanRekapPage() {
                   headers={['Asrama', 'Siswa', 'Pendidik', 'Khusus', 'Mudabbir', 'Total']}
                   kolomAngka={[1, 2, 3, 4, 5]}
                   rows={rowsRekomPerAsrama}
+                  footer={[
+                    'Total',
+                    r.rekom.siswa,
+                    r.rekom.pendidik,
+                    r.rekom.khusus,
+                    r.rekom.mudabbir,
+                    r.rekom.total,
+                  ]}
                 />
                 <TabelSederhana
-                  judul="Tujuan Rekomendasi Terbanyak"
+                  judul="Tujuan Eksternal Terbanyak"
                   headers={['No', 'Tujuan', 'Total']}
                   kolomAngka={[0, 2]}
                   rows={d.rekom.tujuanTerbanyak.map((x: any, i: number) => [
