@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { getAdmin } from '@/lib/auth'
+import { useAksesMenu } from '@/lib/akses'
 
 const API = process.env.NEXT_PUBLIC_API_URL || ''
 
@@ -51,7 +52,8 @@ export default function MasterMbt() {
   const [hapusError, setHapusError] = useState('')
 
   const isCreator = (levelLogin || '').toUpperCase() === 'CREATOR'
-  const canAccess = ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes((levelLogin || '').toUpperCase())
+  const aksesHalaman = useAksesMenu('MASTER_MBT')
+  const canAccess = aksesHalaman === 'boleh'
 
   useEffect(() => {
     const a: any = getAdmin()
@@ -63,7 +65,7 @@ export default function MasterMbt() {
   }, [])
 
   async function load() {
-    if (!kodeLogin) return
+    if (!kodeLogin || !canAccess) return
     setLoading(true)
     try {
       const r = await fetch(`${API}/api/master-mbt/list?kodeReq=${encodeURIComponent(kodeLogin)}`)
@@ -76,7 +78,7 @@ export default function MasterMbt() {
     }
     setLoading(false)
   }
-  useEffect(() => { load() }, [kodeLogin])
+  useEffect(() => { load() }, [kodeLogin, canAccess])
 
   function openTambah() {
     setIsEdit(false)
@@ -165,8 +167,12 @@ export default function MasterMbt() {
     setMenghapus(false)
   }
 
-  if (levelLogin && !canAccess) {
-    return <div className="card"><h3>Akses Ditolak</h3><p>Hanya Creator, Supervisor, dan Administrator yang boleh buka Master MBT.</p></div>
+  if (aksesHalaman === 'loading') {
+    return <div className="card"><p>Memeriksa akses...</p></div>
+  }
+
+  if (aksesHalaman === 'tidak') {
+    return <div className="card"><h3>Akses Ditolak</h3><p>Akun kamu belum diberi akses Master MBT. Minta admin mencentang menu MBT di Akses User.</p></div>
   }
 
   const filtered = list.filter((r) => {

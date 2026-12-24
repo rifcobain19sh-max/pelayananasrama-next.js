@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { getAdmin } from '@/lib/auth'
+import { useAksesMenu } from '@/lib/akses'
 
 const API = process.env.NEXT_PUBLIC_API_URL || ''
 
@@ -51,7 +52,8 @@ export default function MasterMa() {
   const [hapusError, setHapusError] = useState('')
 
   const isCreator = (levelLogin || '').toUpperCase() === 'CREATOR'
-  const canAccess = ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes((levelLogin || '').toUpperCase())
+  const aksesHalaman = useAksesMenu('MASTER_MA')
+  const canAccess = aksesHalaman === 'boleh'
 
   useEffect(() => {
     const a: any = getAdmin()
@@ -63,7 +65,7 @@ export default function MasterMa() {
   }, [])
 
   async function load() {
-    if (!kodeLogin) return
+    if (!kodeLogin || !canAccess) return
     setLoading(true)
     try {
       const r = await fetch(`${API}/api/master-ma/list?kodeReq=${encodeURIComponent(kodeLogin)}`)
@@ -76,7 +78,7 @@ export default function MasterMa() {
     }
     setLoading(false)
   }
-  useEffect(() => { load() }, [kodeLogin])
+  useEffect(() => { load() }, [kodeLogin, canAccess])
 
   function openTambah() {
     setIsEdit(false)
@@ -165,8 +167,12 @@ export default function MasterMa() {
     setMenghapus(false)
   }
 
-  if (levelLogin && !canAccess) {
-    return <div className="card"><h3>Akses Ditolak</h3><p>Hanya Creator, Supervisor, dan Administrator yang boleh buka Master MA.</p></div>
+  if (aksesHalaman === 'loading') {
+    return <div className="card"><p>Memeriksa akses...</p></div>
+  }
+
+  if (aksesHalaman === 'tidak') {
+    return <div className="card"><h3>Akses Ditolak</h3><p>Akun kamu belum diberi akses Master MA. Minta admin mencentang menu MA di Akses User.</p></div>
   }
 
   const filtered = list.filter((r) => {

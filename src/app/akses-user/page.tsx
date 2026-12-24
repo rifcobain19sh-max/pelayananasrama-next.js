@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { getAdmin } from '@/lib/auth'
+import { useAksesMenu } from '@/lib/akses'
 
 const API = process.env.NEXT_PUBLIC_API_URL || ''
 
@@ -67,7 +68,9 @@ export default function AksesUser() {
   const [aksesList, setAksesList] = useState<any[]>([])
   const [showAkses, setShowAkses] = useState(false)
   const [savingAkses, setSavingAkses] = useState(false)
-  const allowedLevels = getAllowedLevels(levelLogin);
+const allowedLevels = getAllowedLevels(levelLogin);
+  const aksesHalaman = useAksesMenu('MASTER_ADMIN');
+  const canAccess = aksesHalaman === 'boleh';
 
   useEffect(() => {
     const a: any = getAdmin()
@@ -75,7 +78,7 @@ export default function AksesUser() {
   }, [])
 
   async function load() {
-    if (!levelLogin) return
+    if (!levelLogin || !canAccess) return
     setLoading(true)
     try {
       const qs = new URLSearchParams()
@@ -89,7 +92,7 @@ export default function AksesUser() {
     } catch { setList([]) }
     setLoading(false)
   }
-  useEffect(() => { load() }, [levelLogin, asramaLogin])
+  useEffect(() => { load() }, [levelLogin, asramaLogin, canAccess])
 
   function openTambah() {
     setIsEdit(false)
@@ -213,9 +216,12 @@ export default function AksesUser() {
     setSavingAkses(false)
   }
 
-  const canAccess = ['CREATOR', 'SUPERVISOR', 'ADMINISTRATOR'].includes((levelLogin || '').toUpperCase());
-  if (levelLogin && !canAccess) {
-    return <div className="card"><h3>Akses Ditolak</h3><p>Hanya Creator, Supervisor, dan Administrator yang boleh buka Akses User.</p></div>
+  if (aksesHalaman === 'loading') {
+    return <div className="card"><p>Memeriksa akses...</p></div>
+  }
+
+  if (aksesHalaman === 'tidak') {
+    return <div className="card"><h3>Akses Ditolak</h3><p>Akun kamu belum diberi akses Akses User. Minta admin mencentang menu Admin di Akses User.</p></div>
   }
 
   const filtered = list.filter((r) => {
