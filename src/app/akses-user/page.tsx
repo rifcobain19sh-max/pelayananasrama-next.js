@@ -25,6 +25,8 @@ function getAllowedLevels(levelLogin: string) {
   if (u === 'CREATOR') return LEVEL_OPTIONS;
   if (u === 'SUPERVISOR') return LEVEL_OPTIONS.filter((l) => ['Administrator', 'Operator', 'Piket', 'Kontributor'].includes(l));
   if (u === 'ADMINISTRATOR') return LEVEL_OPTIONS.filter((l) => ['Operator', 'Piket', 'Kontributor'].includes(l));
+    if (u === 'OPERATOR') return LEVEL_OPTIONS.filter((l) => ['Piket', 'Kontributor'].includes(l));
+  if (u === 'PIKET') return LEVEL_OPTIONS.filter((l) => ['Kontributor'].includes(l));
   return [];
 }
 const ASRAMA_OPTIONS = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al Nur']
@@ -78,10 +80,11 @@ const allowedLevels = getAllowedLevels(levelLogin);
   }, [])
 
   async function load() {
-    if (!levelLogin || !canAccess) return
+    if (!levelLogin || !kodeLogin || !canAccess) return
     setLoading(true)
     try {
       const qs = new URLSearchParams()
+      qs.set('kodeReq', kodeLogin)
       qs.set('level', levelLogin)
       if ((levelLogin || '').toUpperCase() !== 'CREATOR' && asramaLogin && asramaLogin !== 'Semua') {
         qs.set('asramaAdmin', asramaLogin)
@@ -92,11 +95,12 @@ const allowedLevels = getAllowedLevels(levelLogin);
     } catch { setList([]) }
     setLoading(false)
   }
-  useEffect(() => { load() }, [levelLogin, asramaLogin, canAccess])
+  useEffect(() => { load() }, [levelLogin, asramaLogin, kodeLogin, canAccess])
 
   function openTambah() {
     setIsEdit(false)
-    const defaultLevel = (levelLogin || '').toUpperCase() === 'ADMINISTRATOR' ? 'Operator' : 'Administrator';
+    const u = (levelLogin || '').toUpperCase();
+    const defaultLevel = u === 'ADMINISTRATOR' ? 'Operator' : u === 'OPERATOR' ? 'Piket' : u === 'PIKET' ? 'Kontributor' : 'Administrator';
     const defaultAsrama = (asramaLogin && asramaLogin !== 'Semua') ? asramaLogin : 'Persahabatan';
     setForm({
       kodeAdmin: '',
@@ -154,7 +158,7 @@ const allowedLevels = getAllowedLevels(levelLogin);
           noWA,
           pinACC: form.pinACC.trim(),
           fileTTD: form.fileTTD.trim(),
-          levelReq: levelLogin,
+        kodeReq: kodeLogin,
           asramaReq: asramaLogin,
         }),
       })
@@ -185,7 +189,7 @@ const allowedLevels = getAllowedLevels(levelLogin);
     setAksesUser(row)
     setShowAkses(true)
     try {
-      const r = await fetch(`${API}/api/admin/akses/${encodeURIComponent(row.KodeAdmin)}`)
+      const r = await fetch(`${API}/api/admin/akses/${encodeURIComponent(row.KodeAdmin)}?kodeReq=${encodeURIComponent(kodeLogin)}`)
       const d = await r.json()
       setAksesList(Array.isArray(d) ? d : [])
     } catch { setAksesList([]) }
@@ -206,7 +210,7 @@ const allowedLevels = getAllowedLevels(levelLogin);
       const r = await fetch(`${API}/api/admin/akses/${encodeURIComponent(aksesUser.KodeAdmin)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ akses: aksesList.map((m) => ({ IDMenu: m.IDMenu, Boleh: m.Boleh ? 1 : 0 })) }),
+        body: JSON.stringify({ kodeReq: kodeLogin, akses: aksesList.map((m) => ({ IDMenu: m.IDMenu, Boleh: m.Boleh ? 1 : 0 })) }),
       })
       const d = await r.json()
       if (!r.ok) throw new Error(d.message || 'Gagal simpan akses')
@@ -245,7 +249,7 @@ const allowedLevels = getAllowedLevels(levelLogin);
             <option value="Semua">Semua Asrama</option>
             {ASRAMA_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
-          <button className="btn btn-teal" onClick={openTambah}>+ Tambah User</button>
+          {allowedLevels.length > 0 && <button className="btn btn-teal" onClick={openTambah}>+ Tambah User</button>}
         </div>
       </div>
 
