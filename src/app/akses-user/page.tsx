@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { getAdmin } from '@/lib/auth'
 import { useAksesMenu } from '@/lib/akses'
+import Toast, { type ToastData } from '@/components/Toast'
 
 const API = process.env.NEXT_PUBLIC_API_URL || ''
 
@@ -73,6 +74,11 @@ export default function AksesUser() {
 const allowedLevels = getAllowedLevels(levelLogin);
   const aksesHalaman = useAksesMenu('MASTER_ADMIN');
   const canAccess = aksesHalaman === 'boleh';
+  const [toast, setToast] = useState<ToastData | null>(null)
+  const tutupToast = useCallback(() => setToast(null), [])
+  function tampilToast(pesan: string, tipe: 'sukses' | 'error' = 'sukses') {
+    setToast({ id: Date.now(), tipe, pesan })
+  }
 
   useEffect(() => {
     const a: any = getAdmin()
@@ -136,12 +142,12 @@ const allowedLevels = getAllowedLevels(levelLogin);
   }
 
   async function handleSimpan() {
-    if (!form.kodeAdmin.trim() || !form.namaAdmin.trim() || !form.levelAdmin) return alert('Kode, Nama, Level wajib diisi')
-    if (!isEdit && !form.passwordAdmin.trim()) return alert('Password wajib diisi untuk user baru')
+    if (!form.kodeAdmin.trim() || !form.namaAdmin.trim() || !form.levelAdmin) return tampilToast('Kode, Nama, Level wajib diisi', 'error')
+    if (!isEdit && !form.passwordAdmin.trim()) return tampilToast('Password wajib diisi untuk user baru', 'error')
     const jumlahId = [form.idGR, form.idMBT, form.idGSB].filter((v) => v.trim()).length
-    if (jumlahId > 1) return alert('IdGR, IdMBT, IdGSB cukup isi salah satu sesuai kategori guru')
+    if (jumlahId > 1) return tampilToast('IdGR, IdMBT, IdGSB cukup isi salah satu sesuai kategori guru', 'error')
     const noWA = form.noWA.replace(/[\s-]/g, '')
-    if (noWA && !/^\+?\d{10,15}$/.test(noWA)) return alert('NoWA tidak valid, contoh: 081234567890 atau 6281234567890')
+    if (noWA && !/^\+?\d{10,15}$/.test(noWA)) return tampilToast('NoWA tidak valid, contoh: 081234567890 atau 6281234567890', 'error')
     setSaving(true)
     try {
       const url = isEdit
@@ -164,25 +170,25 @@ const allowedLevels = getAllowedLevels(levelLogin);
       })
       const d = await r.json()
       if (!r.ok) throw new Error(d.message || 'Gagal simpan')
-      alert(d.message)
+      tampilToast(d.message || 'User tersimpan')
       setShowModal(false)
       setSearch('')
       setFilterAsrama('Semua')
       await load()
-    } catch (e: any) { alert(e.message) }
+    } catch (e: any) { tampilToast(e.message || 'Gagal simpan', 'error') }
     setSaving(false)
   }
 
   async function handleHapus(kode: string) {
-    if (kode === kodeLogin) return alert('Tidak bisa hapus akun sendiri')
+    if (kode === kodeLogin) return tampilToast('Tidak bisa hapus akun sendiri', 'error')
     if (!confirm(`Hapus user ${kode} ?`)) return
     try {
       const r = await fetch(`${API}/api/admin/hapus/${encodeURIComponent(kode)}?levelReq=${encodeURIComponent(levelLogin)}&kodeReq=${encodeURIComponent(kodeLogin)}&asramaReq=${encodeURIComponent(asramaLogin)}`, { method: 'DELETE' })
       const d = await r.json()
       if (!r.ok) throw new Error(d.message || 'Gagal hapus')
-      alert(d.message)
+      tampilToast(d.message || 'User terhapus')
       load()
-    } catch (e: any) { alert(e.message) }
+    } catch (e: any) { tampilToast(e.message || 'Gagal hapus', 'error') }
   }
 
   async function bukaAkses(row: AdminRow) {
@@ -214,9 +220,9 @@ const allowedLevels = getAllowedLevels(levelLogin);
       })
       const d = await r.json()
       if (!r.ok) throw new Error(d.message || 'Gagal simpan akses')
-      alert(d.message || 'Akses menu tersimpan')
+      tampilToast(d.message || 'Akses menu tersimpan')
       setShowAkses(false)
-    } catch (e: any) { alert(e.message) }
+    } catch (e: any) { tampilToast(e.message || 'Gagal simpan akses', 'error') }
     setSavingAkses(false)
   }
 
@@ -239,6 +245,7 @@ const allowedLevels = getAllowedLevels(levelLogin);
 
   return (
     <div>
+      <Toast toast={toast} onTutup={tutupToast} />
       <h1 className="page-title">Akses User</h1>
       <p style={{ color: '#6B7280', fontSize: 13.5, margin: '0 0 16px' }}>Kelola user login — sama seperti Form Admin di aplikasi desktop. KodeAdmin = username login.</p>
 
