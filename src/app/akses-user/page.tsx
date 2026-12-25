@@ -260,7 +260,7 @@ const allowedLevels = getAllowedLevels(levelLogin);
       <KonfirmasiHapus
         terbuka={!!targetHapus}
         judul="Hapus user?"
-        pesan={<>User <b>{targetHapus?.KodeAdmin}</b>{targetHapus?.NamaAdmin ? ` (${targetHapus.NamaAdmin})` : ''} akan dihapus permanen dan tidak bisa login lagi. Tindakan ini tidak bisa dibatalkan.</>}
+        pesan={<>User <b>{targetHapus?.KodeAdmin}</b>{targetHapus?.NamaAdmin && targetHapus.NamaAdmin.trim().toLowerCase() !== targetHapus.KodeAdmin.trim().toLowerCase() ? ` (${targetHapus.NamaAdmin})` : ''} akan dihapus permanen dan tidak bisa login lagi. Tindakan ini tidak bisa dibatalkan.</>}
         teksKonfirmasi="Ya, Hapus"
         memproses={menghapus}
         onBatal={() => setTargetHapus(null)}

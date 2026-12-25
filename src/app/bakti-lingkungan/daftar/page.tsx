@@ -2,8 +2,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { getAdmin } from '@/lib/auth'
+import Toast, { type ToastData } from '@/components/Toast'
+import KonfirmasiHapus from '@/components/KonfirmasiHapus'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.pelayananasrama.my.id'
 const LEVEL_BOLEH_HAPUS = ['creator', 'supervisor', 'administrator']
@@ -107,6 +109,14 @@ export default function DaftarBaktiLingkunganPage() {
   const [loadingLaporan, setLoadingLaporan] = useState('')
   const [error, setError] = useState('')
   const [sukses, setSukses] = useState('')
+  const [toast, setToast] = useState<ToastData | null>(null)
+  const [targetHapus, setTargetHapus] = useState<Baris | null>(null)
+  const [alasanHapus, setAlasanHapus] = useState('')
+  const [menghapus, setMenghapus] = useState(false)
+  const tutupToast = useCallback(() => setToast(null), [])
+  function tampilToast(pesan: string, tipe: 'sukses' | 'error' = 'sukses') {
+    setToast({ id: Date.now(), tipe, pesan })
+  }
 
   const bolehHapus = LEVEL_BOLEH_HAPUS.includes(levelAdmin)
   const totalHalaman = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -226,11 +236,15 @@ export default function DaftarBaktiLingkunganPage() {
     if (nilai) muatOpsi(nilai)
   }
 
-  async function hapus(baris: Baris) {
-    const alasan = window.prompt(
-      `Hapus presensi ${baris.Nama} (${baris.Tugas}, ${baris.Tanggal})?\nTulis alasannya:`
-    )
-    if (!alasan || !alasan.trim()) return
+  function mintaHapus(baris: Baris) {
+    setTargetHapus(baris)
+    setAlasanHapus('')
+  }
+
+  async function handleHapus() {
+    if (!targetHapus || menghapus || !alasanHapus.trim()) return
+    const baris = targetHapus
+    setMenghapus(true)
     setError('')
     setSukses('')
     try {
@@ -243,15 +257,19 @@ export default function DaftarBaktiLingkunganPage() {
           tanggal: String(baris.TglBalingDate || '').slice(0, 10),
           id: baris.Id,
           tugas: baris.Tugas,
-          alasan: alasan.trim(),
+          alasan: alasanHapus.trim(),
         }),
       })
       const hasil = await r.json()
       if (!r.ok) throw new Error(hasil.message || hasil.error || 'Gagal menghapus presensi')
-      setSukses(`Presensi ${baris.Nama} terhapus.`)
+      setTargetHapus(null)
+      setAlasanHapus('')
+      tampilToast(`Presensi ${baris.Nama} terhapus.`)
       muatDaftar(page)
     } catch (e: any) {
-      setError(e.message || 'Gagal menghapus presensi')
+      tampilToast(e.message || 'Gagal menghapus presensi', 'error')
+    } finally {
+      setMenghapus(false)
     }
   }
 
@@ -909,6 +927,21 @@ export default function DaftarBaktiLingkunganPage() {
 
   return (
     <main style={{ maxWidth: 1180, margin: '0 auto', padding: 24, color: '#0f172a' }}>
+      <Toast toast={toast} onTutup={tutupToast} />
+      <KonfirmasiHapus
+        terbuka={!!targetHapus}
+        judul="Hapus presensi?"
+        pesan={<>Presensi <b>{targetHapus?.Nama}</b> ({targetHapus?.Tugas}, {targetHapus?.Tanggal}) akan dihapus permanen. Alasan penghapusan wajib diisi.</>}
+        teksKonfirmasi="Ya, Hapus"
+        memproses={menghapus}
+        alasanLabel="Alasan penghapusan"
+        alasanPlaceholder="Contoh: salah input status, seharusnya Hadir"
+        alasan={alasanHapus}
+        onAlasanChange={setAlasanHapus}
+        alasanWajib
+        onBatal={() => setTargetHapus(null)}
+        onKonfirmasi={handleHapus}
+      />
       <div
         style={{
           display: 'flex',
@@ -1215,7 +1248,7 @@ export default function DaftarBaktiLingkunganPage() {
                     <td style={tdStyle}>
                       <button
                         type="button"
-                        onClick={() => hapus(d)}
+                        onClick={() => mintaHapus(d)}
                         style={{
                           padding: '8px 12px',
                           borderRadius: 8,

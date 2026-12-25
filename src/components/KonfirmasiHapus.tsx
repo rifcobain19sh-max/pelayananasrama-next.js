@@ -8,6 +8,11 @@ export default function KonfirmasiHapus({
   pesan,
   teksKonfirmasi = 'Ya, Hapus',
   memproses = false,
+  alasanLabel,
+  alasanPlaceholder,
+  alasan,
+  onAlasanChange,
+  alasanWajib = false,
   onBatal,
   onKonfirmasi,
 }: {
@@ -16,9 +21,15 @@ export default function KonfirmasiHapus({
   pesan: ReactNode
   teksKonfirmasi?: string
   memproses?: boolean
+  alasanLabel?: string
+  alasanPlaceholder?: string
+  alasan?: string
+  onAlasanChange?: (nilai: string) => void
+  alasanWajib?: boolean
   onBatal: () => void
   onKonfirmasi: () => void
 }) {
+
   useEffect(() => {
     if (!terbuka) return
     function onKey(e: KeyboardEvent) {
@@ -29,6 +40,7 @@ export default function KonfirmasiHapus({
   }, [terbuka, memproses, onBatal])
 
   if (!terbuka) return null
+  const alasanKosong = alasanWajib && !(alasan || '').trim()
 
   return (
     <div
@@ -76,14 +88,47 @@ export default function KonfirmasiHapus({
           !
         </div>
         <h3 style={{ margin: 0, fontSize: 18, color: '#0f172a' }}>{judul}</h3>
-        <p style={{ color: '#475569', fontSize: 14, lineHeight: 1.55, margin: '8px 0 20px' }}>{pesan}</p>
+        <p style={{ color: '#475569', fontSize: 14, lineHeight: 1.55, margin: onAlasanChange ? '8px 0 14px' : '8px 0 20px' }}>{pesan}</p>
+        {onAlasanChange && (
+          <>
+            <label style={{ fontSize: 13, fontWeight: 700, color: '#334155' }}>
+              {alasanLabel || 'Alasan'} {alasanWajib && <span style={{ color: '#dc2626' }}>*</span>}
+            </label>
+            <textarea
+              autoFocus
+              rows={3}
+              value={alasan || ''}
+              onChange={(e) => onAlasanChange(e.target.value)}
+              placeholder={alasanPlaceholder || 'Tulis alasannya'}
+              disabled={memproses}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                margin: '6px 0 20px',
+                padding: '10px 12px',
+                borderRadius: 10,
+                border: '1px solid #cbd5e1',
+                font: 'inherit',
+                fontSize: 14,
+                resize: 'vertical',
+              }}
+            />
+          </>
+        )}
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-          <button className="btn" onClick={onBatal} disabled={memproses}>Batal</button>
           <button
             className="btn"
-            style={{ background: '#dc2626', color: '#fff', minWidth: 112 }}
-            onClick={onKonfirmasi}
+            style={{ background: '#fff', border: '1px solid #cbd5e1', color: '#334155' }}
+            onClick={onBatal}
             disabled={memproses}
+          >
+            Batal
+          </button>
+          <button
+            className="btn"
+            style={{ background: '#dc2626', color: '#fff', minWidth: 112, opacity: alasanKosong ? 0.55 : 1 }}
+            onClick={onKonfirmasi}
+            disabled={memproses || alasanKosong}
           >
             {memproses ? 'Menghapus...' : teksKonfirmasi}
           </button>
