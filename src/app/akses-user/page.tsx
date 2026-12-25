@@ -73,11 +73,13 @@ export default function AksesUser() {
   const [showAkses, setShowAkses] = useState(false)
   const [savingAkses, setSavingAkses] = useState(false)
 const allowedLevels = getAllowedLevels(levelLogin);
+  const isCreator = (levelLogin || '').trim().toUpperCase() === 'CREATOR';
   const aksesHalaman = useAksesMenu('MASTER_ADMIN');
   const canAccess = aksesHalaman === 'boleh';
   const [toast, setToast] = useState<ToastData | null>(null)
   const [targetHapus, setTargetHapus] = useState<AdminRow | null>(null)
   const [menghapus, setMenghapus] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const tutupToast = useCallback(() => setToast(null), [])
   function tampilToast(pesan: string, tipe: 'sukses' | 'error' = 'sukses') {
     setToast({ id: Date.now(), tipe, pesan })
@@ -105,6 +107,214 @@ const allowedLevels = getAllowedLevels(levelLogin);
     setLoading(false)
   }
   useEffect(() => { load() }, [levelLogin, asramaLogin, kodeLogin, canAccess])
+
+  async function exportExcel() {
+    if (!isCreator || exporting) return
+    setExporting(true)
+    try {
+      const r = await fetch(`${API}/api/admin/export-data?kodeReq=${encodeURIComponent(kodeLogin)}`)
+      const d = await r.json()
+      if (!r.ok) throw new Error(d.message || d.error || 'Gagal mengambil data export')
+
+      const adminRows: any[] = Array.isArray(d.admin) ? d.admin : []
+      const menuRows: any[] = Array.isArray(d.menu) ? d.menu : []
+      const aksesRows: any[] = Array.isArray(d.akses) ? d.akses : []
+
+      const ExcelJS = (await import('exceljs')).default
+      const wb: any = new ExcelJS.Workbook()
+      wb.creator = 'Pelayanan Asrama'
+      wb.created = new Date()
+
+      function rapikanHeader(sheet: any) {
+        sheet.getRow(1).height = 32
+        sheet.getRow(1).eachCell((cell: any) => {
+          cell.font = { bold: true, color: { argb: 'FFFFFFFF' } }
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B2A4A' } }
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+        })
+        sheet.views = [{ state: 'frozen', ySplit: 1 }]
+        sheet.autoFilter = {
+          from: { row: 1, column: 1 },
+          to: { row: 1, column: sheet.columnCount },
+        }
+      }
+
+      function hurufKolom(n: number) {
+        let s = ''
+        while (n > 0) {
+          const sisa = (n - 1) % 26
+          s = String.fromCharCode(65 + sisa) + s
+          n = Math.floor((n - 1) / 26)
+        }
+        return s
+      }
+
+      // ===== Sheet Admin =====
+      const sheetAdmin = wb.addWorksheet('Admin')
+      sheetAdmin.properties.tabColor = { argb: 'FF0B2A4A' }
+      sheetAdmin.columns = [
+        { header: 'KodeAdmin', key: 'KodeAdmin', width: 18 },
+        { header: 'NamaAdmin', key: 'NamaAdmin', width: 34 },
+        { header: 'LevelAdmin', key: 'LevelAdmin', width: 17 },
+        { header: 'AsramaAdmin', key: 'AsramaAdmin', width: 17 },
+        { header: 'IdGR', key: 'IdGR', width: 15 },
+        { header: 'IdMBT', key: 'IdMBT', width: 15 },
+        { header: 'IdGSB', key: 'IdGSB', width: 15 },
+        { header: 'NoWA', key: 'NoWA', width: 19 },
+        { header: 'PasswordBaru', key: 'PasswordBaru', width: 17 },
+        { header: 'PinACCBaru', key: 'PinACCBaru', width: 15 },
+        { header: 'FileTTD', key: 'FileTTD', width: 26 },
+      ]
+      sheetAdmin.addRows(adminRows.map((a) => ({
+        KodeAdmin: a.KodeAdmin || '',
+        NamaAdmin: a.NamaAdmin || '',
+        LevelAdmin: a.LevelAdmin || '',
+        AsramaAdmin: a.AsramaAdmin || '',
+        IdGR: a.IdGR || '',
+        IdMBT: a.IdMBT || '',
+        IdGSB: a.IdGSB || '',
+        NoWA: a.NoWA || '',
+        PasswordBaru: '',
+        PinACCBaru: '',
+        FileTTD: a.FileTTD || '',
+      })))
+      ;['KodeAdmin', 'IdGR', 'IdMBT', 'IdGSB', 'NoWA', 'PasswordBaru', 'PinACCBaru'].forEach((k) => {
+        sheetAdmin.getColumn(k).numFmt = '@'
+      })
+      for (let i = 2; i <= adminRows.length + 201; i++) {
+        sheetAdmin.getCell(`C${i}`).dataValidation = {
+          type: 'list', allowBlank: true,
+          formulae: [`"${LEVEL_OPTIONS.join(',')}"`],
+        }
+        sheetAdmin.getCell(`D${i}`).dataValidation = {
+          type: 'list', allowBlank: true,
+          formulae: [`"${[...ASRAMA_OPTIONS, 'Semua'].join(',')}"`],
+        }
+      }
+      rapikanHeader(sheetAdmin)
+
+      // ===== Sheet Akses_Menu =====
+      const aksesMap = new Map<string, number>()
+      aksesRows.forEach((a) => {
+        aksesMap.set(`${String(a.KodeAdmin || '').toLowerCase()}|${a.KodeMenu}`, Number(a.Boleh) ? 1 : 0)
+      })
+      const sheetAkses = wb.addWorksheet('Akses_Menu')
+      sheetAkses.properties.tabColor = { argb: 'FF15803D' }
+      sheetAkses.columns = [
+        { header: 'KodeAdmin', key: 'KodeAdmin', width: 18 },
+        ...menuRows.map((m) => ({ header: m.KodeMenu, key: m.KodeMenu, width: 13 })),
+      ]
+      sheetAkses.addRows(adminRows.map((a) => {
+        const row: any = { KodeAdmin: a.KodeAdmin || '' }
+        menuRows.forEach((m) => {
+          row[m.KodeMenu] = aksesMap.get(`${String(a.KodeAdmin || '').toLowerCase()}|${m.KodeMenu}`) || 0
+        })
+        return row
+      }))
+      sheetAkses.getColumn('KodeAdmin').numFmt = '@'
+      menuRows.forEach((m) => {
+        const col = sheetAkses.getColumn(m.KodeMenu)
+        col.numFmt = '0'
+        col.alignment = { horizontal: 'center' }
+      })
+      for (let r = 2; r <= adminRows.length + 1; r++) {
+        for (let c = 2; c <= menuRows.length + 1; c++) {
+          sheetAkses.getCell(r, c).dataValidation = {
+            type: 'whole', operator: 'between', allowBlank: true, formulae: [0, 1],
+            showErrorMessage: true,
+            errorTitle: 'Isi 0 atau 1',
+            error: 'Akses menu hanya boleh diisi 0 atau 1.',
+          }
+        }
+      }
+      if (adminRows.length && menuRows.length) {
+        const ref = `B2:${hurufKolom(menuRows.length + 1)}${adminRows.length + 1}`
+        sheetAkses.addConditionalFormatting({
+          ref,
+          rules: [
+            {
+              type: 'cellIs', operator: 'equal', formulae: ['1'], priority: 1,
+              style: {
+                fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFDCFCE7' } },
+                font: { bold: true, color: { argb: 'FF166534' } },
+              },
+            },
+            {
+              type: 'cellIs', operator: 'equal', formulae: ['0'], priority: 2,
+              style: { font: { color: { argb: 'FF94A3B8' } } },
+            },
+          ],
+        })
+      }
+      rapikanHeader(sheetAkses)
+      sheetAkses.views = [{ state: 'frozen', xSplit: 1, ySplit: 1 }]
+
+      // ===== Sheet Referensi =====
+      const sheetRef = wb.addWorksheet('Referensi')
+      sheetRef.properties.tabColor = { argb: 'FFD97706' }
+      sheetRef.columns = [
+        { header: 'LevelAdmin', key: 'LevelAdmin', width: 18 },
+        { header: 'AsramaAdmin', key: 'AsramaAdmin', width: 18 },
+        { header: 'KodeMenu', key: 'KodeMenu', width: 30 },
+        { header: 'NamaMenu', key: 'NamaMenu', width: 34 },
+        { header: 'Kategori', key: 'Kategori', width: 16 },
+        { header: 'IsAktif', key: 'IsAktif', width: 10 },
+      ]
+      const jumlahRef = Math.max(LEVEL_OPTIONS.length, ASRAMA_OPTIONS.length + 1, menuRows.length)
+      for (let i = 0; i < jumlahRef; i++) {
+        sheetRef.addRow({
+          LevelAdmin: LEVEL_OPTIONS[i] || '',
+          AsramaAdmin: [...ASRAMA_OPTIONS, 'Semua'][i] || '',
+          KodeMenu: menuRows[i]?.KodeMenu || '',
+          NamaMenu: menuRows[i]?.NamaMenu || '',
+          Kategori: menuRows[i]?.Kategori || '',
+          IsAktif: menuRows[i] ? (Number(menuRows[i].IsAktif) ? 1 : 0) : '',
+        })
+      }
+      rapikanHeader(sheetRef)
+
+      // ===== Sheet Petunjuk =====
+      const sheetPetunjuk = wb.addWorksheet('Petunjuk')
+      sheetPetunjuk.properties.tabColor = { argb: 'FF64748B' }
+      sheetPetunjuk.columns = [{ header: 'Petunjuk Import Akses User', key: 'petunjuk', width: 118 }]
+      ;[
+        '1. Jangan mengubah nama sheet dan baris header.',
+        '2. KodeAdmin adalah kunci. Kode yang sudah ada akan diupdate, kode baru akan ditambahkan.',
+        '3. User yang barisnya dihapus dari Excel tidak ikut terhapus dari aplikasi.',
+        '4. PasswordBaru kosong pada user lama berarti password tidak berubah. User baru wajib mengisi PasswordBaru.',
+        '5. PinACCBaru kosong berarti PIN tidak berubah. Isi tanda - jika PIN mau dikosongkan.',
+        '6. FileTTD hanya nama file tanda tangan yang sudah ada di server. Kosong berarti tidak berubah, isi tanda - jika mau dikosongkan.',
+        '7. IdGR, IdMBT, IdGSB cukup isi salah satu sesuai kategori guru.',
+        '8. NoWA ditulis sebagai teks, contoh 081234567890 atau 6281234567890.',
+        '9. Di sheet Akses_Menu, 1 berarti boleh dan 0 berarti tidak boleh.',
+        '10. Baris user baru di sheet Admin juga ditambahkan ke sheet Akses_Menu dengan KodeAdmin yang sama.',
+      ].forEach((teks) => {
+        const row = sheetPetunjuk.addRow({ petunjuk: teks })
+        row.height = 24
+        row.getCell(1).alignment = { vertical: 'middle', wrapText: true }
+      })
+      rapikanHeader(sheetPetunjuk)
+      sheetPetunjuk.autoFilter = undefined
+
+      const buffer = await wb.xlsx.writeBuffer()
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `Akses-User_${new Date().toISOString().slice(0, 10)}.xlsx`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+      tampilToast(`Export Excel selesai: ${adminRows.length} user`)
+    } catch (e: any) {
+      tampilToast(e.message || 'Gagal export Excel', 'error')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   function openTambah() {
     setIsEdit(false)
@@ -276,6 +486,16 @@ const allowedLevels = getAllowedLevels(levelLogin);
             <option value="Semua">Semua Asrama</option>
             {ASRAMA_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
+          {isCreator && (
+            <button
+              className="btn"
+              style={{ background: '#15803d', color: '#fff' }}
+              onClick={exportExcel}
+              disabled={exporting}
+            >
+              {exporting ? 'Menyiapkan Excel...' : 'Export Excel'}
+            </button>
+          )}
           {allowedLevels.length > 0 && <button className="btn btn-teal" onClick={openTambah}>+ Tambah User</button>}
         </div>
       </div>
