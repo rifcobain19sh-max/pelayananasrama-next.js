@@ -2,10 +2,10 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { getAdmin } from '@/lib/auth'
+import { useAksesMenu } from '@/lib/akses'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.pelayananasrama.my.id'
 const DAFTAR_ASRAMA = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al Nur']
-const LEVEL_BOLEH = ['creator', 'supervisor', 'administrator']
 
 const angkaFmt = new Intl.NumberFormat('id-ID')
 const fmt = (v: any) => angkaFmt.format(Number(v || 0))
@@ -199,8 +199,10 @@ function TabelSederhana({ judul, headers, rows, kolomAngka = [], footer }: any) 
 }
 
 export default function LaporanRekapPage() {
-  const [adminSiap, setAdminSiap] = useState(false)
-  const [bolehAkses, setBolehAkses] = useState(false)
+  const [adminInfoSiap, setAdminInfoSiap] = useState(false)
+  const aksesHalaman = useAksesMenu('LAPORAN_REKAP')
+  const adminSiap = adminInfoSiap && aksesHalaman !== 'loading'
+  const bolehAkses = aksesHalaman === 'boleh'
   const [kodeAdmin, setKodeAdmin] = useState('')
   const [namaAdmin, setNamaAdmin] = useState('')
   const [levelAdmin, setLevelAdmin] = useState('')
@@ -242,26 +244,26 @@ export default function LaporanRekapPage() {
   useEffect(() => {
     const a: any = getAdmin()
     if (!a) {
-      setAdminSiap(true)
+      setAdminInfoSiap(true)
       setError('Sesi login tidak ditemukan. Silakan login ulang.')
       return
     }
     const level = String(a.LevelAdmin || a.levelAdmin || '').trim().toLowerCase()
-    const kode = String(a.KodeAdmin || a.kodeAdmin || a.Kode || '').trim()
+    const kode = String(a.KodeAdmin || a.kodeAdmin || a.Username || a.Kode || '').trim()
     setNamaAdmin(a.NamaAdmin || a.namaAdmin || '')
     setLevelAdmin(level)
     setAsramaAdmin(String(a.AsramaAdmin || a.asramaAdmin || '').trim())
     setKodeAdmin(kode)
-    const boleh = LEVEL_BOLEH.includes(level)
-    setBolehAkses(boleh)
-    setAdminSiap(true)
-    if (boleh) {
-      const awal = hitungPreset('bulan')
-      setDari(awal.dari)
-      setSampai(awal.sampai)
-      muat(kode, awal.dari, awal.sampai, '')
-    }
+    setAdminInfoSiap(true)
   }, [])
+
+  useEffect(() => {
+    if (!adminInfoSiap || !kodeAdmin || aksesHalaman !== 'boleh') return
+    const awal = hitungPreset('bulan')
+    setDari(awal.dari)
+    setSampai(awal.sampai)
+    muat(kodeAdmin, awal.dari, awal.sampai, '')
+  }, [adminInfoSiap, kodeAdmin, aksesHalaman])
 
   function pilihPreset(preset: string) {
     const p = hitungPreset(preset)
@@ -1042,7 +1044,7 @@ export default function LaporanRekapPage() {
         <div style={gayaKartu}>
           <h1 style={{ fontSize: 22, marginTop: 0 }}>Laporan Rekap</h1>
           <p style={{ color: '#b91c1c', fontWeight: 700 }}>
-            Akses ditolak. Laporan rekap hanya untuk Creator, Supervisor, dan Administrator.
+Akses ditolak. Akun kamu belum diberi akses Laporan Rekap. Minta admin mencentang menu Laporan Rekap di Akses User.
           </p>
           {error ? <p style={{ color: '#64748b' }}>{error}</p> : null}
         </div>
