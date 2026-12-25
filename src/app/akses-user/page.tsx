@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getAdmin } from '@/lib/auth'
 import { useAksesMenu } from '@/lib/akses'
 import Toast, { type ToastData } from '@/components/Toast'
+import KonfirmasiHapus from '@/components/KonfirmasiHapus'
 
 const API = process.env.NEXT_PUBLIC_API_URL || ''
 
@@ -75,6 +76,8 @@ const allowedLevels = getAllowedLevels(levelLogin);
   const aksesHalaman = useAksesMenu('MASTER_ADMIN');
   const canAccess = aksesHalaman === 'boleh';
   const [toast, setToast] = useState<ToastData | null>(null)
+  const [targetHapus, setTargetHapus] = useState<AdminRow | null>(null)
+  const [menghapus, setMenghapus] = useState(false)
   const tutupToast = useCallback(() => setToast(null), [])
   function tampilToast(pesan: string, tipe: 'sukses' | 'error' = 'sukses') {
     setToast({ id: Date.now(), tipe, pesan })
@@ -179,16 +182,24 @@ const allowedLevels = getAllowedLevels(levelLogin);
     setSaving(false)
   }
 
-  async function handleHapus(kode: string) {
-    if (kode === kodeLogin) return tampilToast('Tidak bisa hapus akun sendiri', 'error')
-    if (!confirm(`Hapus user ${kode} ?`)) return
+  function mintaHapus(row: AdminRow) {
+    if (row.KodeAdmin === kodeLogin) return tampilToast('Tidak bisa hapus akun sendiri', 'error')
+    setTargetHapus(row)
+  }
+
+  async function handleHapus() {
+    if (!targetHapus || menghapus) return
+    const kode = targetHapus.KodeAdmin
+    setMenghapus(true)
     try {
       const r = await fetch(`${API}/api/admin/hapus/${encodeURIComponent(kode)}?levelReq=${encodeURIComponent(levelLogin)}&kodeReq=${encodeURIComponent(kodeLogin)}&asramaReq=${encodeURIComponent(asramaLogin)}`, { method: 'DELETE' })
       const d = await r.json()
       if (!r.ok) throw new Error(d.message || 'Gagal hapus')
+      setTargetHapus(null)
       tampilToast(d.message || 'User terhapus')
-      load()
+      await load()
     } catch (e: any) { tampilToast(e.message || 'Gagal hapus', 'error') }
+    setMenghapus(false)
   }
 
   async function bukaAkses(row: AdminRow) {
@@ -246,6 +257,15 @@ const allowedLevels = getAllowedLevels(levelLogin);
   return (
     <div>
       <Toast toast={toast} onTutup={tutupToast} />
+      <KonfirmasiHapus
+        terbuka={!!targetHapus}
+        judul="Hapus user?"
+        pesan={<>User <b>{targetHapus?.KodeAdmin}</b>{targetHapus?.NamaAdmin ? ` (${targetHapus.NamaAdmin})` : ''} akan dihapus permanen dan tidak bisa login lagi. Tindakan ini tidak bisa dibatalkan.</>}
+        teksKonfirmasi="Ya, Hapus"
+        memproses={menghapus}
+        onBatal={() => setTargetHapus(null)}
+        onKonfirmasi={handleHapus}
+      />
       <h1 className="page-title">Akses User</h1>
       <p style={{ color: '#6B7280', fontSize: 13.5, margin: '0 0 16px' }}>Kelola user login — sama seperti Form Admin di aplikasi desktop. KodeAdmin = username login.</p>
 
@@ -280,7 +300,7 @@ const allowedLevels = getAllowedLevels(levelLogin);
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <button className="btn btn-navy" style={{ padding: '6px 12px', fontSize: 12 }} onClick={() => openEdit(r)}>Edit</button>
                         <button className="btn btn-teal" style={{ padding: '6px 12px', fontSize: 12 }} onClick={() => bukaAkses(r)}>Akses Menu</button>
-                        <button className="btn" style={{ background: '#8B0000', color: '#fff', padding: '6px 12px', fontSize: 12 }} onClick={() => handleHapus(r.KodeAdmin)} disabled={r.KodeAdmin === kodeLogin}>Hapus</button>
+                        <button className="btn" style={{ background: '#8B0000', color: '#fff', padding: '6px 12px', fontSize: 12 }} onClick={() => mintaHapus(r)} disabled={r.KodeAdmin === kodeLogin}>Hapus</button>
                       </div>
                     </td>
                   </tr>

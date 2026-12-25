@@ -29,7 +29,7 @@ export default function Toast({
       role="status"
       style={{
         position: 'fixed',
-        top: 20,
+        top: 84,
         right: 20,
         zIndex: 9999,
         display: 'flex',
