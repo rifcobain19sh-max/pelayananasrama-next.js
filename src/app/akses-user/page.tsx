@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { getAdmin } from '@/lib/auth'
 import { useAksesMenu } from '@/lib/akses'
 import Toast, { type ToastData } from '@/components/Toast'
@@ -19,6 +19,44 @@ type AdminRow = {
   NoWA?: string | null
   PinACC?: string | null
   FileTTD?: string | null
+}
+
+type ImportErrorRow = {
+  sheet: string
+  baris: number
+  kodeAdmin: string
+  pesan: string
+}
+
+type ImportPerubahan = {
+  kodeAdmin: string
+  namaAdmin: string
+  jenis: string
+  detail: string[]
+}
+
+type ImportPreview = {
+  ok: boolean
+  message?: string
+  ringkasan: {
+    totalAdmin: number
+    baru: number
+    update: number
+    tetap: number
+    totalAksesUser: number
+    aksesBerubahUser: number
+    aksesBerubahSel: number
+    error: number
+  }
+  errors: ImportErrorRow[]
+  perubahan: ImportPerubahan[]
+}
+
+type ImportPayload = {
+  kodeReq: string
+  admin: any[]
+  aksesHeader?: string[]
+  akses?: any[]
 }
 
 const LEVEL_OPTIONS = ['Creator', 'Supervisor', 'Administrator', 'Operator', 'Piket', 'Kontributor']
@@ -80,6 +118,11 @@ const allowedLevels = getAllowedLevels(levelLogin);
   const [targetHapus, setTargetHapus] = useState<AdminRow | null>(null)
   const [menghapus, setMenghapus] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [importPreview, setImportPreview] = useState<ImportPreview | null>(null)
+  const [importPayload, setImportPayload] = useState<ImportPayload | null>(null)
+  const [importFileName, setImportFileName] = useState('')
+  const fileImportRef = useRef<HTMLInputElement | null>(null)
   const tutupToast = useCallback(() => setToast(null), [])
   function tampilToast(pesan: string, tipe: 'sukses' | 'error' = 'sukses') {
     setToast({ id: Date.now(), tipe, pesan })
@@ -316,6 +359,164 @@ const allowedLevels = getAllowedLevels(levelLogin);
     }
   }
 
+  function teksSelExcel(v: any): string {
+    if (v === null || v === undefined) return ''
+    if (v instanceof Date) return v.toISOString().slice(0, 10)
+    if (typeof v === 'object') {
+      if (Array.isArray(v.richText)) return v.richText.map((x: any) => x.text || '').join('').trim()
+      if ('result' in v) return teksSelExcel(v.result)
+      if ('text' in v) return teksSelExcel(v.text)
+      if ('hyperlink' in v) return teksSelExcel(v.hyperlink)
+      return ''
+    }
+    return String(v).trim()
+  }
+
+  function nilaiAksesSel(v: any): number | string {
+    if (v === null || v === undefined || v === '') return 0
+    if (typeof v === 'boolean') return v ? 1 : 0
+    if (typeof v === 'number') return v
+    const t = teksSelExcel(v).toUpperCase()
+    if (['1', 'YA', 'Y', 'TRUE', 'CENTANG', '✓', '✔'].includes(t)) return 1
+    if (['0', 'TIDAK', 'N', 'FALSE', '-'].includes(t)) return 0
+    return teksSelExcel(v)
+  }
+
+  async function pilihFileImport(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || !isCreator || importing) return
+    setImporting(true)
+    try {
+      const ExcelJS = (await import('exceljs')).default as any
+      const workbook = new ExcelJS.Workbook()
+      await workbook.xlsx.load(await file.arrayBuffer())
+
+      const sheetAdmin = workbook.getWorksheet('Admin')
+      if (!sheetAdmin) throw new Error('Sheet Admin tidak ditemukan')
+
+      const headerAdmin: Record<string, number> = {}
+      sheetAdmin.getRow(1).eachCell({ includeEmpty: false }, (cell: any, col: number) => {
+        const h = teksSelExcel(cell.value)
+        if (h) headerAdmin[h] = col
+      })
+
+      const kolomWajib = [
+        'KodeAdmin', 'NamaAdmin', 'LevelAdmin', 'AsramaAdmin',
+        'IdGR', 'IdMBT', 'IdGSB', 'NoWA', 'PasswordBaru', 'PinACCBaru', 'FileTTD',
+      ]
+      const kurang = kolomWajib.filter((k) => !headerAdmin[k])
+      if (kurang.length) throw new Error(`Sheet Admin kolomnya kurang: ${kurang.join(', ')}`)
+
+      const admin: any[] = []
+      sheetAdmin.eachRow({ includeEmpty: false }, (row: any, rowNumber: number) => {
+        if (rowNumber === 1) return
+        const ambil = (kolom: string) => teksSelExcel(row.getCell(headerAdmin[kolom]).value)
+        const data = {
+          baris: rowNumber,
+          KodeAdmin: ambil('KodeAdmin'),
+          NamaAdmin: ambil('NamaAdmin'),
+          LevelAdmin: ambil('LevelAdmin'),
+          AsramaAdmin: ambil('AsramaAdmin'),
+          IdGR: ambil('IdGR'),
+          IdMBT: ambil('IdMBT'),
+          IdGSB: ambil('IdGSB'),
+          NoWA: ambil('NoWA'),
+          PasswordBaru: ambil('PasswordBaru'),
+          PinACCBaru: ambil('PinACCBaru'),
+          FileTTD: ambil('FileTTD'),
+        }
+        if (!Object.values(data).slice(1).some((v) => String(v).trim())) return
+
+        // Excel kadang menghilangkan 0 di depan NoWA kalau sel berubah jadi angka.
+        const noWaBersih = data.NoWA.replace(/[\s-]/g, '')
+        if (/^8\d{8,14}$/.test(noWaBersih)) data.NoWA = `0${noWaBersih}`
+
+        admin.push(data)
+      })
+      if (!admin.length) throw new Error('Sheet Admin tidak ada datanya')
+
+      const payload: ImportPayload = { kodeReq: kodeLogin, admin }
+      const sheetAkses = workbook.getWorksheet('Akses_Menu')
+      if (sheetAkses) {
+        const header: string[] = []
+        sheetAkses.getRow(1).eachCell({ includeEmpty: true }, (cell: any, col: number) => {
+          header[col - 1] = teksSelExcel(cell.value)
+        })
+        while (header.length && !header[header.length - 1]) header.pop()
+        if (header[0] !== 'KodeAdmin') {
+          throw new Error('Sheet Akses_Menu kolom pertama harus KodeAdmin')
+        }
+
+        payload.aksesHeader = header.slice(1)
+        payload.akses = []
+        sheetAkses.eachRow({ includeEmpty: false }, (row: any, rowNumber: number) => {
+          if (rowNumber === 1) return
+          const kodeAdmin = teksSelExcel(row.getCell(1).value)
+          const nilai = payload.aksesHeader!.map((_, i) => nilaiAksesSel(row.getCell(i + 2).value))
+          if (!kodeAdmin && nilai.every((v) => v === 0)) return
+          payload.akses!.push({ baris: rowNumber, KodeAdmin: kodeAdmin, nilai })
+        })
+      }
+
+      const r = await fetch(`${API}/api/admin/import/preview`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.message || d.error || 'Gagal preview import')
+
+      setImportPayload(payload)
+      setImportPreview(d as ImportPreview)
+      setImportFileName(file.name)
+      if (d.ok) {
+        tampilToast(`Preview import siap: ${d.ringkasan.baru} baru, ${d.ringkasan.update} update, ${d.ringkasan.tetap} tetap`)
+      } else {
+        tampilToast(`Preview import menemukan ${d.ringkasan.error} error`, 'error')
+      }
+    } catch (e: any) {
+      tampilToast(e.message || 'Gagal membaca file Excel', 'error')
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  function tutupImport() {
+    if (importing) return
+    setImportPreview(null)
+    setImportPayload(null)
+    setImportFileName('')
+  }
+
+  async function jalankanImport() {
+    if (!importPayload || !importPreview?.ok || importing) return
+    setImporting(true)
+    try {
+      const r = await fetch(`${API}/api/admin/import`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(importPayload),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) {
+        if (d.ringkasan && Array.isArray(d.errors)) setImportPreview(d as ImportPreview)
+        throw new Error(d.message || d.error || 'Gagal import Excel')
+      }
+      tampilToast(d.message || 'Import Excel selesai')
+      setImportPreview(null)
+      setImportPayload(null)
+      setImportFileName('')
+      setSearch('')
+      setFilterAsrama('Semua')
+      await load()
+    } catch (e: any) {
+      tampilToast(e.message || 'Gagal import Excel', 'error')
+    } finally {
+      setImporting(false)
+    }
+  }
+
   function openTambah() {
     setIsEdit(false)
     const u = (levelLogin || '').toUpperCase();
@@ -487,14 +688,31 @@ const allowedLevels = getAllowedLevels(levelLogin);
             {ASRAMA_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
           {isCreator && (
-            <button
-              className="btn"
-              style={{ background: '#15803d', color: '#fff' }}
-              onClick={exportExcel}
-              disabled={exporting}
-            >
-              {exporting ? 'Menyiapkan Excel...' : 'Export Excel'}
-            </button>
+            <>
+              <input
+                ref={fileImportRef}
+                type="file"
+                accept=".xlsx"
+                style={{ display: 'none' }}
+                onChange={pilihFileImport}
+              />
+              <button
+                className="btn"
+                style={{ background: '#15803d', color: '#fff' }}
+                onClick={exportExcel}
+                disabled={exporting || importing}
+              >
+                {exporting ? 'Menyiapkan Excel...' : 'Export Excel'}
+              </button>
+              <button
+                className="btn"
+                style={{ background: '#1d4ed8', color: '#fff' }}
+                onClick={() => fileImportRef.current?.click()}
+                disabled={importing || exporting}
+              >
+                {importing ? 'Memproses Import...' : 'Import Excel'}
+              </button>
+            </>
           )}
           {allowedLevels.length > 0 && <button className="btn btn-teal" onClick={openTambah}>+ Tambah User</button>}
         </div>
@@ -614,6 +832,83 @@ const allowedLevels = getAllowedLevels(levelLogin);
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 8 }}>
               <button className="btn" onClick={() => setShowAkses(false)}>Batal</button>
               <button className="btn btn-teal" onClick={simpanAkses} disabled={savingAkses}>{savingAkses ? 'Menyimpan...' : 'Simpan Akses'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {importPreview && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: 16 }} onClick={tutupImport}>
+          <div className="card" style={{ width: '100%', maxWidth: 900, margin: 0, maxHeight: '88vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: '0 0 4px' }}>Preview Import Excel</h3>
+            <p style={{ fontSize: 12.5, color: '#6B7280', margin: '0 0 14px' }}>
+              {importFileName} • data belum disimpan sampai tombol Import Sekarang ditekan.
+            </p>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(118px, 1fr))', gap: 8, marginBottom: 14 }}>
+              {[
+                ['Total Admin', importPreview.ringkasan.totalAdmin],
+                ['Baru', importPreview.ringkasan.baru],
+                ['Update', importPreview.ringkasan.update],
+                ['Tetap', importPreview.ringkasan.tetap],
+                ['Akses Berubah', `${importPreview.ringkasan.aksesBerubahUser} user`],
+                ['Sel Akses', importPreview.ringkasan.aksesBerubahSel],
+                ['Error', importPreview.ringkasan.error],
+              ].map(([label, nilai]) => (
+                <div key={String(label)} style={{ background: label === 'Error' && importPreview.ringkasan.error ? '#FEF2F2' : '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 8, padding: '9px 11px' }}>
+                  <div style={{ fontSize: 11, color: '#6B7280', textTransform: 'uppercase' }}>{label}</div>
+                  <b style={{ fontSize: 19, color: label === 'Error' && importPreview.ringkasan.error ? '#B91C1C' : '#111827' }}>{nilai}</b>
+                </div>
+              ))}
+            </div>
+
+            {importPreview.errors.length > 0 && (
+              <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, padding: 12, marginBottom: 14 }}>
+                <b style={{ color: '#991B1B', fontSize: 13.5 }}>Error harus diperbaiki dulu</b>
+                <div style={{ maxHeight: 180, overflowY: 'auto', marginTop: 8 }}>
+                  {importPreview.errors.map((err, i) => (
+                    <div key={i} style={{ fontSize: 12.5, color: '#7F1D1D', padding: '4px 0', borderTop: i ? '1px solid #FEE2E2' : 'none' }}>
+                      <b>{err.sheet}</b>{err.baris ? ` baris ${err.baris}` : ''}{err.kodeAdmin ? ` • ${err.kodeAdmin}` : ''}: {err.pesan}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <b style={{ fontSize: 13.5 }}>Perubahan ({importPreview.perubahan.length})</b>
+            {importPreview.perubahan.length === 0 ? (
+              <p style={{ fontSize: 13, color: '#6B7280', margin: '8px 0 0' }}>Tidak ada data yang berubah.</p>
+            ) : (
+              <div style={{ border: '1px solid #E5E7EB', borderRadius: 8, maxHeight: 300, overflowY: 'auto', marginTop: 8 }}>
+                {importPreview.perubahan.map((p, i) => (
+                  <div key={`${p.kodeAdmin}-${i}`} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '9px 11px', borderTop: i ? '1px solid #F3F4F6' : 'none' }}>
+                    <span style={{ background: p.jenis === 'baru' ? '#DCFCE7' : '#DBEAFE', color: p.jenis === 'baru' ? '#166534' : '#1E40AF', borderRadius: 999, padding: '2px 8px', fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      {p.jenis === 'baru' ? 'BARU' : 'UPDATE'}
+                    </span>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 13.5 }}><b>{p.kodeAdmin}</b>{p.namaAdmin ? ` • ${p.namaAdmin}` : ''}</div>
+                      <div style={{ fontSize: 12.5, color: '#6B7280' }}>{p.detail.join(' • ')}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginTop: 16 }}>
+              <span style={{ fontSize: 12.5, color: importPreview.ok ? '#166534' : '#B91C1C' }}>
+                {importPreview.ok ? 'Preview valid, siap disimpan sekaligus.' : 'Tombol import dikunci sampai semua error beres.'}
+              </span>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button className="btn" onClick={tutupImport} disabled={importing}>Batal</button>
+                <button
+                  className="btn"
+                  style={{ background: importPreview.ok ? '#1d4ed8' : '#9CA3AF', color: '#fff' }}
+                  onClick={jalankanImport}
+                  disabled={!importPreview.ok || importing}
+                >
+                  {importing ? 'Mengimport...' : 'Import Sekarang'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
