@@ -1,13 +1,22 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { getAdmin } from '@/lib/auth'
+import { useAksesMenu } from '@/lib/akses'
 
 const API = process.env.NEXT_PUBLIC_API_URL || ''
 const LEVELS = ['Creator', 'Supervisor', 'Administrator', 'Operator', 'Piket', 'Kontributor']
 
+function getAllowedLevels(levelLogin: string) {
+  const u = (levelLogin || '').trim().toUpperCase()
+  if (u === 'CREATOR') return LEVELS
+  if (u === 'SUPERVISOR') return ['Administrator', 'Operator', 'Piket', 'Kontributor']
+  if (u === 'ADMINISTRATOR') return ['Operator', 'Piket', 'Kontributor']
+  if (u === 'OPERATOR') return ['Piket', 'Kontributor']
+  if (u === 'PIKET') return ['Kontributor']
+  return []
+}
+
 export default function AksesLevel() {
-  const router = useRouter()
   const [level, setLevel] = useState('Kontributor')
   const [menus, setMenus] = useState<any[]>([])
   const [aksesMap, setAksesMap] = useState<Record<number, boolean>>({})
@@ -16,34 +25,58 @@ export default function AksesLevel() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
+  const [kodeLogin, setKodeLogin] = useState('')
+  const [levelLogin, setLevelLogin] = useState('')
+  const [asramaLogin, setAsramaLogin] = useState('')
+  const [siapLogin, setSiapLogin] = useState(false)
+  const [levelBoleh, setLevelBoleh] = useState<string[]>([])
+
+  const aksesHalaman = useAksesMenu('MASTER_AKSES_LEVEL')
+  const allowedLevels = getAllowedLevels(levelLogin)
+  const pilihanLevel = levelBoleh.length ? levelBoleh : allowedLevels
+  const isCreator = levelLogin.trim().toUpperCase() === 'CREATOR'
 
   useEffect(() => {
     const a: any = getAdmin()
-    // Halaman ini cuma Creator
-    if (!a || (a.LevelAdmin || '').toUpperCase() !== 'CREATOR') {
-      router.replace('/')
-      return
+    if (a) {
+      setKodeLogin(String(a.KodeAdmin || a.kodeAdmin || a.Username || a.username || '').trim())
+      setLevelLogin(String(a.LevelAdmin || a.levelAdmin || '').trim())
+      setAsramaLogin(String(a.AsramaAdmin || a.asramaAdmin || '').trim())
     }
-    load(level)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setSiapLogin(true)
   }, [])
 
-  async function load(lvl: string) {
+  useEffect(() => {
+    if (!kodeLogin || aksesHalaman !== 'boleh' || !allowedLevels.length) return
+    const lvl = allowedLevels.includes(level) ? level : allowedLevels[0]
+    if (lvl !== level) setLevel(lvl)
+    load(lvl, kodeLogin)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kodeLogin, aksesHalaman, levelLogin])
+
+  async function load(lvl: string, kode = kodeLogin) {
+    if (!kode) return
     setLoading(true)
     setMsg('')
     try {
-      const r = await fetch(`${API}/api/admin/level-akses?level=${encodeURIComponent(lvl)}`)
+      const r = await fetch(`${API}/api/admin/level-akses?kodeReq=${encodeURIComponent(kode)}&level=${encodeURIComponent(lvl)}`)
       const d = await r.json()
+      if (!r.ok) throw new Error(d.message || d.error || 'Gagal memuat Akses Level')
       setMenus(d.menus || [])
       const map: Record<number, boolean> = {}
       ;(d.akses || []).forEach((x: any) => { map[x.IDMenu] = !!x.Boleh })
       setAksesMap(map)
       setJmlUser(d.jmlUser || 0)
-    } catch { setMenus([]) }
+      setLevelBoleh(Array.isArray(d.levelBoleh) ? d.levelBoleh : [])
+    } catch (e: any) {
+      setMenus([])
+      setMsg(e.message || 'Gagal memuat Akses Level')
+    }
     finally { setLoading(false) }
   }
 
   function pilihLevel(lvl: string) {
+    if (!pilihanLevel.includes(lvl)) return
     setLevel(lvl)
     load(lvl)
   }
@@ -57,10 +90,16 @@ export default function AksesLevel() {
       const r = await fetch(`${API}/api/admin/level-akses`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ levelAdmin: level, akses, terapkanKeUser: terapkan, requesterKodeAdmin: a?.KodeAdmin || a?.kodeAdmin || '' }),
+        body: JSON.stringify({
+          levelAdmin: level,
+          akses,
+          terapkanKeUser: terapkan,
+          kodeReq: kodeLogin,
+          requesterKodeAdmin: a?.KodeAdmin || a?.kodeAdmin || kodeLogin,
+        }),
       })
       const d = await r.json()
-      if (!r.ok) throw new Error(d.error || 'Gagal simpan')
+      if (!r.ok) throw new Error(d.message || d.error || 'Gagal simpan')
       setMsg(`✅ Tersimpan untuk level ${level}${terapkan ? ` + diterapkan ke ${jmlUser} user di level ini` : ' (hanya template, user lama belum berubah)'}`)
     } catch (e: any) { setMsg(`❌ ${e.message}`) }
     finally { setSaving(false) }
@@ -68,17 +107,43 @@ export default function AksesLevel() {
 
   const aktif = menus.filter((m) => aksesMap[m.IDMenu]).length
 
+  if (!siapLogin || aksesHalaman === 'loading') {
+    return <div className="card"><p>Memeriksa akses...</p></div>
+  }
+
+  if (aksesHalaman === 'tidak') {
+    return (
+      <div className="card">
+        <h3>Akses Ditolak</h3>
+        <p>Akun kamu belum diberi akses Akses Level. Minta admin mencentang menu Akses Level di Akses User.</p>
+      </div>
+    )
+  }
+
+  if (!allowedLevels.length) {
+    return (
+      <div className="card">
+        <h3>Tidak Ada Level Bawahan</h3>
+        <p>Level {levelLogin || 'kamu'} tidak mempunyai level di bawahnya untuk diatur.</p>
+      </div>
+    )
+  }
+
   return (
     <div>
       <h1 className="page-title">Akses Level</h1>
-      <p style={{ color: '#6B7280', marginTop: -8 }}>Hanya Creator. Atur menu per level sekali, berlaku untuk semua user di level itu.</p>
+      <p style={{ color: '#6B7280', marginTop: -8 }}>
+        {isCreator
+          ? 'Atur menu per level sekali. Template berlaku untuk user baru, penerapan ke user lama menyentuh semua asrama.'
+          : `Kamu hanya bisa mengatur level di bawah ${levelLogin}. Template level berlaku global, tetapi penerapan ke user lama hanya asrama ${asramaLogin}.`}
+      </p>
 
       <div className="card form-card">
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'end' }}>
           <div className="form-group" style={{ minWidth: 220 }}>
             <label>Pilih Level</label>
             <select className="form-select" value={level} onChange={(e) => pilihLevel(e.target.value)}>
-              {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
+              {pilihanLevel.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
           </div>
           <div style={{ fontSize: 14, paddingBottom: 12 }}>
@@ -88,7 +153,7 @@ export default function AksesLevel() {
 
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12, fontSize: 14, cursor: 'pointer' }}>
           <input type="checkbox" checked={terapkan} onChange={(e) => setTerapkan(e.target.checked)} />
-          Terapkan juga ke semua user di level {level} yang sudah ada (recommended, dicentang)
+          Terapkan juga ke {jmlUser} user level {level} yang sudah ada{isCreator ? '' : ` di asrama ${asramaLogin}`} (recommended, dicentang)
         </label>
         {!terapkan && <div style={{ fontSize: 13, color: '#D97706', marginTop: 6 }}>⚠️ Kalau tidak dicentang, hanya template level yang berubah. User lama baru kena pas dibuat user baru / pas level-nya diganti.</div>}
 
