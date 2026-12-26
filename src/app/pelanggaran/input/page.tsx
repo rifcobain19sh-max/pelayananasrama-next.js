@@ -231,9 +231,12 @@ function badgeClass(tipe: string) {
   return 'badge badge-ksb'
 }
 
-function badgeLabel(item: Item) {
-  // Tampilkan selalu KSR / KSS / KSB, ambil dari KodeKasus
-  return item.KodeKasus.substring(0, 3).toUpperCase()
+function kategoriLabel(kodeAtauTipe?: string | null) {
+  const t = (kodeAtauTipe || '').toUpperCase()
+  if (t.includes('KSR') || t.includes('RINGAN')) return 'Ringan'
+  if (t.includes('KSS') || t.includes('SEDANG')) return 'Sedang'
+  if (t.includes('KSB') || t.includes('BERAT')) return 'Berat'
+  return kodeAtauTipe || '-'
 }
 
   return (
@@ -326,7 +329,7 @@ function badgeLabel(item: Item) {
             <select className="form-select" value={kodeKasus} onChange={(e) => setKodeKasus(e.target.value)}>
               <option value="">-- Pilih Jenis Catatan Pelajar --</option>
               {kasusList.map((k) => (
-                <option key={k.KodeKasus} value={k.KodeKasus}>{k.KodeKasus} - {k.NamaKasus} ({k.TipeKasus})</option>
+                <option key={k.KodeKasus} value={k.KodeKasus}>{k.NamaKasus} ({kategoriLabel(k.KodeKasus)})</option>
               ))}
             </select>
           </div>
@@ -382,13 +385,12 @@ function badgeLabel(item: Item) {
         ) : (
           <div className="table-wrap">
             <table className="table-admin">
-                            <thead><tr><th>TIPE</th><th>KODE</th><th>NAMA KASUS</th><th>DESKRIPSI</th><th>CATATAN</th><th></th></tr></thead>
+                            <thead><tr><th>KATEGORI</th><th>JENIS CATATAN PELAJAR</th><th>DESKRIPSI</th><th>CATATAN</th><th></th></tr></thead>
               <tbody>
                 {items.map((it, i) => (
                   <tr key={i}>
-                    <td><span className={badgeClass(it.TipeKasus)}>{badgeLabel(it)}</span></td>
-                    <td><b>{it.KodeKasus}</b></td>
-                    <td>{it.NamaKasus}</td>
+                    <td><span className={badgeClass(it.TipeKasus)}>{kategoriLabel(it.KodeKasus)}</span></td>
+                    <td><b>{it.NamaKasus}</b></td>
                     <td>{it.DeskripsiKasus}</td>
                     <td>{it.CatatanPelanggaran || '-'}</td>
                     <td><button className="btn-danger" onClick={() => setItems(items.filter((_, idx) => idx !== i))}>Hapus</button></td>
@@ -487,8 +489,8 @@ function badgeLabel(item: Item) {
                     <td>
                       <b>{t.NamaKasus}</b>
                       <br />
-                      <span style={{ fontSize: 12, color: '#64748B' }}>
-                        {t.KodeKasus}
+                      <span className={badgeClass(t.KodeKasus)} style={{ marginTop: 4, display: 'inline-block' }}>
+                        {kategoriLabel(t.KodeKasus)}
                       </span>
                     </td>
 
