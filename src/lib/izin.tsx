@@ -261,21 +261,30 @@ function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
   const tglCetak = `${sekarang.getDate()} ${BULAN_PANJANG[sekarang.getMonth()]} ${sekarang.getFullYear()}`
   const nomor = izin.noRekom || izin.noIzin
 
-  // Tanda tangan cukup jajaran Mudabbir yang menindak tahap asrama.
-  // Persetujuan tahap lain tercatat elektronik di aplikasi.
-  const tahapDisetujui = tahap.filter((t) => t.status === 'Disetujui')
-  const penandatangan =
-    tahapDisetujui.find((t) =>
-      `${t.jabatanPenindak} ${t.keteranganTahap}`.toLowerCase().includes('mudabbir')
-    ) || tahapDisetujui[tahapDisetujui.length - 1]
+  // Jumlah blok tanda tangan mengikuti tahap yang terbentuk pada ajuan ini.
+  // Urutannya sesuai urutan persetujuan, misalnya Mudabbir, Kepala Madrasah, MPAP.
+  const tahapTandaTangan = [...tahap].sort((a, b) => a.urutan - b.urutan)
+  const jumlahTandaTangan = Math.max(1, Math.min(3, tahapTandaTangan.length))
 
-  const blokTandaTangan = penandatangan
-    ? `<div class="ttd">
-         <div>${escapeHtml(penandatangan.jabatanPenindak || penandatangan.keteranganTahap)},</div>
+  const blokTandaTangan = tahapTandaTangan
+    .map((t) => {
+      const keterangan = (t.keteranganTahap || '').trim()
+      const jabatan = (t.jabatanPenindak || keterangan).trim()
+      const keteranganKecil = keterangan.toLowerCase()
+      const jabatanKecil = jabatan.toLowerCase()
+      const tampilKeterangan =
+        keteranganKecil &&
+        !jabatanKecil.includes(keteranganKecil) &&
+        !keteranganKecil.includes(jabatanKecil)
+
+      return `<div class="ttd">
+         ${tampilKeterangan ? `<div class="tahap">${escapeHtml(keterangan)}</div>` : ''}
+         <div>${escapeHtml(jabatan)},</div>
          <div class="ruang"></div>
-         <div class="nama">${escapeHtml(penandatangan.namaPenindak)}</div>
+         <div class="nama">${escapeHtml(t.namaPenindak || '') || '&nbsp;'}</div>
        </div>`
-    : ''
+    })
+    .join('')
 
   return `<!doctype html>
 <html lang="id">
@@ -316,10 +325,20 @@ function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
   table.isi td { padding: 0.25mm 1.5mm 0.25mm 0; vertical-align: top; line-height: 1.22; }
   table.isi td.label { width: 29mm; }
   .penutup { margin-bottom: 0; }
-  .ttd-wrap { width: 48mm; margin: 1.8mm 0 0 auto; }
+  .ttd-wrap { margin: 1.8mm 0 0; }
+  .ttd-wrap.jumlah-1 { width: 48mm; margin-left: auto; }
   .tanggal { font-size: 8.5pt; line-height: 1.25; margin-bottom: 0.5mm; }
-  .ttd { font-size: 8.5pt; line-height: 1.25; }
-  .ttd .ruang { height: 9mm; }
+  .jumlah-2 .tanggal, .jumlah-3 .tanggal { text-align: right; }
+  .ttd-row { display: grid; gap: 4mm; align-items: start; }
+  .jumlah-1 .ttd-row { grid-template-columns: 1fr; }
+  .jumlah-2 .ttd-row { grid-template-columns: repeat(2, 1fr); }
+  .jumlah-3 .ttd-row { grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+  .ttd { font-size: 8.5pt; line-height: 1.22; min-width: 0; overflow-wrap: anywhere; }
+  .jumlah-2 .ttd { font-size: 8pt; }
+  .jumlah-3 .ttd { font-size: 7.4pt; line-height: 1.18; }
+  .ttd .tahap { font-weight: bold; }
+  .ttd .ruang { height: 8mm; }
+  .jumlah-3 .ttd .ruang { height: 7mm; }
   .ttd .nama { font-weight: bold; text-decoration: underline; }
   .catatan {
     margin-top: auto;
@@ -358,9 +377,9 @@ function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
 
     <p class="penutup">Demikian surat izin ini dibuat untuk dipergunakan seperlunya.</p>
 
-    <div class="ttd-wrap">
+    <div class="ttd-wrap jumlah-${jumlahTandaTangan}">
       <div class="tanggal">Al-Zaytun, ${tglCetak}</div>
-      ${blokTandaTangan}
+      <div class="ttd-row">${blokTandaTangan}</div>
     </div>
 
     <div class="catatan">Dicetak dari Aplikasi Pelayanan Asrama. No izin ${escapeHtml(izin.noIzin)}.</div>
