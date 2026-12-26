@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from 'react'
 import { getAdmin } from '@/lib/auth'
+import { useAksesMenu } from '@/lib/akses'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.pelayananasrama.my.id'
 const PAGE_SIZE = 50
@@ -51,6 +52,7 @@ export default function LogHapusPage() {
   const [kodeAdmin, setKodeAdmin] = useState('')
   const [namaAdmin, setNamaAdmin] = useState('')
   const [levelAdmin, setLevelAdmin] = useState('')
+  const aksesHalaman = useAksesMenu('UTI_LOG_HAPUS')
   const [targetHapus, setTargetHapus] = useState<Baris | null>(null)
   const [menghapus, setMenghapus] = useState(false)
 
@@ -82,12 +84,12 @@ export default function LogHapusPage() {
   }, [])
 
   useEffect(() => {
-    if (kodeAdmin) muat(1, { dari: '', sampai: '', tabel: '', search: '' })
+    if (kodeAdmin && aksesHalaman === 'boleh') muat(1, { dari: '', sampai: '', tabel: '', search: '' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kodeAdmin])
+  }, [kodeAdmin, aksesHalaman])
 
   async function muat(halaman: number, filter = { dari, sampai, tabel, search }) {
-    if (!kodeAdmin) return
+    if (!kodeAdmin || aksesHalaman !== 'boleh') return
     setLoading(true)
     setError('')
     try {
@@ -219,6 +221,27 @@ export default function LogHapusPage() {
     { label: 'Dihapus Hari Ini', nilai: ringkasan?.hariIni || 0, warna: '#b91c1c' },
     { label: 'Modul Tercatat', nilai: daftarTabel.length, warna: '#a16207' },
   ]
+
+  if (aksesHalaman === 'loading') {
+    return (
+      <main style={{ maxWidth: 1180, margin: '0 auto', padding: 24, color: '#0f172a' }}>
+        <section style={cardStyle}>Memeriksa akses...</section>
+      </main>
+    )
+  }
+
+  if (aksesHalaman === 'tidak') {
+    return (
+      <main style={{ maxWidth: 1180, margin: '0 auto', padding: 24, color: '#0f172a' }}>
+        <section style={cardStyle}>
+          <h1 style={{ fontSize: 24, margin: '0 0 8px' }}>Akses Ditolak</h1>
+          <p style={{ margin: 0, color: '#64748b' }}>
+            Akun kamu belum diberi akses Log Hapus. Minta admin mencentang menu Log Hapus di Akses User.
+          </p>
+        </section>
+      </main>
+    )
+  }
 
   return (
     <main style={{ maxWidth: 1180, margin: '0 auto', padding: 24, color: '#0f172a' }}>
