@@ -328,9 +328,22 @@ function kategoriLabel(kodeAtauTipe?: string | null) {
             <label>Pilih Jenis Catatan Pelajar</label>
             <select className="form-select" value={kodeKasus} onChange={(e) => setKodeKasus(e.target.value)}>
               <option value="">-- Pilih Jenis Catatan Pelajar --</option>
-              {kasusList.map((k) => (
-                <option key={k.KodeKasus} value={k.KodeKasus}>{k.NamaKasus} ({kategoriLabel(k.KodeKasus)})</option>
-              ))}
+              {['Ringan', 'Sedang', 'Berat', 'Lainnya'].map((kategori) => {
+                const list = kasusList.filter((k) => {
+                  const kat = kategoriLabel(k.KodeKasus)
+                  return kategori === 'Lainnya'
+                    ? !['Ringan', 'Sedang', 'Berat'].includes(kat)
+                    : kat === kategori
+                })
+                if (list.length === 0) return null
+                return (
+                  <optgroup key={kategori} label={`Kategori ${kategori}`}>
+                    {list.map((k) => (
+                      <option key={k.KodeKasus} value={k.KodeKasus}>{k.NamaKasus}</option>
+                    ))}
+                  </optgroup>
+                )
+              })}
             </select>
           </div>
           <div className="form-group">
