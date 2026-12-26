@@ -70,15 +70,17 @@ export default function LoginPage() {
       <div className="login-wrap">
         {/* KIRI - BRANDING */}
         <div className="login-left">
-          <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: 2, color: '#5EEAD4', marginBottom: 16 }}>APLIKASI PELAYANAN ASRAMA</div>
+          <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: 2, color: '#5EEAD4', marginBottom: 8 }}>APLIKASI PELAYANAN ASRAMA</div>
+          <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: 3, color: '#FDE68A', marginBottom: 20 }}>MA'HAD AL-ZAYTUN</div>
           <div className="login-left-title" style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.2 }}>Selamat Datang,<br />Pembimbing Asrama</div>
-          <div className="login-desc" style={{ fontSize: 18, lineHeight: 1.6, color: '#CBD5E1', marginTop: 18, maxWidth: 480 }}>
-            Kelola data pelanggaran pelajar, input pelanggaran, dan laporan asrama dalam satu tempat, cepat, rapi, dan terkunci per asrama.
+          <div className="login-desc" style={{ fontSize: 17, lineHeight: 1.7, color: '#CBD5E1', marginTop: 18, maxWidth: 520 }}>
+            Kelola kesehatan, catatan pelajar, rekomendasi dan perizinan, laundry, titipan, bakti lingkungan, serta sarana prasarana dalam satu sistem terpadu. Setiap data tercatat rapi, mudah ditelusuri, dan hanya dapat diakses sesuai kewenangan asrama masing-masing.
           </div>
-          <div className="login-badges">
-            <span style={{ background: 'rgba(255,255,255,0.15)', padding: '8px 14px', borderRadius: 20, fontSize: 14 }}>✓ Input Pelanggaran</span>
-            <span style={{ background: 'rgba(255,255,255,0.15)', padding: '8px 14px', borderRadius: 20, fontSize: 14 }}>✓ Daftar & Filter</span>
-            <span style={{ background: 'rgba(255,255,255,0.15)', padding: '8px 14px', borderRadius: 20, fontSize: 14 }}>✓ Export Excel & PDF</span>
+          <div className="login-badges" style={{ flexWrap: 'wrap' }}>
+            <span style={{ background: 'rgba(255,255,255,0.15)', padding: '8px 14px', borderRadius: 20, fontSize: 14 }}>✓ Kesehatan & Perizinan</span>
+            <span style={{ background: 'rgba(255,255,255,0.15)', padding: '8px 14px', borderRadius: 20, fontSize: 14 }}>✓ Catatan & Rekomendasi</span>
+            <span style={{ background: 'rgba(255,255,255,0.15)', padding: '8px 14px', borderRadius: 20, fontSize: 14 }}>✓ Laundry & Titipan</span>
+            <span style={{ background: 'rgba(255,255,255,0.15)', padding: '8px 14px', borderRadius: 20, fontSize: 14 }}>✓ Laporan Rekap Terpadu</span>
           </div>
         </div>
 
