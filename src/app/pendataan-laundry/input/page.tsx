@@ -115,25 +115,39 @@ export default function InputPendataanLaundry() {
     setMatrix((prev) => ({ ...prev, [`${jenis}||${nama}`]: n }));
   }
 
-  function handleEnterDown(e: any, rowIdx: number, colIdx: number) {
-    if (e.key !== "Enter") return;
-    e.preventDefault();
-
-    const dir = e.shiftKey ? -1 : 1;
-    let nextRow = rowIdx + dir;
+  function handleMatrixKeyDown(e: any, rowIdx: number, colIdx: number) {
+    let nextRow = rowIdx;
     let nextCol = colIdx;
 
-    // Sudah di baris paling bawah, Enter pindah ke siswa berikutnya baris paling atas
-    if (nextRow >= pakaianList.length) {
-      nextRow = 0;
+    if (e.key === "Enter") {
+      const dir = e.shiftKey ? -1 : 1;
+      nextRow = rowIdx + dir;
+
+      // Enter di baris paling bawah: pindah ke siswa berikutnya, baris paling atas
+      if (nextRow >= pakaianList.length) {
+        nextRow = 0;
+        nextCol = colIdx + 1;
+      }
+
+      // Shift+Enter di baris paling atas: pindah ke siswa sebelumnya, baris paling bawah
+      if (nextRow < 0) {
+        nextRow = pakaianList.length - 1;
+        nextCol = colIdx - 1;
+      }
+    } else if (e.key === "ArrowDown") {
+      nextRow = rowIdx + 1;
+    } else if (e.key === "ArrowUp") {
+      nextRow = rowIdx - 1;
+    } else if (e.key === "ArrowRight") {
       nextCol = colIdx + 1;
+    } else if (e.key === "ArrowLeft") {
+      nextCol = colIdx - 1;
+    } else {
+      return;
     }
 
-    // Sudah di baris paling atas, Shift+Enter pindah ke siswa sebelumnya baris paling bawah
-    if (nextRow < 0) {
-      nextRow = pakaianList.length - 1;
-      nextCol = colIdx - 1;
-    }
+    // Matikan fungsi bawaan: panah atas bawah tidak lagi ubah angka
+    e.preventDefault();
 
     const next = document.querySelector<HTMLInputElement>(
       `input[data-matrix-row="${nextRow}"][data-matrix-col="${nextCol}"]`
@@ -378,7 +392,7 @@ export default function InputPendataanLaundry() {
                 Anggota kamar: <b className="text-slate-900">{siswaList.length}</b> - JumlahPakaian: <b className="text-slate-900">{totalPakaian}</b> - TotalHarga: <b className="text-slate-900">{totalHarga.toLocaleString("id-ID")}</b>
               </p>
             </div>
-            <p className="mt-2 text-xs text-slate-500">Baris = Jenis Pakaian. Kolom = Nama siswa. Kosongkan = 0. Isi minimal 1 pakaian.</p>
+            <p className="mt-2 text-xs text-slate-500">Baris = Jenis Pakaian. Kolom = Nama siswa. Kosongkan = 0. Enter turun, Tab ke kanan, tombol panah pindah cell.</p>
 
             <div className="mt-4 overflow-auto rounded-xl border" style={{ maxHeight: 520 }}>
               <table className="w-full border-collapse" style={{ minWidth: 900 }}>
@@ -412,7 +426,7 @@ export default function InputPendataanLaundry() {
                             data-matrix-col={colIdx}
                             value={matrix[`${p.JenisPakaian}||${s.NamaMI}`] || ""}
                             onChange={(e) => setCell(p.JenisPakaian, s.NamaMI, e.target.value)}
-                            onKeyDown={(e) => handleEnterDown(e, rowIdx, colIdx)}
+                             onKeyDown={(e) => handleMatrixKeyDown(e, rowIdx, colIdx)}
                             onFocus={(e) => e.currentTarget.select()}
                             placeholder="0"
                             className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-center text-sm focus:border-slate-900 focus:outline-none"
