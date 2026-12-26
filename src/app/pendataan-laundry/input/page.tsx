@@ -115,6 +115,36 @@ export default function InputPendataanLaundry() {
     setMatrix((prev) => ({ ...prev, [`${jenis}||${nama}`]: n }));
   }
 
+  function handleEnterDown(e: any, rowIdx: number, colIdx: number) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+
+    const dir = e.shiftKey ? -1 : 1;
+    let nextRow = rowIdx + dir;
+    let nextCol = colIdx;
+
+    // Sudah di baris paling bawah, Enter pindah ke siswa berikutnya baris paling atas
+    if (nextRow >= pakaianList.length) {
+      nextRow = 0;
+      nextCol = colIdx + 1;
+    }
+
+    // Sudah di baris paling atas, Shift+Enter pindah ke siswa sebelumnya baris paling bawah
+    if (nextRow < 0) {
+      nextRow = pakaianList.length - 1;
+      nextCol = colIdx - 1;
+    }
+
+    const next = document.querySelector<HTMLInputElement>(
+      `input[data-matrix-row="${nextRow}"][data-matrix-col="${nextCol}"]`
+    );
+
+    if (next) {
+      next.focus();
+      next.select();
+    }
+  }
+
   const perJenis = useMemo(() => {
     return pakaianList.map((p) => {
       const qty = siswaList.reduce((s, sw) => s + (matrix[`${p.JenisPakaian}||${sw.NamaMI}`] || 0), 0);
@@ -367,19 +397,23 @@ export default function InputPendataanLaundry() {
                   </tr>
                 </thead>
                 <tbody>
-                  {perJenis.map((p) => (
+                  {perJenis.map((p, rowIdx) => (
                     <tr key={p.JenisPakaian} className="border-t">
                       <td className="sticky left-0 bg-white px-3 py-2 text-sm font-medium text-slate-800">
                         {p.JenisPakaian}
                         <span className="block text-xs font-normal text-slate-500">{p.HargaPakaian.toLocaleString("id-ID")}</span>
                       </td>
-                      {siswaList.map((s) => (
+                      {siswaList.map((s, colIdx) => (
                         <td key={s.NamaMI} className="px-1 py-1 text-center">
                           <input
                             type="number"
                             min={0}
+                            data-matrix-row={rowIdx}
+                            data-matrix-col={colIdx}
                             value={matrix[`${p.JenisPakaian}||${s.NamaMI}`] || ""}
                             onChange={(e) => setCell(p.JenisPakaian, s.NamaMI, e.target.value)}
+                            onKeyDown={(e) => handleEnterDown(e, rowIdx, colIdx)}
+                            onFocus={(e) => e.currentTarget.select()}
                             placeholder="0"
                             className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-center text-sm focus:border-slate-900 focus:outline-none"
                           />
