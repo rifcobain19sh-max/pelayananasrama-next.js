@@ -23,6 +23,7 @@ type Orang = {
   KodeWaliKelas: string | null
   WaliKelas: string | null
   Jabatan: string | null
+  NoHP: string | null
 }
 
 type Hasil = {
@@ -45,6 +46,20 @@ function urlFoto(orang: Orang) {
   if (!path) return ''
   if (path.startsWith('http://') || path.startsWith('https://')) return path
   return `${API}/${path.replace(/^\/+/, '')}`
+}
+function nomorWhatsApp(noHp: string | null) {
+  const digit = String(noHp || '').replace(/\D/g, '')
+  if (!digit) return ''
+  if (digit.startsWith('62')) return digit
+  if (digit.startsWith('0')) return `62${digit.slice(1)}`
+  if (digit.startsWith('8')) return `62${digit}`
+  return digit
+}
+
+function tampilNoHP(noHp: string | null) {
+  const wa = nomorWhatsApp(noHp)
+  if (!wa) return ''
+  return wa.startsWith('62') ? `0${wa.slice(2)}` : wa
 }
 
 function infoRingkas(orang: Orang) {
@@ -292,6 +307,10 @@ export default function CariDataPage() {
       ]
     : []
 
+  if (selected?.Jenis === 'Pendidik') {
+    detailFields.push(['No HP', tampilNoHP(selected.NoHP) || 'Belum terdata'])
+  }
+
   return (
     <main style={{ maxWidth: 1240, margin: '0 auto', padding: 24, color: '#0f172a' }}>
       <div style={{ marginBottom: 20 }}>
@@ -481,7 +500,27 @@ export default function CariDataPage() {
                 ))}
             </div>
 
-            {selected.Jenis === 'Santri' && (
+            {selected.Jenis === 'Pendidik' && nomorWhatsApp(selected.NoHP) && (
+              <a
+                href={`https://wa.me/${nomorWhatsApp(selected.NoHP)}`}
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  marginTop: 14,
+                  padding: '12px 16px',
+                  borderRadius: 12,
+                  background: '#16a34a',
+                  color: '#fff',
+                  fontWeight: 900,
+                  textDecoration: 'none',
+                }}
+              >
+                Hubungi via WhatsApp
+              </a>
+            )}
+
               <div
                 style={{
                   display: 'grid',
