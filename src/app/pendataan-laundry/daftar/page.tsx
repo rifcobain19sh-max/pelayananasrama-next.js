@@ -183,8 +183,8 @@ function NotaLaundry({ data }: { data: CetakData }) {
       className="nota"
       style={{
         width: "105mm",
-        height: "297mm",
-        padding: "3mm 3mm 2mm 3mm",
+        height: "295mm",
+        padding: "3mm 3mm 1mm 3mm",
         fontFamily: "'Times New Roman', Times, serif",
         color: "#000",
         background: "#fff",
@@ -320,7 +320,7 @@ function NotaLaundry({ data }: { data: CetakData }) {
         <div style={{ textAlign: "center", fontSize: "8.5pt", paddingTop: "1mm" }}>Hormat Kami</div>
       </div>
 
-      <div style={{ marginTop: "2mm", fontSize: "7.5pt", lineHeight: 1.3 }}>
+       <div style={{ marginTop: "1mm", fontSize: "7.5pt", lineHeight: 1.3 }}>
         <div>Perhatian :</div>
         <div style={{ fontStyle: "italic" }}>
           Dalam jangka waktu 3 bulan laundrynya tidak diambil maka bila terjadi kerusakan ataupun kehilangan bukan tanggung jawab kami.
@@ -328,7 +328,7 @@ function NotaLaundry({ data }: { data: CetakData }) {
       </div>
 
       {/* FIX Petugas: ada di contoh, kemarin hilang */}
-      <div style={{ marginTop: "3mm", fontSize: "7.5pt", fontStyle: "italic", color: "#555" }}>Petugas : {h.NamaAdmin}</div>
+      <div style={{ marginTop: "1.5mm", fontSize: "7.5pt", fontStyle: "italic", color: "#555" }}>Petugas : {h.NamaAdmin}</div>
     </div>
   );
 }
@@ -1217,6 +1217,7 @@ export default function DaftarPendataanLaundry() {
     <>
       <style>{`
         .print-area { display: none; }
+        @page { size: ${rekapData ? "210mm 148mm" : laporanData ? "210mm 297mm" : "105mm 297mm"}; margin: 0; }
         @page nota { size: 105mm 297mm; margin: 0; }
         @page laporan { size: 210mm 297mm; margin: 0; }
         @page rekap { size: 210mm 148mm; margin: 0; }
@@ -1228,7 +1229,7 @@ export default function DaftarPendataanLaundry() {
           .nota-print { page: nota; }
           .laporan-print { page: laporan; }
           .rekap-print { page: rekap; }
-          .nota-page { width: 105mm !important; height: 297mm !important; page-break-after: always !important; overflow: hidden !important; }
+          .nota-page { width: 105mm !important; height: 295mm !important; page-break-after: always !important; page-break-inside: avoid !important; break-inside: avoid !important; overflow: hidden !important; }
           .nota-page:last-child { page-break-after: auto !important; }
           .laporan-page { width: 210mm !important; min-height: 297mm !important; overflow: visible !important; }
           .rekap-page { width: 210mm !important; min-height: 147mm !important; overflow: visible !important; }
