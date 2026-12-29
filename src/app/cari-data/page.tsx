@@ -521,6 +521,7 @@ export default function CariDataPage() {
               </a>
             )}
 
+            {selected.Jenis === 'Santri' && (
               <div
                 style={{
                   display: 'grid',
