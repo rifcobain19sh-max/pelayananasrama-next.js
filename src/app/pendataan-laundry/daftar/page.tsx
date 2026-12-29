@@ -144,6 +144,11 @@ function fmtNoTas(val: string) {
   return d ? `Tas ${d.padStart(2, "0")}` : "-";
 }
 
+// Aturan cetak nota: Harian 2 lembar sama, Seragam 3 lembar sama
+function jumlahLembarNota(status?: string | null) {
+  return String(status || "").trim().toLowerCase() === "seragam" ? 3 : 2;
+}
+
 // FIX Nama Barang: DB tanpa spasi, contoh pakai spasi dan slash
 const NAMA_MAP: Record<string, string> = {
   "BajuKebayaAtasan": "Baju Kebaya/Atasan",
@@ -1187,6 +1192,10 @@ export default function DaftarPendataanLaundry() {
   const level = admin?.LevelAdmin || admin?.levelAdmin || "";
   const allowedDaftar = ["Creator", "Supervisor", "Administrator", "Operator", "Piket"].includes(level);
   const bolehHapus = ["Creator", "Supervisor", "Administrator"].includes(level);
+  const totalHalamanCetak = cetakList.reduce((s, d) => s + jumlahLembarNota(d.header.StatusLaundry), 0);
+  const totalHalamanChecked = list
+    .filter((r) => checked.includes(r.NoTransaksi))
+    .reduce((s, r) => s + jumlahLembarNota(r.StatusLaundry), 0);
 
   if (admin && !allowedDaftar) {
     return (
@@ -1248,7 +1257,7 @@ export default function DaftarPendataanLaundry() {
             {cetakList.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
                 <span>
-                  Nota siap: <b>{cetakLabel}</b> - Kertas Loundry 105 x 297 mm, total {cetakList.length * 2} halaman, tiap nota 2 lembar sama, kertas sudah dipotong.
+                  Nota siap: <b>{cetakLabel}</b> - Kertas Loundry 105 x 297 mm, total {totalHalamanCetak} halaman, Harian 2 lembar sama, Seragam 3 lembar sama, kertas sudah dipotong.
                 </span>
                 <button onClick={() => window.print()} className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Print lagi</button>
                 <button onClick={() => { setCetakList([]); setCetakLabel(""); }} className="rounded-md border px-3 py-1.5 text-xs font-semibold">Tutup Cetak</button>
@@ -1365,7 +1374,7 @@ export default function DaftarPendataanLaundry() {
               <button onClick={handleCetakChecked} disabled={cetakLoading || checked.length === 0} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
                 {cetakLoading ? "Menyiapkan..." : `Print Checked (${checked.length})`}
               </button>
-              <span className="text-xs text-slate-500">{checked.length} nota terceklist, hasil print {checked.length * 2} halaman.</span>
+              <span className="text-xs text-slate-500">{checked.length} nota terceklist, hasil print {totalHalamanChecked} halaman.</span>
             </div>
             <div className="overflow-auto rounded-xl border">
               <table className="w-full border-collapse" style={{ minWidth: 1150 }}>
@@ -1532,14 +1541,13 @@ export default function DaftarPendataanLaundry() {
 
       {cetakList.length > 0 && (
         <div className="print-area nota-print">
-          {cetakList.flatMap((data, i) => [
-            <div key={`${data.header.NoTransaksi}-${i}-1`} className="nota-page">
-              <NotaLaundry data={data} />
-            </div>,
-            <div key={`${data.header.NoTransaksi}-${i}-2`} className="nota-page">
-              <NotaLaundry data={data} />
-            </div>,
-          ])}
+          {cetakList.flatMap((data, i) =>
+            Array.from({ length: jumlahLembarNota(data.header.StatusLaundry) }, (_, lembar) => (
+              <div key={`${data.header.NoTransaksi}-${i}-${lembar + 1}`} className="nota-page">
+                <NotaLaundry data={data} />
+              </div>
+            ))
+          )}
         </div>
       )}
 
