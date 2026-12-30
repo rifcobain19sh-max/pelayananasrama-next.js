@@ -362,38 +362,212 @@ export default function LaporanTabungan() {
       const d: LaporanResponse = await r.json().catch(() => ({} as LaporanResponse))
       if (!r.ok) throw new Error((d as any).error || 'Gagal mengambil data ekspor')
 
-      const XLSX = await import('xlsx')
-      const baris: any[][] = [
-        [`Laporan Tabungan ${d.tahun} Semester ${d.semester}`],
-        [`Periode: ${formatPeriode(d.periode)}`],
-        [`Sumber saldo awal: ${d.sumberSaldoAwal}`],
-        [`Filter asrama: ${filterAsrama || 'Semua'} | Tingkat: ${filterTingkat || 'Semua'} | Rombel: ${kelas || 'Semua'} | Status: ${STATUS_OPTIONS.find((s) => s.nilai === statusSaldo)?.label || 'Semua'}`],
-        [],
-        ['No Induk', 'Nama', 'Gender', 'Asrama', 'Tingkat', 'Rombel', 'Kamar', 'Asal',
-          'Saldo Awal', 'Setoran', 'Pengambilan', 'Saldo Akhir', 'Cadangan', 'Bisa Dipakai',
-          'Status', 'Jumlah Transaksi Periode', 'Transaksi Terakhir'],
-        ...d.data.map((row) => [
-          row.noinduk, row.nama, row.gender || '', row.asrama, row.tingkat, row.kelas || '',
-          row.kamar || '', row.asal || '', row.saldoAwal, row.setoran, row.pengambilan,
-          row.saldoAkhir, row.cadangan, row.bisaDipakai, row.statusSaldo,
-          row.jumlahTransaksiPeriode, row.transaksiTerakhir ? formatTanggalWaktu(row.transaksiTerakhir) : '',
-        ]),
-        [],
-        ['TOTAL', '', '', '', '', '', '', '', d.ringkasan.totalSaldoAwal, d.ringkasan.totalSetoran,
-          d.ringkasan.totalPengambilan, d.ringkasan.totalSaldoAkhir, d.ringkasan.totalCadanganTertahan,
-          d.ringkasan.totalBisaDipakai, `${formatAngka(d.ringkasan.jumlahPelajar)} pelajar`, '', ''],
-      ]
+      const ExcelJS = (await import('exceljs')).default as any
+      const wb: any = new ExcelJS.Workbook()
+      wb.creator = 'Aplikasi Pelayanan Asrama'
+      wb.created = new Date()
 
-      const ws = XLSX.utils.aoa_to_sheet(baris)
-      ws['!cols'] = [
-        { wch: 14 }, { wch: 30 }, { wch: 12 }, { wch: 16 }, { wch: 11 }, { wch: 11 },
-        { wch: 9 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 },
-        { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 14 }, { wch: 20 },
+      const ws: any = wb.addWorksheet('Laporan Tabungan')
+      ws.properties.tabColor = { argb: 'FF0F2A44' }
+      ws.pageSetup.orientation = 'landscape'
+      ws.pageSetup.paperSize = 8
+      ws.pageSetup.fitToPage = true
+      ws.pageSetup.fitToWidth = 1
+      ws.pageSetup.fitToHeight = 0
+      ws.pageSetup.margins = { left: 0.25, right: 0.25, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }
+      ws.pageSetup.printTitles = '7:7'
+      ws.views = [{ state: 'frozen', ySplit: 7, topLeftCell: 'A8', activeCell: 'A8' }]
+
+      const lebarKolom = [6, 14, 38, 11, 16, 11, 11, 9, 18, 17, 17, 17, 17, 17, 17, 18, 13, 19]
+      lebarKolom.forEach((width, i) => { ws.getColumn(i + 1).width = width })
+
+      const borderTipis = {
+        top: { style: 'thin', color: { argb: 'FFD9E1EC' } },
+        left: { style: 'thin', color: { argb: 'FFD9E1EC' } },
+        bottom: { style: 'thin', color: { argb: 'FFD9E1EC' } },
+        right: { style: 'thin', color: { argb: 'FFD9E1EC' } },
+      }
+      const formatUang = '#,##0.00;[Red](#,##0.00);-'
+      const rupiah = (n: number) =>
+        `Rp${Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
+      const gabung = (range: string, value: any, style: any = {}) => {
+        ws.mergeCells(range)
+        const cell = ws[range.split(':')[0]]
+        cell.value = value
+        Object.assign(cell, style)
+        return cell
+      }
+
+      ws.getRow(1).height = 28
+      gabung('A1:R1', "MA'HAD AL-ZAYTUN", {
+        font: { name: 'Calibri', size: 16, bold: true, color: { argb: 'FFFFFFFF' } },
+        fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F2A44' } },
+        alignment: { horizontal: 'left', vertical: 'middle' },
+      })
+
+      ws.getRow(2).height = 24
+      gabung('A2:R2', `LAPORAN TABUNGAN PELAJAR | ${d.tahun} SEMESTER ${d.semester}`, {
+        font: { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF0F2A44' } },
+        fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E2F3' } },
+        alignment: { horizontal: 'left', vertical: 'middle' },
+      })
+
+      ws.getRow(3).height = 18
+      gabung('A3:I3', `Periode: ${formatPeriode(d.periode)}`, {
+        font: { name: 'Calibri', size: 10, color: { argb: 'FF334155' } },
+        alignment: { horizontal: 'left', vertical: 'middle' },
+      })
+      gabung('J3:R3', `Sumber saldo awal: ${d.sumberSaldoAwal}`, {
+        font: { name: 'Calibri', size: 10, color: { argb: 'FF334155' } },
+        alignment: { horizontal: 'right', vertical: 'middle' },
+      })
+
+      ws.getRow(4).height = 18
+      gabung('A4:L4',
+        `Filter asrama: ${filterAsrama || 'Semua'} | Tingkat: ${filterTingkat || 'Semua'} | Rombel: ${kelas || 'Semua'} | Status: ${STATUS_OPTIONS.find((s) => s.nilai === statusSaldo)?.label || 'Semua'}`,
+        {
+          font: { name: 'Calibri', size: 10, color: { argb: 'FF334155' } },
+          alignment: { horizontal: 'left', vertical: 'middle' },
+        })
+      gabung('M4:R4', `Diexport: ${formatTanggalWaktu(new Date().toISOString())}`, {
+        font: { name: 'Calibri', size: 10, color: { argb: 'FF334155' } },
+        alignment: { horizontal: 'right', vertical: 'middle' },
+      })
+
+      ws.getRow(5).height = 22
+      gabung('A5:R5',
+        `Ringkasan: ${formatAngka(d.ringkasan.jumlahPelajar)} pelajar | Saldo Akhir ${rupiah(d.ringkasan.totalSaldoAkhir)} | Cadangan Tertahan ${rupiah(d.ringkasan.totalCadanganTertahan)} | Bisa Dipakai ${rupiah(d.ringkasan.totalBisaDipakai)}`,
+        {
+          font: { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F2A44' } },
+          fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF2CC' } },
+          alignment: { horizontal: 'left', vertical: 'middle' },
+        })
+
+      ws.getRow(6).height = 5
+      for (let i = 1; i <= 18; i++) {
+        ws.getCell(6, i).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2C14E' } }
+      }
+
+      const header = [
+        'No', 'No Induk', 'Nama', 'Gender', 'Asrama', 'Tingkat', 'Rombel', 'Kamar', 'Asal',
+        'Saldo Awal (Rp)', 'Setoran (Rp)', 'Pengambilan (Rp)', 'Saldo Akhir (Rp)',
+        'Cadangan (Rp)', 'Bisa Dipakai (Rp)', 'Status', 'Jml Transaksi', 'Transaksi Terakhir',
       ]
-      const wb = XLSX.utils.book_new()
-      XLSX.utils.book_append_sheet(wb, ws, 'Laporan Tabungan')
+      ws.getRow(7).height = 34
+      header.forEach((judul, i) => {
+        const cell = ws.getCell(7, i + 1)
+        cell.value = judul
+        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } }
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF123B63' } }
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+        cell.border = borderTipis
+      })
+
+      const gayaStatus: Record<string, any> = {
+        'Bisa Dipakai': { fill: 'FFE2EFDA', font: 'FF375623' },
+        'Belum Cukup': { fill: 'FFFFF2CC', font: 'FF7F6000' },
+        'Kosong': { fill: 'FFE7E6E6', font: 'FF595959' },
+        'Minus': { fill: 'FFFCE4EC', font: 'FFC00000' },
+      }
+      const kolomTengah = new Set([0, 1, 3, 5, 6, 7, 15, 16])
+      const barisAwal = 8
+
+      d.data.forEach((row, index) => {
+        const r = barisAwal + index
+        const nilai = [
+          index + 1, row.noinduk, row.nama, row.gender || '', row.asrama, row.tingkat,
+          row.kelas || '', row.kamar || '', row.asal || '', row.saldoAwal, row.setoran,
+          row.pengambilan, row.saldoAkhir, row.cadangan, row.bisaDipakai, row.statusSaldo,
+          row.jumlahTransaksiPeriode,
+          row.transaksiTerakhir ? formatTanggalWaktu(row.transaksiTerakhir) : '',
+        ]
+        ws.getRow(r).height = row.nama.length > 38 || (row.asal || '').length > 18 ? 30 : 16.5
+
+        nilai.forEach((value, i) => {
+          const cell = ws.getCell(r, i + 1)
+          cell.value = value
+          cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF1F2937' } }
+          cell.fill = {
+            type: 'pattern', pattern: 'solid',
+            fgColor: { argb: index % 2 === 1 ? 'FFF2F6FB' : 'FFFFFFFF' },
+          }
+          cell.border = borderTipis
+          cell.alignment = {
+            horizontal: kolomTengah.has(i) ? 'center' : i >= 9 && i <= 14 ? 'right' : 'left',
+            vertical: 'middle',
+            wrapText: i === 2 || i === 8,
+          }
+          if (i >= 9 && i <= 14) cell.numFmt = formatUang
+        })
+
+        const bisaCell = ws.getCell(r, 15)
+        bisaCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F5132' } }
+
+        const statusCell = ws.getCell(r, 16)
+        const gaya = gayaStatus[row.statusSaldo]
+        if (gaya) {
+          statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: gaya.fill } }
+          statusCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: gaya.font } }
+        }
+      })
+
+      const barisAkhir = barisAwal + d.data.length - 1
+      const barisTotal = barisAwal + d.data.length
+      if (d.data.length > 0) ws.autoFilter = { from: 'A7', to: `R${barisAkhir}` }
+
+      ws.getRow(barisTotal).height = 22
+      ws.mergeCells(`A${barisTotal}:I${barisTotal}`)
+      ws[`A${barisTotal}`].value = `TOTAL (${formatAngka(d.ringkasan.jumlahPelajar)} pelajar)`
+      ws[`A${barisTotal}`].alignment = { horizontal: 'right', vertical: 'middle' }
+
+      for (let i = 10; i <= 15; i++) {
+        const huruf = ws.getColumn(i).letter
+        ws.getCell(barisTotal, i).value = d.data.length > 0
+          ? { formula: `SUM(${huruf}${barisAwal}:${huruf}${barisAkhir})` }
+          : 0
+        ws.getCell(barisTotal, i).numFmt = formatUang
+        ws.getCell(barisTotal, i).alignment = { horizontal: 'right', vertical: 'middle' }
+      }
+      ws.getCell(barisTotal, 16).value = `${formatAngka(d.ringkasan.jumlahPelajar)} pelajar`
+      ws.getCell(barisTotal, 16).alignment = { horizontal: 'center', vertical: 'middle' }
+      ws.getCell(barisTotal, 17).value = d.data.length > 0
+        ? { formula: `SUM(Q${barisAwal}:Q${barisAkhir})` }
+        : 0
+      ws.getCell(barisTotal, 17).alignment = { horizontal: 'center', vertical: 'middle' }
+
+      for (let i = 1; i <= 18; i++) {
+        const cell = ws.getCell(barisTotal, i)
+        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F2A44' } }
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E2F3' } }
+        cell.border = {
+          ...borderTipis,
+          top: { style: 'double', color: { argb: 'FF0F2A44' } },
+        }
+      }
+
+      const barisCatatan = barisTotal + 2
+      ws.getRow(barisCatatan).height = 30
+      gabung(`A${barisCatatan}:R${barisCatatan}`,
+        'Catatan: Bisa Dipakai adalah Saldo Akhir setelah dikurangi Cadangan, minimal Rp0. Laporan ini hanya menampilkan batas yang dapat dipakai; penarikan tetap dilakukan oleh unit Tabungan.',
+        {
+          font: { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF64748B' } },
+          alignment: { horizontal: 'left', vertical: 'middle', wrapText: true },
+        })
+
+      const buffer = await wb.xlsx.writeBuffer()
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
       const namaAsrama = filterAsrama ? `-${filterAsrama.replace(/\s+/g, '-')}` : ''
-      XLSX.writeFile(wb, `Laporan-Tabungan-${d.tahun}-Semester-${d.semester}${namaAsrama}.xlsx`)
+      a.href = url
+      a.download = `Laporan-Tabungan-${d.tahun}-Semester-${d.semester}${namaAsrama}.xlsx`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
       tampilToast('sukses', `Excel dibuat dari ${formatAngka(d.data.length)} data pelajar.`)
     } catch (e: any) {
       tampilToast('error', e.message || 'Gagal membuat Excel')
