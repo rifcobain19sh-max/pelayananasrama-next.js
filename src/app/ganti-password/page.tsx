@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { getAdmin } from '@/lib/auth'
+import TandaTanganSaya from '@/components/TandaTanganSaya'
 
 const API = process.env.NEXT_PUBLIC_API_URL || ''
 
@@ -46,7 +47,7 @@ export default function GantiPassword() {
 
   return (
     <div>
-      <h1 className="page-title">Ganti Password</h1>
+      <h1 className="page-title">Ganti Password &amp; Tanda Tangan</h1>
       <div className="card form-card" style={{ maxWidth: 480 }}>
         {pesan && <div className={pesan.type === 'success' ? 'alert alert-success' : 'alert alert-error'}>{pesan.text}</div>}
         <div className="form-group">
@@ -67,6 +68,7 @@ export default function GantiPassword() {
         </div>
         <button className="btn btn-teal" onClick={submit} disabled={loading}>{loading ? 'Menyimpan...' : 'Simpan Password Baru'}</button>
       </div>
+      <TandaTanganSaya />
     </div>
   )
 }
