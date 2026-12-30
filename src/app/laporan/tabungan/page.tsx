@@ -393,7 +393,7 @@ export default function LaporanTabungan() {
 
       const gabung = (range: string, value: any, style: any = {}) => {
         ws.mergeCells(range)
-        const cell = ws[range.split(':')[0]]
+        const cell = ws.getCell(range.split(':')[0])
         cell.value = value
         Object.assign(cell, style)
         return cell
@@ -518,8 +518,9 @@ export default function LaporanTabungan() {
 
       ws.getRow(barisTotal).height = 22
       ws.mergeCells(`A${barisTotal}:I${barisTotal}`)
-      ws[`A${barisTotal}`].value = `TOTAL (${formatAngka(d.ringkasan.jumlahPelajar)} pelajar)`
-      ws[`A${barisTotal}`].alignment = { horizontal: 'right', vertical: 'middle' }
+      const labelTotal = ws.getCell(`A${barisTotal}`)
+      labelTotal.value = `TOTAL (${formatAngka(d.ringkasan.jumlahPelajar)} pelajar)`
+      labelTotal.alignment = { horizontal: 'right', vertical: 'middle' }
 
       for (let i = 10; i <= 15; i++) {
         const huruf = ws.getColumn(i).letter
