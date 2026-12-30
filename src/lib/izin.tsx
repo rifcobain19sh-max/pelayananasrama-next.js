@@ -256,6 +256,45 @@ export function formatTanggalPanjang(tanggal: string, jam?: string): string {
   return jam ? `${dasar} pukul ${String(jam).slice(0, 5)}` : dasar
 }
 
+function labelTandaTangan(t: TahapIzin, izin: Izin): string {
+  const jenis = (t.jenisTahap || '').trim().toUpperCase()
+  const keterangan = (t.keteranganTahap || '').trim()
+  const jabatan = (t.jabatanPenindak || '').trim()
+  const wilayah = (t.asramaAtauInstansi || '').trim()
+
+  if (jenis === 'KEPALA') {
+    const sumberTingkat = `${wilayah} ${keterangan} ${izin.tingkat || ''}`.toUpperCase()
+    const tingkat = /\bMTS\b/.test(sumberTingkat)
+      ? 'MTs'
+      : /\bPAUD\b/.test(sumberTingkat)
+        ? 'PAUD'
+        : /\bMA\b/.test(sumberTingkat)
+          ? 'MA'
+          : /\bMI\b/.test(sumberTingkat)
+            ? 'MI'
+            : wilayah
+    const wakil = jabatan.match(/wakil(?:\s+kepala(?:\s+madrasah)?)?\s*(\d+)?/i)
+    if (wakil) {
+      const nomor = wakil[1] ? `${wakil[1]} ` : ''
+      return `Wakil ${nomor}Kepala ${tingkat} Al-Zaytun`.replace(/\s+/g, ' ').trim()
+    }
+    return `Kepala ${tingkat} Al-Zaytun`.replace(/\s+/g, ' ').trim()
+  }
+
+  if (jenis === 'MUDABBIR') {
+    const jabatanMudabbir = jabatan || 'Mudabbir'
+    const asrama = wilayah || izin.asrama || ''
+    if (asrama && !jabatanMudabbir.toLowerCase().includes(asrama.toLowerCase())) {
+      return /asrama$/i.test(jabatanMudabbir)
+        ? `${jabatanMudabbir} ${asrama}`
+        : `${jabatanMudabbir} Asrama ${asrama}`
+    }
+    return jabatanMudabbir
+  }
+
+  return jabatan || keterangan
+}
+
 function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
   const sekarang = new Date()
   const tglCetak = `${sekarang.getDate()} ${BULAN_PANJANG[sekarang.getMonth()]} ${sekarang.getFullYear()}`
@@ -268,18 +307,9 @@ function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
 
   const blokTandaTangan = tahapTandaTangan
     .map((t) => {
-      const keterangan = (t.keteranganTahap || '').trim()
-      const jabatan = (t.jabatanPenindak || keterangan).trim()
-      const keteranganKecil = keterangan.toLowerCase()
-      const jabatanKecil = jabatan.toLowerCase()
-      const tampilKeterangan =
-        keteranganKecil &&
-        !jabatanKecil.includes(keteranganKecil) &&
-        !keteranganKecil.includes(jabatanKecil)
-
+      const label = labelTandaTangan(t, izin)
       return `<div class="ttd">
-         ${tampilKeterangan ? `<div class="tahap">${escapeHtml(keterangan)}</div>` : ''}
-         <div>${escapeHtml(jabatan)},</div>
+         <div class="jabatan">${escapeHtml(label)},</div>
          <div class="ruang"></div>
          <div class="nama">${escapeHtml(t.namaPenindak || '') || '&nbsp;'}</div>
        </div>`
@@ -332,11 +362,12 @@ function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
   .ttd-row { display: grid; gap: 4mm; align-items: start; }
   .jumlah-1 .ttd-row { grid-template-columns: 1fr; }
   .jumlah-2 .ttd-row { grid-template-columns: repeat(2, 1fr); }
-  .jumlah-3 .ttd-row { grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+  .jumlah-3 .ttd-row { grid-template-columns: 1.3fr 1.3fr 0.75fr; gap: 2.5mm; }
   .ttd { font-size: 8.5pt; line-height: 1.22; min-width: 0; overflow-wrap: anywhere; }
   .jumlah-2 .ttd { font-size: 8pt; }
   .jumlah-3 .ttd { font-size: 7.4pt; line-height: 1.18; }
-  .ttd .tahap { font-weight: bold; }
+  .ttd .jabatan { font-size: 7.8pt; white-space: nowrap; }
+  .jumlah-3 .ttd .jabatan { font-size: 6.8pt; letter-spacing: -0.1px; }
   .ttd .ruang { height: 8mm; }
   .jumlah-3 .ttd .ruang { height: 7mm; }
   .ttd .nama { font-weight: bold; text-decoration: underline; }
