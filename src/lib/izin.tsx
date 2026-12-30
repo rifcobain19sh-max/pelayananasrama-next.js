@@ -358,7 +358,8 @@ function htmlSuratIzin(izin: Izin, tahap: TahapIzin[]): string {
   .ttd-wrap { margin: 1.8mm 0 0; }
   .ttd-wrap.jumlah-1 { width: 48mm; margin-left: auto; }
   .tanggal { font-size: 8.5pt; line-height: 1.25; margin-bottom: 0.5mm; }
-  .jumlah-2 .tanggal, .jumlah-3 .tanggal { text-align: right; }
+  .jumlah-2 .tanggal { margin-left: calc(50% + 2mm); text-align: left; white-space: nowrap; }
+  .jumlah-3 .tanggal { margin-left: calc(38.81% + 0.56mm); text-align: left; white-space: nowrap; }
   .ttd-row { display: grid; gap: 4mm; align-items: start; }
   .jumlah-1 .ttd-row { grid-template-columns: 1fr; }
   .jumlah-2 .ttd-row { grid-template-columns: repeat(2, 1fr); }
