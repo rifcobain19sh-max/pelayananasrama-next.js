@@ -455,6 +455,179 @@ export default function DaftarBelanjaPU() {
       setSavingBatal(false)
     }
   }
+  function escapeHtml(teks: string | null | undefined) {
+    return String(teks || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+  }
+
+  function formatAngkaCetak(nilai: number | null | undefined) {
+    return Number(nilai || 0).toLocaleString('id-ID')
+  }
+
+  function tanggalPanjang(tanggal: string) {
+    const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
+      'Agustus', 'September', 'Oktober', 'November', 'Desember']
+    const [y, m, d] = String(tanggal).slice(0, 10).split('-').map(Number)
+    if (!y || !m || !d) return tanggal
+    return `${d} ${bulan[m - 1]} ${y}`
+  }
+
+  function cetakDetail() {
+    if (!detail) return
+    const baris = detail.detail.map((item, index) => {
+      const jumlahCetak = detail.status === 'Ajuan'
+        ? ''
+        : item.statusDetail === 'Tidak Jadi'
+          ? '<i>Tidak jadi</i>'
+          : item.jumlahRealisasi == null ? '' : formatAngkaCetak(item.jumlahRealisasi)
+      const kelasJumlah = detail.status !== 'Ajuan' && item.statusDetail === 'Tidak Jadi' ? 'tengah' : 'angka'
+      const keteranganCetak = detail.status === 'Ajuan' ? '' : escapeHtml(item.keterangan)
+      return `<tr>
+        <td class="tengah">${index + 1}</td>
+        <td>
+          <div class="nama">${escapeHtml(item.nama)}</div>
+          <div class="sub">${escapeHtml(item.noinduk)} • ${escapeHtml(item.tingkat)} • ${escapeHtml(item.kelas)}</div>
+        </td>
+        <td class="angka">${formatAngkaCetak(item.maksimalBelanja)}</td>
+        <td class="${kelasJumlah}">${jumlahCetak}</td>
+        <td>${keteranganCetak}</td>
+      </tr>`
+    }).join('')
+    const namaPencetak = admin?.NamaAdmin || admin?.namaAdmin || kodeAdmin
+    const labelMudabbir = detail.mudabbir?.jabatan || 'Mudabbir'
+    const namaMudabbir = detail.mudabbir?.nama
+      ? `(${escapeHtml(detail.mudabbir.nama)})`
+      : '(....................................)'
+    const html = `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(detail.noDaftar)}</title>
+<style>
+  @page { size: A5 portrait; margin: 8mm; }
+    * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; font-size: 9.5pt; }
+  .kop { text-align: center; border-bottom: 3px double #111; padding-bottom: 2mm; }
+  .bismillah { font-style: italic; font-size: 9pt; margin-bottom: 1mm; }
+  .kop h1 { font-size: 14pt; margin: 0; letter-spacing: 0.5px; }
+  .kop .sub-kop { font-size: 9pt; letter-spacing: 2px; text-transform: uppercase; margin-top: 0.5mm; }
+  .judul { text-align: center; font-size: 12pt; font-weight: 700; margin: 3mm 0 2mm; text-transform: uppercase; }
+  .info { width: 100%; border-collapse: collapse; margin-bottom: 2.5mm; font-size: 9pt; }
+  .info td { padding: 0.6mm 1mm; vertical-align: top; }
+  .info .label { width: 22mm; color: #444; }
+  .info .titik { width: 3mm; }
+  table.daftar { width: 100%; border-collapse: collapse; }
+  table.daftar th, table.daftar td { border: 0.4pt solid #333; padding: 1.4mm 1.2mm; vertical-align: top; }
+  table.daftar th { background: #e8edf3; font-size: 8.5pt; text-transform: uppercase; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  .angka { text-align: right; white-space: nowrap; }
+  .tengah { text-align: center; }
+  .nama { font-weight: 700; }
+  .sub { font-size: 7.5pt; color: #555; margin-top: 0.4mm; }
+  tfoot td { font-weight: 700; background: #f3f5f8; }
+  .catatan { margin-top: 2mm; font-size: 8.5pt; }
+  .alasan { margin-top: 2mm; border: 0.6pt solid #b91c1c; color: #991b1b; padding: 1.5mm 2mm; font-size: 8.5pt; }
+  .ttd-tanggal { text-align: right; margin-top: 5mm; font-size: 9pt; }
+  .ttd { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; margin-top: 2mm; text-align: center; font-size: 9pt; page-break-inside: avoid; }
+  .ruang { height: 16mm; }
+  .nama-ttd { font-weight: 700; }
+  .footer { margin-top: 4mm; font-size: 7pt; color: #777; text-align: center; }
+  .cap { position: fixed; top: 42%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg); border: 2.5pt solid #dc2626; color: #dc2626; font-size: 28pt; font-weight: 800; letter-spacing: 4px; padding: 2mm 6mm; opacity: 0.35; }
+  @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+  ${detail.status === 'Batal' ? '<div class="cap">BATAL</div>' : ''}
+  <div class="kop">
+    <div class="bismillah">Bismillahirrahmanirrahim</div>
+    <h1>MA'HAD AL-ZAYTUN</h1>
+    <div class="sub-kop">Pelayanan Asrama</div>
+  </div>
+  <div class="judul">Daftar Belanja ${escapeHtml(detail.labelUnit)}</div>
+  <table class="info">
+    <tr>
+      <td class="label">No Daftar</td><td class="titik">:</td><td><b>${escapeHtml(detail.noDaftar)}</b></td>
+      <td class="label">Tanggal</td><td class="titik">:</td><td>${tanggalPanjang(detail.tanggal)}</td>
+    </tr>
+    <tr>
+      <td class="label">Asrama</td><td class="titik">:</td><td>${escapeHtml(detail.asrama)}</td>
+      <td class="label">Kamar</td><td class="titik">:</td><td>${escapeHtml(detail.kamar)}</td>
+    </tr>
+    <tr>
+      <td class="label">Wali Kamar</td><td class="titik">:</td><td>${escapeHtml(detail.namaWaliKamar || '-')}</td>
+      <td class="label">Status</td><td class="titik">:</td><td>${escapeHtml(detail.status)}</td>
+    </tr>
+  </table>
+  <table class="daftar">
+    <thead>
+      <tr>
+        <th style="width:7%">No</th>
+        <th style="width:41%">Pelajar</th>
+        <th style="width:17%">Maksimal Belanja</th>
+        <th style="width:17%">Jumlah</th>
+        <th style="width:18%">Keterangan</th>
+      </tr>
+    </thead>
+    <tbody>${baris}</tbody>
+    <tfoot>
+      <tr>
+        <td colspan="2" style="text-align:right">Total</td>
+        <td class="angka">${formatAngkaCetak(detail.totalMaksimal)}</td>
+        <td class="angka">${detail.status === 'Ajuan' ? '' : formatAngkaCetak(detail.totalRealisasi)}</td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+  ${detail.catatan ? `<div class="catatan">Catatan: ${escapeHtml(detail.catatan)}</div>` : ''}
+  ${detail.status === 'Batal' && detail.alasanBatal ? `<div class="alasan">Alasan batal: ${escapeHtml(detail.alasanBatal)}</div>` : ''}
+  <div class="ttd-tanggal">Al-Zaytun, ${tanggalPanjang(detail.tanggal)}</div>
+  <div class="ttd">
+    <div>
+      <div>Pembimbing</div>
+      <div class="ruang"></div>
+      <div>(....................................)</div>
+    </div>
+    <div>
+      <div>Petugas ${escapeHtml(detail.labelUnit)}</div>
+      <div class="ruang"></div>
+      <div>(....................................)</div>
+    </div>
+    <div>
+      <div>${escapeHtml(labelMudabbir)}</div>
+      <div class="ruang"></div>
+      <div class="nama-ttd">${namaMudabbir}</div>
+    </div>
+  </div>
+  <div class="footer">Dicetak dari Pelayanan Asrama oleh ${escapeHtml(namaPencetak)} • ${escapeHtml(detail.noDaftar)}</div>
+</body>
+</html>`
+    const iframe = document.createElement('iframe')
+    iframe.style.position = 'fixed'
+    iframe.style.right = '0'
+    iframe.style.bottom = '0'
+    iframe.style.width = '0'
+    iframe.style.height = '0'
+    iframe.style.border = '0'
+    document.body.appendChild(iframe)
+    const doc = iframe.contentWindow?.document
+    if (!doc) {
+      iframe.remove()
+      return
+    }
+    doc.open()
+    doc.write(html)
+    doc.close()
+    setTimeout(() => {
+      iframe.contentWindow?.focus()
+      iframe.contentWindow?.print()
+      setTimeout(() => iframe.remove(), 1000)
+    }, 300)
+  }
 
   if (!adminSiap || aksesHalaman === 'loading') {
     return (
@@ -710,14 +883,21 @@ export default function DaftarBelanjaPU() {
                       {formatTanggal(detail.tanggal)} - {detail.asrama} - Kamar {detail.kamar}
                     </p>
                   </div>
-                  <button type="button" aria-label="Tutup" onClick={tutupDetail}
-                    disabled={savingRealisasi || savingBatal}
-                    style={{
-                      border: 'none', background: '#F1F5F9', width: 34, height: 34, borderRadius: 999,
-                      fontSize: 19, cursor: 'pointer', color: '#334155', flex: '0 0 34px',
-                    }}>
-                    ×
-                  </button>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flex: '0 0 auto' }}>
+                    <button type="button" className="btn btn-teal" onClick={cetakDetail}
+                      disabled={loadingDetail || savingRealisasi || savingBatal}
+                      style={{ padding: '8px 14px', fontSize: 13 }}>
+                      Cetak Form
+                    </button>
+                    <button type="button" aria-label="Tutup" onClick={tutupDetail}
+                      disabled={savingRealisasi || savingBatal}
+                      style={{
+                        border: 'none', background: '#F1F5F9', width: 34, height: 34, borderRadius: 999,
+                        fontSize: 19, cursor: 'pointer', color: '#334155', flex: '0 0 34px',
+                      }}>
+                      ×
+                    </button>
+                  </div>
                 </div>
 
                 <div style={{
