@@ -1,0 +1,962 @@
+'use client'
+
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { getAdmin } from '@/lib/auth'
+import { useAksesMenu } from '@/lib/akses'
+import Toast, { type ToastData } from '@/components/Toast'
+
+const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.pelayananasrama.my.id'
+const ASRAMA_OPTIONS = ['Persahabatan', 'Al Madani', 'Al Musthafa', 'Al Fajr', 'Al Nur']
+const UNIT_OPTIONS = [
+  { nilai: 'TOKO', label: 'Toko' },
+  { nilai: 'KANTIN', label: 'Kantin' },
+  { nilai: 'CAFE_KITA', label: 'Cafe Kita' },
+]
+
+type Header = {
+  idBelanja: string
+  noDaftar: string
+  tanggal: string
+  jenisUnit: string
+  labelUnit: string
+  asrama: string
+  kamar: string
+  kodeWaliKamar: string | null
+  namaWaliKamar: string | null
+  status: string
+  catatan: string | null
+  jumlahSantri: number
+  jumlahTerealisasi: number
+  jumlahTidakJadi: number
+  totalMaksimal: number
+  totalRealisasi: number
+  dibuatOleh: string
+  dibuatNama: string | null
+  dibuatPada: string | null
+  direalisasiOleh: string | null
+  direalisasiNama: string | null
+  direalisasiPada: string | null
+  dibatalkanOleh: string | null
+  dibatalkanNama: string | null
+  dibatalkanPada: string | null
+  alasanBatal: string | null
+}
+
+type DetailItem = {
+  idDetail: string
+  noinduk: string
+  nama: string
+  tingkat: string
+  kelas: string
+  saldoSaatInput: number
+  cadanganSaatInput: number
+  bisaDipakaiSaatInput: number
+  terpakaiHariIni: number
+  maksimalBelanja: number
+  jumlahRealisasi: number | null
+  statusDetail: string
+  keterangan: string | null
+}
+
+type LogItem = {
+  idLog: string
+  aksi: string
+  keterangan: string | null
+  olehKode: string | null
+  olehNama: string | null
+  pada: string | null
+}
+
+type DetailBelanja = Header & {
+  detail: DetailItem[]
+  log: LogItem[]
+  mudabbir: { kode: string; nama: string; jabatan: string; fileTTD: string | null } | null
+}
+
+type Ringkasan = {
+  totalDaftar: number
+  jumlahAjuan: number
+  jumlahTerealisasi: number
+  jumlahBatal: number
+  totalMaksimal: number
+  totalRealisasi: number
+}
+
+type FormRealisasi = Record<string, { statusDetail: string; jumlah: string; keterangan: string }>
+
+function tanggalHariIni() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function formatTanggal(tanggal: string | null | undefined) {
+  if (!tanggal) return '-'
+  const [y, m, d] = String(tanggal).slice(0, 10).split('-')
+  if (!y || !m || !d) return String(tanggal)
+  return `${d}/${m}/${y}`
+}
+
+function formatTanggalJam(nilai: string | null | undefined) {
+  if (!nilai) return '-'
+  const teks = String(nilai)
+  const jam = teks.slice(11, 16)
+  return jam ? `${formatTanggal(teks)} ${jam}` : formatTanggal(teks)
+}
+
+function formatUang(nilai: number | null | undefined) {
+  const n = Number(nilai || 0)
+  return `Rp ${n.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+}
+
+function formatAngkaInput(nilai: string) {
+  return nilai ? Number(nilai).toLocaleString('id-ID') : ''
+}
+
+function gayaStatus(status: string): CSSProperties {
+  if (status === 'Terealisasi') return { background: '#DCFCE7', color: '#166534' }
+  if (status === 'Batal' || status === 'Tidak Jadi') return { background: '#FEE2E2', color: '#991B1B' }
+  return { background: '#FEF3C7', color: '#92400E' }
+}
+
+function gayaUnit(jenisUnit: string): CSSProperties {
+  if (jenisUnit === 'KANTIN') return { background: '#FFEDD5', color: '#9A3412' }
+  if (jenisUnit === 'CAFE_KITA') return { background: '#EDE9FE', color: '#5B21B6' }
+  return { background: '#DBEAFE', color: '#1E40AF' }
+}
+
+function Badge({ teks, gaya }: { teks: string; gaya: CSSProperties }) {
+  return (
+    <span style={{
+      ...gaya, display: 'inline-block', padding: '3px 8px', borderRadius: 999,
+      fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap',
+    }}>
+      {teks}
+    </span>
+  )
+}
+
+function Info({ label, nilai }: { label: string; nilai: string }) {
+  return (
+    <div>
+      <div style={{ fontSize: 11.5, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>{label}</div>
+      <div style={{ marginTop: 2, fontSize: 13.5, fontWeight: 600, color: '#0F172A' }}>{nilai || '-'}</div>
+    </div>
+  )
+}
+
+export default function DaftarBelanjaPU() {
+  const aksesHalaman = useAksesMenu('TRX_BELANJA_PU_DAFTAR')
+  const aksesInput = useAksesMenu('TRX_BELANJA_PU')
+  const [admin, setAdmin] = useState<any>(null)
+  const [adminSiap, setAdminSiap] = useState(false)
+  const [tanggalDari, setTanggalDari] = useState(tanggalHariIni)
+  const [tanggalSampai, setTanggalSampai] = useState(tanggalHariIni)
+  const [jenisUnit, setJenisUnit] = useState('')
+  const [asrama, setAsrama] = useState('')
+  const [status, setStatus] = useState('')
+  const [filterKamar, setFilterKamar] = useState('')
+  const [filterSearch, setFilterSearch] = useState('')
+  const [appliedKamar, setAppliedKamar] = useState('')
+  const [appliedSearch, setAppliedSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [data, setData] = useState<Header[]>([])
+  const [totalData, setTotalData] = useState(0)
+  const [ringkasan, setRingkasan] = useState<Ringkasan>({
+    totalDaftar: 0, jumlahAjuan: 0, jumlahTerealisasi: 0, jumlahBatal: 0,
+    totalMaksimal: 0, totalRealisasi: 0,
+  })
+  const [selectedId, setSelectedId] = useState('')
+  const [detail, setDetail] = useState<DetailBelanja | null>(null)
+  const [loadingDetail, setLoadingDetail] = useState(false)
+  const [formRealisasi, setFormRealisasi] = useState<FormRealisasi>({})
+  const [alasanBatal, setAlasanBatal] = useState('')
+  const [konfirmasiBatal, setKonfirmasiBatal] = useState(false)
+  const [savingRealisasi, setSavingRealisasi] = useState(false)
+  const [savingBatal, setSavingBatal] = useState(false)
+  const [toast, setToast] = useState<ToastData | null>(null)
+
+  const kodeAdmin = admin?.KodeAdmin || admin?.Username || ''
+  const level = String(admin?.LevelAdmin || admin?.levelAdmin || '').trim().toLowerCase()
+  const asramaLogin = admin?.AsramaAdmin || admin?.asramaAdmin || ''
+  const asramaTerkunci = ASRAMA_OPTIONS.includes(asramaLogin)
+  const bolehInput = ['creator', 'supervisor', 'administrator', 'operator', 'piket'].includes(level)
+  const bolehKoreksi = ['creator', 'supervisor', 'administrator'].includes(level)
+  const totalPages = Math.max(1, Math.ceil(totalData / pageSize))
+
+  function tampilToast(tipe: 'sukses' | 'error', pesan: string) {
+    setToast({ id: Date.now(), tipe, pesan })
+  }
+
+  useEffect(() => {
+    setAdmin(getAdmin())
+    setAdminSiap(true)
+  }, [])
+
+  useEffect(() => {
+    if (adminSiap && asramaTerkunci) setAsrama(asramaLogin)
+  }, [adminSiap, asramaTerkunci, asramaLogin])
+
+  useEffect(() => {
+    if (aksesHalaman !== 'boleh' || !kodeAdmin) return
+    if (tanggalDari && tanggalSampai && tanggalDari > tanggalSampai) {
+      tampilToast('error', 'Tanggal dari tidak boleh lewat tanggal sampai.')
+      return
+    }
+    let aktif = true
+    setLoading(true)
+    const params = new URLSearchParams({
+      kodeAdmin,
+      tanggalDari,
+      tanggalSampai,
+      page: String(page),
+      pageSize: String(pageSize),
+    })
+    if (jenisUnit) params.set('jenisUnit', jenisUnit)
+    if (asrama) params.set('asrama', asrama)
+    if (status) params.set('status', status)
+    if (appliedKamar) params.set('kamar', appliedKamar)
+    if (appliedSearch) params.set('search', appliedSearch)
+
+    fetch(`${API}/api/belanja-pu/daftar?${params.toString()}`)
+      .then(async (r) => {
+        const d = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(d.error || 'Gagal mengambil daftar belanja')
+        return d
+      })
+      .then((d) => {
+        if (!aktif) return
+        setData(d.data || [])
+        setTotalData(Number(d.totalData || 0))
+        if (d.ringkasan) setRingkasan(d.ringkasan)
+      })
+      .catch((e: any) => {
+        if (aktif) tampilToast('error', e.message || 'Gagal mengambil daftar belanja')
+      })
+      .finally(() => { if (aktif) setLoading(false) })
+    return () => { aktif = false }
+  }, [aksesHalaman, kodeAdmin, tanggalDari, tanggalSampai, jenisUnit, asrama, status, appliedKamar, appliedSearch, page, pageSize, reloadKey])
+
+  useEffect(() => {
+    if (!selectedId) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !savingRealisasi && !savingBatal) tutupDetail()
+    }
+    document.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+    }
+  }, [selectedId, savingRealisasi, savingBatal])
+
+  function terapkanFilter() {
+    setAppliedKamar(filterKamar.trim())
+    setAppliedSearch(filterSearch.trim())
+    setPage(1)
+    setReloadKey((k) => k + 1)
+  }
+
+  function resetFilter() {
+    const hariIni = tanggalHariIni()
+    setTanggalDari(hariIni)
+    setTanggalSampai(hariIni)
+    setJenisUnit('')
+    setAsrama(asramaTerkunci ? asramaLogin : '')
+    setStatus('')
+    setFilterKamar('')
+    setFilterSearch('')
+    setAppliedKamar('')
+    setAppliedSearch('')
+    setPage(1)
+    setReloadKey((k) => k + 1)
+  }
+
+  function siapkanForm(d: DetailBelanja) {
+    const form: FormRealisasi = {}
+    d.detail.forEach((item) => {
+      const statusDetail = item.statusDetail === 'Tidak Jadi' ? 'Tidak Jadi' : 'Terealisasi'
+      const jumlah = statusDetail === 'Tidak Jadi'
+        ? '0'
+        : String(Math.round(item.jumlahRealisasi ?? item.maksimalBelanja))
+      form[String(item.idDetail)] = {
+        statusDetail,
+        jumlah,
+        keterangan: item.keterangan || '',
+      }
+    })
+    setFormRealisasi(form)
+  }
+
+  async function muatDetail(id: string) {
+    setLoadingDetail(true)
+    try {
+      const params = new URLSearchParams({ kodeAdmin })
+      const r = await fetch(`${API}/api/belanja-pu/detail/${encodeURIComponent(id)}?${params.toString()}`)
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.error || 'Gagal mengambil detail belanja')
+      setDetail(d)
+      siapkanForm(d)
+    } catch (e: any) {
+      tampilToast('error', e.message || 'Gagal mengambil detail belanja')
+      setSelectedId('')
+      setDetail(null)
+    } finally {
+      setLoadingDetail(false)
+    }
+  }
+
+  function bukaDetail(id: string) {
+    setSelectedId(String(id))
+    setDetail(null)
+    setAlasanBatal('')
+    setKonfirmasiBatal(false)
+    muatDetail(String(id))
+  }
+
+  function tutupDetail() {
+    setSelectedId('')
+    setDetail(null)
+    setAlasanBatal('')
+    setKonfirmasiBatal(false)
+  }
+
+  const canEditRealisasi = !!detail && (
+    (detail.status === 'Ajuan' && bolehInput) ||
+    (detail.status === 'Terealisasi' && bolehKoreksi)
+  )
+  const canBatal = !!detail && (
+    (detail.status === 'Ajuan' && bolehInput &&
+      (String(detail.dibuatOleh).toLowerCase() === String(kodeAdmin).toLowerCase() || bolehKoreksi)) ||
+    (detail.status === 'Terealisasi' && bolehKoreksi)
+  )
+
+  const formItems = useMemo(() => {
+    if (!detail) return []
+    return detail.detail.map((item) => {
+      const form = formRealisasi[String(item.idDetail)] || {
+        statusDetail: item.statusDetail,
+        jumlah: '0',
+        keterangan: item.keterangan || '',
+      }
+      return { item, form, jumlah: Number(form.jumlah || 0) }
+    })
+  }, [detail, formRealisasi])
+
+  const totalFormRealisasi = formItems.reduce(
+    (s, x) => s + (x.form.statusDetail === 'Terealisasi' ? x.jumlah : 0), 0
+  )
+  const adaErrorRealisasi = formItems.some((x) =>
+    x.form.statusDetail === 'Terealisasi' &&
+    (x.jumlah <= 0 || x.jumlah > Number(x.item.maksimalBelanja || 0))
+  )
+
+  function ubahForm(idDetail: string, patch: Partial<{ statusDetail: string; jumlah: string; keterangan: string }>) {
+    setFormRealisasi((prev) => ({
+      ...prev,
+      [idDetail]: { ...(prev[idDetail] || { statusDetail: 'Terealisasi', jumlah: '0', keterangan: '' }), ...patch },
+    }))
+  }
+
+  function semuaPenuh() {
+    if (!detail) return
+    const form: FormRealisasi = {}
+    detail.detail.forEach((item) => {
+      form[String(item.idDetail)] = {
+        statusDetail: 'Terealisasi',
+        jumlah: String(Math.round(item.maksimalBelanja)),
+        keterangan: formRealisasi[String(item.idDetail)]?.keterangan || item.keterangan || '',
+      }
+    })
+    setFormRealisasi(form)
+  }
+
+  function semuaTidakJadi() {
+    if (!detail) return
+    const form: FormRealisasi = {}
+    detail.detail.forEach((item) => {
+      form[String(item.idDetail)] = {
+        statusDetail: 'Tidak Jadi',
+        jumlah: '0',
+        keterangan: formRealisasi[String(item.idDetail)]?.keterangan || item.keterangan || '',
+      }
+    })
+    setFormRealisasi(form)
+  }
+
+  async function simpanRealisasi() {
+    if (!detail || !canEditRealisasi) return
+    if (adaErrorRealisasi) {
+      tampilToast('error', 'Periksa jumlah realisasi: harus lebih dari 0 dan tidak melebihi maksimal belanja.')
+      return
+    }
+    setSavingRealisasi(true)
+    try {
+      const r = await fetch(`${API}/api/belanja-pu/realisasi`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kodeAdmin,
+          idBelanja: Number(detail.idBelanja),
+          items: formItems.map(({ item, form, jumlah }) => ({
+            idDetail: Number(item.idDetail),
+            statusDetail: form.statusDetail,
+            jumlahRealisasi: form.statusDetail === 'Terealisasi' ? jumlah : 0,
+            keterangan: form.keterangan.trim(),
+          })),
+        }),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.error || 'Gagal menyimpan realisasi belanja')
+      tampilToast('sukses', d.koreksi
+        ? `Koreksi realisasi ${d.noDaftar} tersimpan, total ${formatUang(d.totalRealisasi)}.`
+        : `Realisasi ${d.noDaftar} tersimpan, total ${formatUang(d.totalRealisasi)}.`)
+      setReloadKey((k) => k + 1)
+      await muatDetail(String(detail.idBelanja))
+    } catch (e: any) {
+      tampilToast('error', e.message || 'Gagal menyimpan realisasi belanja')
+    } finally {
+      setSavingRealisasi(false)
+    }
+  }
+
+  async function batalkan() {
+    if (!detail || !canBatal) return
+    if (!alasanBatal.trim()) {
+      tampilToast('error', 'Alasan batal wajib diisi.')
+      return
+    }
+    if (!konfirmasiBatal) {
+      setKonfirmasiBatal(true)
+      return
+    }
+    setSavingBatal(true)
+    try {
+      const r = await fetch(`${API}/api/belanja-pu/batal`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kodeAdmin,
+          idBelanja: Number(detail.idBelanja),
+          alasan: alasanBatal.trim(),
+        }),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.error || 'Gagal membatalkan daftar belanja')
+      tampilToast('sukses', `Daftar ${d.noDaftar} sudah dibatalkan.`)
+      setKonfirmasiBatal(false)
+      setReloadKey((k) => k + 1)
+      await muatDetail(String(detail.idBelanja))
+    } catch (e: any) {
+      tampilToast('error', e.message || 'Gagal membatalkan daftar belanja')
+    } finally {
+      setSavingBatal(false)
+    }
+  }
+
+  if (!adminSiap || aksesHalaman === 'loading') {
+    return (
+      <div>
+        <h1 className="page-title">Daftar Belanja Pelayanan Umum</h1>
+        <div className="card"><div className="empty">Memuat akses...</div></div>
+      </div>
+    )
+  }
+
+  if (aksesHalaman !== 'boleh') {
+    return (
+      <div>
+        <h1 className="page-title">Daftar Belanja Pelayanan Umum</h1>
+        <div className="card">
+          <p style={{ color: '#B91C1C', fontWeight: 700, margin: 0 }}>
+            Akses ditolak. Akun kamu belum diberi akses Daftar Belanja PU. Minta admin mencentang menu Daftar Belanja PU di Akses User.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  const uangStyle: CSSProperties = { textAlign: 'right', whiteSpace: 'nowrap' }
+  const kartuRingkasan = [
+    { label: 'Total Daftar', nilai: ringkasan.totalDaftar.toLocaleString('id-ID') },
+    { label: 'Ajuan', nilai: ringkasan.jumlahAjuan.toLocaleString('id-ID') },
+    { label: 'Terealisasi', nilai: ringkasan.jumlahTerealisasi.toLocaleString('id-ID') },
+    { label: 'Batal', nilai: ringkasan.jumlahBatal.toLocaleString('id-ID') },
+    { label: 'Total Maksimal', nilai: formatUang(ringkasan.totalMaksimal) },
+    { label: 'Total Realisasi', nilai: formatUang(ringkasan.totalRealisasi) },
+  ]
+
+  return (
+    <div>
+      <Toast toast={toast} onTutup={() => setToast(null)} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+        <h1 className="page-title" style={{ marginBottom: 0 }}>Daftar Belanja Pelayanan Umum</h1>
+        {aksesInput === 'boleh' && (
+          <a href="/pelayanan-umum/belanja/input" className="btn btn-teal" style={{ textDecoration: 'none' }}>
+            Input Belanja
+          </a>
+        )}
+      </div>
+      <p style={{ color: '#6B7280', fontSize: 13.5, margin: '8px 0 16px' }}>
+        Daftar belanja Toko, Kantin, dan Cafe Kita per kamar. Buka Detail untuk mengisi realisasi,
+        koreksi, atau membatalkan daftar.
+        {asramaTerkunci ? ` Kamu hanya melihat asrama ${asramaLogin}.` : ''}
+      </p>
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>Tanggal Dari</label>
+            <input type="date" className="form-input" value={tanggalDari}
+              onChange={(e) => { setTanggalDari(e.target.value); setPage(1) }} />
+          </div>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>Tanggal Sampai</label>
+            <input type="date" className="form-input" value={tanggalSampai}
+              onChange={(e) => { setTanggalSampai(e.target.value); setPage(1) }} />
+          </div>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>Unit</label>
+            <select className="form-select" value={jenisUnit}
+              onChange={(e) => { setJenisUnit(e.target.value); setPage(1) }}>
+              <option value="">Semua Unit</option>
+              {UNIT_OPTIONS.map((u) => <option key={u.nilai} value={u.nilai}>{u.label}</option>)}
+            </select>
+          </div>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>Asrama</label>
+            <select className="form-select" value={asrama} disabled={asramaTerkunci}
+              onChange={(e) => { setAsrama(e.target.value); setPage(1) }}>
+              <option value="">Semua Asrama</option>
+              {ASRAMA_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
+            </select>
+          </div>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>Kamar</label>
+            <input className="form-input" value={filterKamar} placeholder="Contoh: 209"
+              onChange={(e) => setFilterKamar(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') terapkanFilter() }} />
+          </div>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>Status</label>
+            <select className="form-select" value={status}
+              onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
+              <option value="">Semua Status</option>
+              <option value="Ajuan">Ajuan</option>
+              <option value="Terealisasi">Terealisasi</option>
+              <option value="Batal">Batal</option>
+            </select>
+          </div>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>Cari</label>
+            <input className="form-input" value={filterSearch}
+              placeholder="No daftar, wali, petugas, nama, no induk"
+              onChange={(e) => setFilterSearch(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') terapkanFilter() }} />
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14, alignItems: 'center' }}>
+          <button className="btn btn-navy" onClick={terapkanFilter} disabled={loading}>
+            {loading ? 'Memuat...' : 'Terapkan'}
+          </button>
+          <button className="btn" onClick={resetFilter} disabled={loading}
+            style={{ background: '#fff', border: '1px solid #CBD5E1', color: '#334155' }}>
+            Reset Hari Ini
+          </button>
+          <span style={{ fontSize: 12.5, color: '#64748B' }}>
+            Periode {formatTanggal(tanggalDari)} sampai {formatTanggal(tanggalSampai)}
+          </span>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 16 }}>
+        {kartuRingkasan.map((k) => (
+          <div key={k.label} className="card" style={{ marginBottom: 0, padding: 14 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>{k.label}</div>
+            <div style={{ marginTop: 4, fontSize: 19, fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap' }}>{k.nilai}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+          <h2 style={{ margin: 0, fontSize: 16 }}>Daftar Belanja</h2>
+          <span style={{ fontSize: 13, color: '#64748B' }}>{totalData.toLocaleString('id-ID')} daftar ditemukan</span>
+        </div>
+
+        <div className="table-wrap" style={{ marginTop: 14 }}>
+          <table className="table-admin" style={{ minWidth: 1080 }}>
+            <thead>
+              <tr>
+                <th>No Daftar</th>
+                <th>Unit</th>
+                <th>Asrama / Kamar</th>
+                <th>Status</th>
+                <th style={{ textAlign: 'center' }}>Pelajar</th>
+                <th style={uangStyle}>Total Maksimal</th>
+                <th style={uangStyle}>Total Realisasi</th>
+                <th>Petugas Input</th>
+                <th style={{ width: 110 }}>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && data.length === 0 && (
+                <tr><td colSpan={9}><div className="empty">Memuat daftar belanja...</div></td></tr>
+              )}
+              {!loading && data.length === 0 && (
+                <tr><td colSpan={9}><div className="empty">Tidak ada daftar belanja pada filter ini.</div></td></tr>
+              )}
+              {data.map((row) => (
+                <tr key={row.idBelanja}>
+                  <td>
+                    <div style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{row.noDaftar}</div>
+                    <div style={{ fontSize: 12, color: '#64748B' }}>{formatTanggal(row.tanggal)}</div>
+                  </td>
+                  <td><Badge teks={row.labelUnit} gaya={gayaUnit(row.jenisUnit)} /></td>
+                  <td>
+                    <div style={{ fontWeight: 600 }}>{row.asrama} - Kamar {row.kamar}</div>
+                    <div style={{ fontSize: 12, color: '#64748B' }}>Wali: {row.namaWaliKamar || '-'}</div>
+                  </td>
+                  <td><Badge teks={row.status} gaya={gayaStatus(row.status)} /></td>
+                  <td style={{ textAlign: 'center' }}>
+                    <div style={{ fontWeight: 700 }}>{row.jumlahSantri}</div>
+                    {row.status !== 'Ajuan' && (
+                      <div style={{ fontSize: 11.5, color: '#64748B', whiteSpace: 'nowrap' }}>
+                        {row.jumlahTerealisasi} terealisasi, {row.jumlahTidakJadi} tidak jadi
+                      </div>
+                    )}
+                  </td>
+                  <td style={uangStyle}>{formatUang(row.totalMaksimal)}</td>
+                  <td style={{
+                    ...uangStyle,
+                    color: row.status === 'Batal' ? '#94A3B8' : undefined,
+                    textDecoration: row.status === 'Batal' ? 'line-through' : undefined,
+                  }}>
+                    {formatUang(row.totalRealisasi)}
+                  </td>
+                  <td>
+                    <div>{row.dibuatNama || row.dibuatOleh || '-'}</div>
+                    <div style={{ fontSize: 12, color: '#64748B' }}>{formatTanggalJam(row.dibuatPada)}</div>
+                  </td>
+                  <td>
+                    <button className="btn btn-navy" onClick={() => bukaDetail(row.idBelanja)}
+                      style={{ padding: '7px 12px', fontSize: 12.5 }}>
+                      Detail
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div style={{
+          display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
+          alignItems: 'center', marginTop: 14,
+        }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: '#475569' }}>
+            <span>Per halaman</span>
+            <select className="form-select" value={pageSize} style={{ width: 84 }}
+              onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1) }}>
+              <option value={20}>20</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+            </select>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: '#475569' }}>
+            <button className="btn" disabled={loading || page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              style={{ background: '#fff', border: '1px solid #CBD5E1', color: '#334155' }}>
+              Sebelumnya
+            </button>
+            <span>Halaman <b>{page}</b> dari <b>{totalPages}</b></span>
+            <button className="btn" disabled={loading || page >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              style={{ background: '#fff', border: '1px solid #CBD5E1', color: '#334155' }}>
+              Berikutnya
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {selectedId && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !savingRealisasi && !savingBatal) tutupDetail()
+          }}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 9998, background: 'rgba(15, 23, 42, 0.55)',
+            overflowY: 'auto', padding: 16,
+          }}
+        >
+          <div style={{
+            maxWidth: 1150, margin: '24px auto', background: '#fff', borderRadius: 16,
+            padding: 20, boxShadow: '0 24px 60px rgba(15, 23, 42, 0.28)',
+          }}>
+            {loadingDetail || !detail ? (
+              <div className="empty">Memuat detail belanja...</div>
+            ) : (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
+                  <div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <h2 style={{ margin: 0, fontSize: 19 }}>{detail.noDaftar}</h2>
+                      <Badge teks={detail.labelUnit} gaya={gayaUnit(detail.jenisUnit)} />
+                      <Badge teks={detail.status} gaya={gayaStatus(detail.status)} />
+                    </div>
+                    <p style={{ margin: '6px 0 0', fontSize: 13, color: '#64748B' }}>
+                      {formatTanggal(detail.tanggal)} - {detail.asrama} - Kamar {detail.kamar}
+                    </p>
+                  </div>
+                  <button type="button" aria-label="Tutup" onClick={tutupDetail}
+                    disabled={savingRealisasi || savingBatal}
+                    style={{
+                      border: 'none', background: '#F1F5F9', width: 34, height: 34, borderRadius: 999,
+                      fontSize: 19, cursor: 'pointer', color: '#334155', flex: '0 0 34px',
+                    }}>
+                    ×
+                  </button>
+                </div>
+
+                <div style={{
+                  display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                  gap: 14, marginTop: 18, padding: 14, borderRadius: 12, background: '#F8FAFC',
+                }}>
+                  <Info label="Wali Kamar" nilai={detail.namaWaliKamar || '-'} />
+                  <Info label="Mudabbir" nilai={detail.mudabbir ? `${detail.mudabbir.nama} (${detail.mudabbir.jabatan})` : '-'} />
+                  <Info label="Petugas Input" nilai={`${detail.dibuatNama || detail.dibuatOleh || '-'} - ${formatTanggalJam(detail.dibuatPada)}`} />
+                  <Info label="Direalisasi" nilai={detail.direalisasiNama ? `${detail.direalisasiNama} - ${formatTanggalJam(detail.direalisasiPada)}` : '-'} />
+                  <Info label="Dibatalkan" nilai={detail.dibatalkanNama ? `${detail.dibatalkanNama} - ${formatTanggalJam(detail.dibatalkanPada)}` : '-'} />
+                  <Info label="Total" nilai={`${detail.jumlahSantri} pelajar - Maksimal ${formatUang(detail.totalMaksimal)} - Realisasi ${formatUang(detail.totalRealisasi)}`} />
+                </div>
+
+                {detail.catatan && (
+                  <div style={{
+                    marginTop: 12, borderRadius: 10, border: '1px solid #FDE68A', background: '#FFFBEB',
+                    padding: '10px 12px', fontSize: 13, color: '#92400E',
+                  }}>
+                    Catatan: {detail.catatan}
+                  </div>
+                )}
+                {detail.status === 'Batal' && detail.alasanBatal && (
+                  <div style={{
+                    marginTop: 12, borderRadius: 10, border: '1px solid #FECACA', background: '#FEF2F2',
+                    padding: '10px 12px', fontSize: 13, color: '#991B1B',
+                  }}>
+                    Alasan batal: {detail.alasanBatal}
+                  </div>
+                )}
+
+                <div style={{
+                  display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
+                  alignItems: 'center', marginTop: 20,
+                }}>
+                  <h3 style={{ margin: 0, fontSize: 15 }}>
+                    {detail.status === 'Ajuan' ? 'Isi Realisasi' : detail.status === 'Terealisasi' ? 'Realisasi / Koreksi' : 'Detail Pelajar'}
+                  </h3>
+                  {canEditRealisasi && (
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button className="btn" onClick={semuaPenuh}
+                        style={{ background: '#fff', border: '1px solid #CBD5E1', color: '#334155', padding: '7px 12px', fontSize: 12.5 }}>
+                        Semua Penuh
+                      </button>
+                      <button className="btn" onClick={semuaTidakJadi}
+                        style={{ background: '#fff', border: '1px solid #CBD5E1', color: '#334155', padding: '7px 12px', fontSize: 12.5 }}>
+                        Semua Tidak Jadi
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="table-wrap" style={{ marginTop: 12 }}>
+                  <table className="table-admin" style={{ minWidth: 1050 }}>
+                    <thead>
+                      <tr>
+                        <th style={{ width: 44 }}>No</th>
+                        <th>Pelajar</th>
+                        <th style={uangStyle}>Saldo Saat Input</th>
+                        <th style={uangStyle}>Bisa Dipakai</th>
+                        <th style={uangStyle}>Terpakai Hari Itu</th>
+                        <th style={uangStyle}>Maksimal</th>
+                        <th style={{ width: 150 }}>Status</th>
+                        <th style={{ width: 170 }}>Jumlah Realisasi</th>
+                        <th style={{ width: 200 }}>Keterangan</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {formItems.map(({ item, form, jumlah }, index) => {
+                        const melebihi = form.statusDetail === 'Terealisasi' &&
+                          (jumlah <= 0 || jumlah > Number(item.maksimalBelanja || 0))
+                        return (
+                          <tr key={item.idDetail}>
+                            <td>{index + 1}</td>
+                            <td>
+                              <div style={{ fontWeight: 700, minWidth: 180 }}>{item.nama}</div>
+                              <div style={{ fontSize: 12, color: '#64748B' }}>
+                                {item.noinduk} - {item.tingkat} - {item.kelas}
+                              </div>
+                            </td>
+                            <td style={uangStyle}>{formatUang(item.saldoSaatInput)}</td>
+                            <td style={uangStyle}>{formatUang(item.bisaDipakaiSaatInput)}</td>
+                            <td style={uangStyle}>{formatUang(item.terpakaiHariIni)}</td>
+                            <td style={{ ...uangStyle, fontWeight: 800 }}>{formatUang(item.maksimalBelanja)}</td>
+                            <td>
+                              {canEditRealisasi ? (
+                                <select className="form-select" value={form.statusDetail}
+                                  onChange={(e) => {
+                                    const statusDetail = e.target.value
+                                    ubahForm(String(item.idDetail), {
+                                      statusDetail,
+                                      jumlah: statusDetail === 'Tidak Jadi'
+                                        ? '0'
+                                        : (Number(form.jumlah || 0) > 0 ? form.jumlah : String(Math.round(item.maksimalBelanja))),
+                                    })
+                                  }}>
+                                  <option value="Terealisasi">Terealisasi</option>
+                                  <option value="Tidak Jadi">Tidak Jadi</option>
+                                </select>
+                              ) : (
+                                <Badge teks={item.statusDetail} gaya={gayaStatus(item.statusDetail)} />
+                              )}
+                            </td>
+                            <td>
+                              <input
+                                type="text" inputMode="numeric" autoComplete="off" className="form-input"
+                                value={formatAngkaInput(form.jumlah)}
+                                disabled={!canEditRealisasi || form.statusDetail === 'Tidak Jadi'}
+                                placeholder="0"
+                                onChange={(e) => ubahForm(String(item.idDetail), {
+                                  jumlah: e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''),
+                                })}
+                                onFocus={(e) => e.currentTarget.select()}
+                                style={{ textAlign: 'right', borderColor: melebihi ? '#DC2626' : undefined }}
+                              />
+                              {melebihi && (
+                                <span style={{ display: 'block', marginTop: 4, fontSize: 11.5, color: '#B91C1C' }}>
+                                  Harus 1 sampai {formatUang(item.maksimalBelanja)}
+                                </span>
+                              )}
+                            </td>
+                            <td>
+                              <input
+                                type="text" className="form-input" value={form.keterangan}
+                                disabled={!canEditRealisasi} maxLength={255} placeholder="Opsional"
+                                onChange={(e) => ubahForm(String(item.idDetail), { keterangan: e.target.value })}
+                              />
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td colSpan={5} style={{ textAlign: 'right', fontWeight: 800 }}>Total</td>
+                        <td style={{ ...uangStyle, fontWeight: 800 }}>{formatUang(detail.totalMaksimal)}</td>
+                        <td></td>
+                        <td style={{ ...uangStyle, fontWeight: 800 }}>
+                          {formatUang(canEditRealisasi ? totalFormRealisasi : detail.totalRealisasi)}
+                        </td>
+                        <td></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+
+                {canEditRealisasi ? (
+                  <div style={{
+                    display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
+                    alignItems: 'center', marginTop: 14,
+                  }}>
+                    <div style={{ fontSize: 13.5, color: '#334155' }}>
+                      {adaErrorRealisasi
+                        ? <span style={{ color: '#B91C1C', fontWeight: 700 }}>Perbaiki jumlah realisasi yang ditandai merah.</span>
+                        : <>Total realisasi: <b>{formatUang(totalFormRealisasi)}</b></>}
+                    </div>
+                    <button className="btn btn-teal" onClick={simpanRealisasi}
+                      disabled={savingRealisasi || savingBatal || adaErrorRealisasi}>
+                      {savingRealisasi ? 'Menyimpan...' : detail.status === 'Terealisasi' ? 'Simpan Koreksi' : 'Simpan Realisasi'}
+                    </button>
+                  </div>
+                ) : detail.status !== 'Batal' && (
+                  <p style={{ margin: '12px 0 0', fontSize: 12.5, color: '#64748B' }}>
+                    {detail.status === 'Terealisasi'
+                      ? 'Koreksi realisasi hanya boleh Supervisor, Administrator, atau Creator.'
+                      : 'Realisasi hanya boleh diisi Creator, Supervisor, Administrator, Operator, atau Piket.'}
+                  </p>
+                )}
+
+                {detail.status !== 'Batal' && (
+                  <div style={{
+                    marginTop: 20, borderRadius: 12, border: '1px solid #FECACA',
+                    background: '#FFF7F7', padding: 14,
+                  }}>
+                    <h3 style={{ margin: 0, fontSize: 14, color: '#991B1B' }}>Batalkan Daftar</h3>
+                    {canBatal ? (
+                      <>
+                        <div className="form-group" style={{ marginTop: 10, marginBottom: 0 }}>
+                          <label>Alasan Batal</label>
+                          <textarea
+                            className="form-input" rows={2} value={alasanBatal} maxLength={500}
+                            placeholder="Contoh: daftar dobel, sudah dibuatkan daftar baru"
+                            onChange={(e) => { setAlasanBatal(e.target.value); setKonfirmasiBatal(false) }}
+                            style={{ resize: 'vertical' }}
+                          />
+                        </div>
+                        <div style={{
+                          display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
+                          alignItems: 'center', marginTop: 12,
+                        }}>
+                          <span style={{ fontSize: 12.5, color: '#991B1B' }}>
+                            {konfirmasiBatal ? 'Yakin? Klik tombol sekali lagi untuk membatalkan.' : 'Daftar yang dibatalkan tidak dihitung di ringkasan.'}
+                          </span>
+                          <button className="btn" onClick={batalkan}
+                            disabled={savingBatal || savingRealisasi || !alasanBatal.trim()}
+                            style={{ background: '#DC2626', color: '#fff', border: '1px solid #DC2626' }}>
+                            {savingBatal ? 'Membatalkan...' : konfirmasiBatal ? 'Klik Lagi untuk Membatalkan' : 'Batalkan Daftar'}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <p style={{ margin: '8px 0 0', fontSize: 12.5, color: '#7F1D1D' }}>
+                        {detail.status === 'Terealisasi'
+                          ? 'Membatalkan yang sudah terealisasi hanya boleh Supervisor, Administrator, atau Creator.'
+                          : 'Hanya pembuat daftar, Supervisor, Administrator, atau Creator yang boleh membatalkan.'}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <h3 style={{ margin: '20px 0 10px', fontSize: 15 }}>Riwayat</h3>
+                {detail.log.length === 0 ? (
+                  <div className="empty">Belum ada riwayat.</div>
+                ) : (
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    {detail.log.map((log) => (
+                      <div key={log.idLog} style={{
+                        display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
+                        border: '1px solid #E2E8F0', borderRadius: 10, padding: '10px 12px', fontSize: 13,
+                      }}>
+                        <div>
+                          <b>{log.aksi}</b>
+                          {log.keterangan ? <span style={{ color: '#475569' }}> - {log.keterangan}</span> : null}
+                          <div style={{ marginTop: 2, fontSize: 12, color: '#64748B' }}>
+                            Oleh {log.olehNama || log.olehKode || '-'}
+                          </div>
+                        </div>
+                        <div style={{ fontSize: 12.5, color: '#64748B', whiteSpace: 'nowrap' }}>
+                          {formatTanggalJam(log.pada)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
