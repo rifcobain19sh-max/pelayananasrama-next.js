@@ -587,7 +587,7 @@ export default function DaftarBelanjaPU() {
         </div>
 
         <div className="table-wrap" style={{ marginTop: 14 }}>
-          <table className="table-admin" style={{ minWidth: 1080 }}>
+<table className="table-admin" style={{ minWidth: 980 }}>
             <thead>
               <tr>
                 <th>No Daftar</th>
@@ -721,7 +721,7 @@ export default function DaftarBelanjaPU() {
                 </div>
 
                 <div style={{
-                  display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                  display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))',
                   gap: 14, marginTop: 18, padding: 14, borderRadius: 12, background: '#F8FAFC',
                 }}>
                   <Info label="Wali Kamar" nilai={detail.namaWaliKamar || '-'} />
@@ -780,7 +780,7 @@ export default function DaftarBelanjaPU() {
                         <th style={uangStyle}>Bisa Dipakai</th>
                         <th style={uangStyle}>Terpakai Hari Itu</th>
                         <th style={uangStyle}>Maksimal</th>
-                        <th style={{ width: 150 }}>Status</th>
+                        <th style={{ width: 175 }}>Status</th>
                         <th style={{ width: 170 }}>Jumlah Realisasi</th>
                         <th style={{ width: 200 }}>Keterangan</th>
                       </tr>
@@ -804,7 +804,7 @@ export default function DaftarBelanjaPU() {
                             <td style={{ ...uangStyle, fontWeight: 800 }}>{formatUang(item.maksimalBelanja)}</td>
                             <td>
                               {canEditRealisasi ? (
-                                <select className="form-select" value={form.statusDetail}
+<select className="form-select" value={form.statusDetail} style={{ minWidth: 132, fontSize: 13 }}
                                   onChange={(e) => {
                                     const statusDetail = e.target.value
                                     ubahForm(String(item.idDetail), {
