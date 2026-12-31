@@ -609,7 +609,17 @@ export default function Sidebar() {
                           }`}
                           title={modul.key === 'tabungan' ? 'Cadangan Tabungan' : `Input ${modul.nama}`}
                         >
-                          {modul.key === 'tabungan' ? '⚙' : '+'}
+                          {modul.key === 'tabungan' ? (
+                            <Image
+                              src="/icons/cadangan-tabungan.png"
+                              alt=""
+                              width={18}
+                              height={18}
+                              style={{ width: 18, height: 18, objectFit: 'contain', display: 'block' }}
+                            />
+                          ) : (
+                            '+'
+                          )}
                         </Link>
                       )}
                       {modul.daftar && (
