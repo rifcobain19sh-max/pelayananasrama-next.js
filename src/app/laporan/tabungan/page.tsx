@@ -303,7 +303,7 @@ export default function LaporanTabungan() {
   useEffect(() => { loadLaporan() }, [loadLaporan])
 
   const loadSnapshot = useCallback(async () => {
-    if (!kodeAdmin || !canAccess) return
+    if (!kodeAdmin || !canAccess || !isCreator) return
     setLoadingSnapshot(true)
     try {
       const params = new URLSearchParams({ kodeAdmin, tahun: String(tahunSnapshot) })
@@ -315,7 +315,7 @@ export default function LaporanTabungan() {
       setSnapshot(null)
     }
     setLoadingSnapshot(false)
-  }, [kodeAdmin, canAccess, tahunSnapshot])
+  }, [kodeAdmin, canAccess, isCreator, tahunSnapshot])
 
   useEffect(() => { loadSnapshot() }, [loadSnapshot])
 
@@ -742,6 +742,7 @@ export default function LaporanTabungan() {
         </>
       )}
 
+      {isCreator && (
       <div className="card" style={{ marginBottom: 16 }}>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
@@ -797,6 +798,7 @@ export default function LaporanTabungan() {
           </div>
         </div>
       </div>
+      )}
 
       <div className="card">
         {loading && !data ? (
