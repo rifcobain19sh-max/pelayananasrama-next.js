@@ -51,6 +51,7 @@ const KATEGORI_MODUL: Record<string, string> = {
   'pendataan laundry': 'OPERASIONAL',
   'bakti lingkungan': 'OPERASIONAL',
   sarpra: 'OPERASIONAL',
+  tabungan: 'LAPORAN',
   'data log hapus': 'UTILITY',
 }
 
@@ -70,6 +71,7 @@ const URUTAN_MODUL: Record<string, number> = {
   'pendataan laundry': 40,
   'bakti lingkungan': 41,
   sarpra: 42,
+  tabungan: 30,
   andalan: 60,
   'master andalan': 60,
   mbt: 61,
@@ -101,6 +103,8 @@ type ModulSidebar = {
 }
 
 function namaModul(m: Menu) {
+  // Laporan dan Cadangan digabung jadi satu modul Tabungan di sidebar.
+  if (['LAPORAN_TABUNGAN', 'CADANGAN_TABUNGAN'].includes(m.KodeMenu.toUpperCase())) return 'Tabungan'
   // Daftar Izin menu tersendiri, namanya jangan dipotong jadi "Izin".
   if (m.KodeMenu.toUpperCase() === 'TRX_IZIN_DAFTAR') return 'Daftar Izin'
   const nama = m.NamaMenu.replace(/^(input|daftar)\s+/i, '').trim()
@@ -113,6 +117,9 @@ function jenisAksi(m: Menu): 'input' | 'daftar' | null {
   const kode = m.KodeMenu.toUpperCase()
   // Tiga menu izin masing-masing berdiri sendiri, tanpa tombol + / ☰.
   if (kode.startsWith('TRX_IZIN_')) return null
+  // Tabungan: slot daftar untuk laporan, slot input untuk tombol cadangan.
+  if (kode === 'LAPORAN_TABUNGAN') return 'daftar'
+  if (kode === 'CADANGAN_TABUNGAN') return 'input'
   if (nama.startsWith('input ') || route.endsWith('/input') || kode.includes('INPUT')) {
     return 'input'
   }
@@ -198,6 +205,7 @@ function ikonModul(nama: string, kode = '', route = '') {
   if (n.includes('gsb') || k === 'MASTER_GSB' || r.includes('master-gsb')) return '/icons/master-gsb.png'
   if (n === 'master ma' || k === 'MASTER_MA' || r.includes('master-ma')) return '/icons/master-ma.png'
   if (n === 'master mi' || k === 'MASTER_MI' || r.includes('master-mi')) return '/icons/master-mi.png'
+   if (n === 'tabungan' || k.includes('TABUNGAN') || r.includes('tabungan')) return '/icons/tabungan.png'
   if (n.includes('laporan') || k.includes('LAPORAN') || r.includes('laporan')) return '/icons/laporan-rekap.png'
   if (n.includes('master menu') || k === 'MASTER_MENU' || r.includes('master-menu')) return '/icons/master-menu.png'
   if (n.includes('akses level') || k.includes('AKSES_LEVEL') || r.includes('akses-level')) return '/icons/akses-level.png'
@@ -547,7 +555,10 @@ export default function Sidebar() {
           <div key={group.section}>
             <div className="sidebar-pro-section">{group.section}</div>
             {group.items.map((modul) => {
-              const menuUtama = modul.input || modul.daftar || modul.tunggal
+              const menuUtama =
+                modul.key === 'tabungan'
+                  ? modul.daftar || modul.input || modul.tunggal
+                  : modul.input || modul.daftar || modul.tunggal
               const aktif =
                 routeAktif(pathname, modul.input) ||
                 routeAktif(pathname, modul.daftar) ||
@@ -562,7 +573,15 @@ export default function Sidebar() {
                   <Link
                     href={menuUtama?.Route || '#'}
                     className="sidebar-pro-main"
-                    title={modul.input ? `Input ${modul.nama}` : modul.nama}
+                    title={
+                      modul.key === 'tabungan'
+                        ? menuUtama?.KodeMenu === 'CADANGAN_TABUNGAN'
+                          ? 'Cadangan Tabungan'
+                          : 'Laporan Tabungan'
+                        : modul.input
+                          ? `Input ${modul.nama}`
+                          : modul.nama
+                    }
                   >
                     <span className="sidebar-pro-icon">
                       {icon ? (
@@ -588,18 +607,22 @@ export default function Sidebar() {
                           className={`sidebar-pro-action ${
                             routeAktif(pathname, modul.input) ? 'active' : ''
                           }`}
-                          title={`Input ${modul.nama}`}
+                          title={modul.key === 'tabungan' ? 'Cadangan Tabungan' : `Input ${modul.nama}`}
                         >
-                          +
+                          {modul.key === 'tabungan' ? '⚙' : '+'}
                         </Link>
                       )}
                       {modul.daftar && (
                         <Link
                           href={modul.daftar.Route}
                           className={`sidebar-pro-action ${
-                            routeAktif(pathname, modul.daftar) ? 'active' : ''
+                            (modul.key === 'tabungan'
+                              ? pathname === modul.daftar?.Route
+                              : routeAktif(pathname, modul.daftar))
+                              ? 'active'
+                              : ''
                           }`}
-                          title={`Daftar ${modul.nama}`}
+                          title={modul.key === 'tabungan' ? 'Laporan Tabungan' : `Daftar ${modul.nama}`}
                         >
                           ☰
                         </Link>
