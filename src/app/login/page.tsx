@@ -70,7 +70,10 @@ export default function LoginPage() {
       <div className="login-wrap">
         {/* KIRI - BRANDING */}
         <div className="login-left">
-          <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: 2, color: '#5EEAD4', marginBottom: 8 }}>APLIKASI PELAYANAN ASRAMA</div>
+          <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: 2, color: '#5EEAD4', marginBottom: 8 }}>
+            APLIKASI PELAYANAN ASRAMA{' '}
+            <span style={{ color: '#fbbf24' }}>2027</span>
+          </div>
           <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: 3, color: '#FDE68A', marginBottom: 20 }}>MA'HAD AL-ZAYTUN</div>
           <div className="login-left-title" style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.2 }}>Selamat Datang,<br />Pembimbing Asrama</div>
           <div className="login-desc" style={{ fontSize: 17, lineHeight: 1.7, color: '#CBD5E1', marginTop: 18, maxWidth: 520 }}>

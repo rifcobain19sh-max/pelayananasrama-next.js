@@ -66,7 +66,8 @@ export default function Topbar(props: TopbarProps) {
     className="topbar-title"
     style={{ fontSize: 13.5, letterSpacing: -0.2, lineHeight: 1.1, fontWeight: 800, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
   >
-    Aplikasi Pelayanan Asrama
+    Aplikasi Pelayanan Asrama{' '}
+    <span style={{ color: '#E7C873' }}>2027</span>
   </div>
   <div style={{ marginTop: 2, fontSize: 10, fontWeight: 700, letterSpacing: 0.8, color: '#E7C873', whiteSpace: 'nowrap' }}>
     MA&apos;HAD AL-ZAYTUN

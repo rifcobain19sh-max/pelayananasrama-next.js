@@ -530,7 +530,10 @@ export default function Sidebar() {
   />
 </div>
         <div>
-          <div className="sidebar-pro-brand-title">Aplikasi Pelayanan Asrama</div>
+          <div className="sidebar-pro-brand-title">
+            Aplikasi Pelayanan Asrama{' '}
+            <span style={{ color: '#fbbf24' }}>2027</span>
+          </div>
           <div className="sidebar-pro-brand-subtitle">Ma&apos;had Al-Zaytun</div>
         </div>
       </div>
