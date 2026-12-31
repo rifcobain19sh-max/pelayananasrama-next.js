@@ -81,6 +81,26 @@ type Ringkasan = {
   totalMaksimal: number
   totalRealisasi: number
 }
+type ExportRow = {
+  idBelanja: string
+  noDaftar: string
+  tanggal: string
+  jenisUnit: string
+  labelUnit: string
+  asrama: string
+  kamar: string
+  namaWaliKamar: string | null
+  statusDaftar: string
+  idDetail: string
+  noinduk: string
+  nama: string
+  tingkat: string
+  kelas: string
+  maksimalBelanja: number
+  jumlahRealisasi: number | null
+  statusDetail: string
+  keterangan: string | null
+}
 
 type FormRealisasi = Record<string, { statusDetail: string; jumlah: string; keterangan: string }>
 
@@ -176,6 +196,7 @@ export default function DaftarBelanjaPU() {
   const [konfirmasiBatal, setKonfirmasiBatal] = useState(false)
   const [savingRealisasi, setSavingRealisasi] = useState(false)
   const [savingBatal, setSavingBatal] = useState(false)
+    const [exporting, setExporting] = useState(false)
   const [toast, setToast] = useState<ToastData | null>(null)
 
   const kodeAdmin = admin?.KodeAdmin || admin?.Username || ''
@@ -272,6 +293,183 @@ export default function DaftarBelanjaPU() {
     setAppliedSearch('')
     setPage(1)
     setReloadKey((k) => k + 1)
+  }
+  async function exportExcel() {
+    if (!kodeAdmin || exporting) return
+    if (tanggalDari && tanggalSampai && tanggalDari > tanggalSampai) {
+      tampilToast('error', 'Tanggal dari tidak boleh lewat tanggal sampai.')
+      return
+    }
+    setExporting(true)
+    try {
+      const params = new URLSearchParams({ kodeAdmin, tanggalDari, tanggalSampai })
+      if (jenisUnit) params.set('jenisUnit', jenisUnit)
+      if (asrama) params.set('asrama', asrama)
+      if (status) params.set('status', status)
+      if (appliedKamar) params.set('kamar', appliedKamar)
+      if (appliedSearch) params.set('search', appliedSearch)
+
+      const r = await fetch(`${API}/api/belanja-pu/export?${params.toString()}`)
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.error || 'Gagal mengambil data export belanja')
+      const rows: ExportRow[] = d.data || []
+      if (rows.length === 0) {
+        tampilToast('error', 'Tidak ada data belanja pada filter ini untuk diexport.')
+        return
+      }
+
+      const ExcelJS = (await import('exceljs')).default
+      const workbook = new ExcelJS.Workbook()
+      workbook.creator = 'Pelayanan Asrama'
+      const ws = workbook.addWorksheet('Belanja PU')
+      ws.pageSetup = {
+        orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+      }
+      ws.pageSetup.margins = { left: 0.25, right: 0.25, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }
+      ws.pageSetup.printTitlesRow = '1:6'
+      ws.headerFooter.oddFooter = '&C&9Halaman &P dari &N'
+      ws.columns = [6, 12, 24, 12, 15, 9, 24, 15, 38, 10, 12, 16, 16, 13, 13, 28]
+        .map((width) => ({ width }))
+
+      const labelUnit = UNIT_OPTIONS.find((u) => u.nilai === jenisUnit)?.label || 'Semua Unit'
+      const periode = tanggalDari === tanggalSampai
+        ? formatTanggal(tanggalDari)
+        : `${formatTanggal(tanggalDari)} s.d. ${formatTanggal(tanggalSampai)}`
+      const infoFilter = [
+        `Periode ${periode}`,
+        labelUnit,
+        asrama || 'Semua Asrama',
+        status || 'Semua Status',
+        ...(appliedKamar ? [`Kamar ${appliedKamar}`] : []),
+        ...(appliedSearch ? [`Cari "${appliedSearch}"`] : []),
+      ].join(' • ')
+
+      const kop: Array<[number, string, number, boolean, string]> = [
+        [1, "MA'HAD AL-ZAYTUN", 14, true, 'FF0F172A'],
+        [2, 'PELAYANAN ASRAMA', 10, true, 'FF475569'],
+        [3, 'Rekap Belanja Pelayanan Umum', 12, true, 'FF0F172A'],
+        [4, infoFilter, 10, false, 'FF64748B'],
+      ]
+      kop.forEach(([nomorBaris, teks, ukuran, tebal, warna]) => {
+        ws.mergeCells(`A${nomorBaris}:P${nomorBaris}`)
+        const sel = ws.getCell(`A${nomorBaris}`)
+        sel.value = teks
+        sel.font = { name: 'Calibri', size: ukuran, bold: tebal, color: { argb: warna } }
+        sel.alignment = { horizontal: 'center', vertical: 'middle' }
+        ws.getRow(nomorBaris).height = nomorBaris === 1 ? 22 : 17
+      })
+      ws.getRow(5).height = 6
+
+      const garis = { style: 'thin', color: { argb: 'FFBFC9D9' } } as const
+      const border = { top: garis, left: garis, bottom: garis, right: garis }
+      const judulKolom = [
+        'No', 'Tanggal', 'No Daftar', 'Unit', 'Asrama', 'Kamar', 'Wali Kamar', 'No Induk',
+        'Nama Pelajar', 'Tingkat', 'Kelas', 'Maksimal Belanja', 'Jumlah Realisasi',
+        'Status Daftar', 'Status Pelajar', 'Keterangan',
+      ]
+      const barisHeader = ws.getRow(6)
+      barisHeader.values = judulKolom
+      barisHeader.height = 32
+      barisHeader.eachCell((sel) => {
+        sel.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } }
+        sel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F3864' } }
+        sel.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+        sel.border = border
+      })
+
+      const kolomTengah = [1, 2, 4, 6, 8, 10, 11, 14, 15]
+      const kolomAngka = [12, 13]
+      const kolomBungkus = [7, 9, 16]
+      rows.forEach((row, i) => {
+        const batal = row.statusDaftar === 'Batal'
+        const baris = ws.getRow(7 + i)
+        baris.values = [
+          i + 1, formatTanggal(row.tanggal), row.noDaftar, row.labelUnit, row.asrama,
+          row.kamar, row.namaWaliKamar || '-', row.noinduk, row.nama, row.tingkat,
+          row.kelas, row.maksimalBelanja, row.jumlahRealisasi, row.statusDaftar,
+          row.statusDetail, row.keterangan || '',
+        ]
+        baris.height = 18
+        baris.eachCell({ includeEmpty: true }, (sel, kolom) => {
+          sel.font = {
+            name: 'Calibri', size: 10, italic: batal,
+            strike: batal && kolomAngka.includes(kolom),
+            color: { argb: batal ? 'FF94A3B8' : 'FF0F172A' },
+          }
+          if (i % 2 === 1) {
+            sel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } }
+          }
+          sel.alignment = {
+            horizontal: kolomAngka.includes(kolom)
+              ? 'right'
+              : kolomTengah.includes(kolom) ? 'center' : 'left',
+            vertical: 'middle',
+            wrapText: kolomBungkus.includes(kolom),
+          }
+          sel.border = border
+          if (kolomAngka.includes(kolom)) sel.numFmt = '#,##0'
+          if (kolom === 8) sel.numFmt = '@'
+        })
+      })
+
+      const barisAkhirData = 6 + rows.length
+      const barisTotal = barisAkhirData + 1
+      ws.mergeCells(`A${barisTotal}:K${barisTotal}`)
+      ws.getCell(`A${barisTotal}`).value = 'TOTAL (tanpa Batal)'
+      ws.getCell(`L${barisTotal}`).value = {
+        formula: `SUMIF($N$7:$N$${barisAkhirData},"<>Batal",$L$7:$L$${barisAkhirData})`,
+      }
+      ws.getCell(`M${barisTotal}`).value = {
+        formula: `SUMIF($N$7:$N$${barisAkhirData},"<>Batal",$M$7:$M$${barisAkhirData})`,
+      }
+      ws.getRow(barisTotal).height = 20
+      for (let kolom = 1; kolom <= 16; kolom++) {
+        const sel = ws.getCell(barisTotal, kolom)
+        sel.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } }
+        sel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8EDF3' } }
+        sel.alignment = {
+          horizontal: kolom === 1 ? 'right' : kolomAngka.includes(kolom) ? 'right' : 'left',
+          vertical: 'middle',
+        }
+        sel.border = border
+        if (kolomAngka.includes(kolom)) sel.numFmt = '#,##0'
+      }
+
+      ws.autoFilter = `A6:P${barisAkhirData}`
+      ws.views = [{ state: 'frozen', ySplit: 6 }]
+      ws.pageSetup.printArea = `A1:P${barisTotal}`
+
+      const namaFile = [
+        'Rekap Belanja PU',
+        tanggalDari === tanggalSampai ? tanggalDari : `${tanggalDari} sd ${tanggalSampai}`,
+        ...(jenisUnit ? [labelUnit] : []),
+        ...(asrama ? [asrama] : []),
+        ...(status ? [status] : []),
+      ].join(' ').replace(/[/\\:*?"<>|]/g, '-')
+
+      const buffer = await workbook.xlsx.writeBuffer()
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${namaFile}.xlsx`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+
+      if (d.terpotong) {
+        tampilToast('error', 'Data terpotong di 10.000 baris. Persempit periode atau filter, lalu export lagi.')
+      } else {
+        tampilToast('sukses', `Export Excel selesai: ${rows.length.toLocaleString('id-ID')} baris pelajar.`)
+      }
+    } catch (e: any) {
+      tampilToast('error', e.message || 'Gagal membuat file Excel')
+    } finally {
+      setExporting(false)
+    }
   }
 
   function siapkanForm(d: DetailBelanja) {
@@ -738,6 +936,10 @@ export default function DaftarBelanjaPU() {
             style={{ background: '#fff', border: '1px solid #CBD5E1', color: '#334155' }}>
             Reset Hari Ini
           </button>
+                    <button className="btn" onClick={exportExcel} disabled={loading || exporting}
+            style={{ background: '#15803D', border: '1px solid #15803D', color: '#fff' }}>
+            {exporting ? 'Membuat Excel...' : 'Export Excel'}
+          </button>
           <span style={{ fontSize: 12.5, color: '#64748B' }}>
             Periode {formatTanggal(tanggalDari)} sampai {formatTanggal(tanggalSampai)}
           </span>
@@ -949,7 +1151,12 @@ export default function DaftarBelanjaPU() {
                     </div>
                   )}
                 </div>
-
+                {canEditRealisasi && (
+                  <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#64748B' }}>
+                    Isi <b>Jumlah Realisasi</b> dengan angka belanja sebenarnya.
+                    Kolom <b>Keterangan</b> hanya untuk catatan, bukan angka.
+                  </p>
+                )}
                 <div className="table-wrap" style={{ marginTop: 12 }}>
                   <table className="table-admin" style={{ minWidth: 1050 }}>
                     <thead>
