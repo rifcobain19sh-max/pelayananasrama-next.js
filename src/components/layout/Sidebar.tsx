@@ -214,6 +214,7 @@ function ikonModul(nama: string, kode = '', route = '') {
   if (n.includes('log out') || n.includes('logout') || k.includes('LOGOUT') || r.includes('logout')) return '/icons/log-out.png'
   if (n === 'login' || k.includes('LOGIN') || r === '/login') return '/icons/login.png'
   if (n.includes('keluar') || k.includes('KELUAR') || r.includes('keluar')) return '/icons/keluar.png'
+    if (n.includes('belanja') || n.includes('pelayanan umum') || k.includes('BELANJA_PU') || r.includes('pelayanan-umum')) return '/icons/pelayanan-umum.png'
   if (n.includes('titipan uang') || r.includes('titipan-uang')) return '/icons/titipan-uang.png'
   if (n.includes('titipan barang') || r.includes('titipan-barang')) return '/icons/titipan-barang.png'
   if (n.includes('kesehatan') || r.includes('kesehatan')) return '/icons/kesehatan.png'
