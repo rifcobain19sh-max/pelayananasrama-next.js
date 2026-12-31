@@ -61,12 +61,14 @@ function formatAngka(nilai: number | null | undefined) {
 
 function formatRupiah(nilai: number | null | undefined) {
   if (nilai === null || nilai === undefined) return '-'
+  const angka = Number(nilai) || 0
+  const adaSen = Math.abs(angka - Math.round(angka)) > 0.000001
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
-    minimumFractionDigits: 0,
+    minimumFractionDigits: adaSen ? 2 : 0,
     maximumFractionDigits: 2,
-  }).format(Number(nilai) || 0)
+  }).format(angka)
 }
 
 function formatTanggalWaktu(iso: string | null | undefined) {
