@@ -233,7 +233,9 @@ export default function LaporanTabungan() {
   const [errorMutasi, setErrorMutasi] = useState('')
 
   const aksesHalaman = useAksesMenu('LAPORAN_TABUNGAN')
+  const aksesCadangan = useAksesMenu('CADANGAN_TABUNGAN')
   const canAccess = aksesHalaman === 'boleh'
+  const bolehCadangan = aksesCadangan === 'boleh'
   const isCreator = levelLogin.toUpperCase() === 'CREATOR'
   const asramaTerkunci = !isCreator && !!asramaLogin && asramaLogin !== 'Semua'
 
@@ -685,7 +687,9 @@ export default function LaporanTabungan() {
           <button className="btn btn-navy" onClick={exportExcel} disabled={exporting || loading}>
             {exporting ? 'Membuat Excel...' : 'Export Excel'}
           </button>
-          <Link className="btn btn-outline" href="/laporan/tabungan/cadangan">Atur Cadangan</Link>
+          {bolehCadangan && (
+            <Link className="btn btn-outline" href="/laporan/tabungan/cadangan">Atur Cadangan</Link>
+          )}
           <span style={{ color: '#6B7280', fontSize: 12.5 }}>
             Periode {formatPeriode(data?.periode)} | Sumber saldo awal: {data?.sumberSaldoAwal || '-'}
           </span>
