@@ -141,6 +141,9 @@ function gayaStatus(status: string): CSSProperties {
 function gayaUnit(jenisUnit: string): CSSProperties {
   if (jenisUnit === 'KANTIN') return { background: '#FFEDD5', color: '#9A3412' }
   if (jenisUnit === 'CAFE_KITA') return { background: '#EDE9FE', color: '#5B21B6' }
+  if (jenisUnit === 'BARBERSHOP') return { background: '#E0F2FE', color: '#075985' }
+  if (jenisUnit === 'KITCHEN') return { background: '#FEF3C7', color: '#92400E' }
+  if (jenisUnit === 'GARMENT') return { background: '#FCE7F3', color: '#9D174D' }
   return { background: '#DBEAFE', color: '#1E40AF' }
 }
 
@@ -876,7 +879,7 @@ export default function DaftarBelanjaPU() {
         )}
       </div>
       <p style={{ color: '#6B7280', fontSize: 13.5, margin: '8px 0 16px' }}>
-        Daftar belanja Toko, Kantin, dan Cafe Kita per kamar. Buka Detail untuk mengisi realisasi,
+        Daftar belanja Toko, Kantin, Cafe Kita, Barbershop, Kitchen, dan Garment per kamar. Buka Detail untuk mengisi realisasi,
         koreksi, atau membatalkan daftar.
         {asramaTerkunci ? ` Kamu hanya melihat asrama ${asramaLogin}.` : ''}
       </p>
