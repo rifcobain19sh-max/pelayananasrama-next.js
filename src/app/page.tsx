@@ -35,6 +35,7 @@ const MODUL_AKSI = [
   { key: 'kembaliLaundry', label: 'Kembali Laundry', warna: '#0E7490', icon: '/icons/laundry.png', cocok: ['kembali-laundry'], input: '/kembali-laundry/input', labelAksi: 'Input', tunggal: false },
   { key: 'bakti', label: 'Bakti Lingkungan', warna: '#65A30D', icon: '/icons/bakti-lingkungan.png', cocok: ['bakti-lingkungan'], input: '/bakti-lingkungan/input', labelAksi: 'Input', tunggal: false },
   { key: 'sarpra', label: 'SARPRA', warna: '#155E75', icon: '/icons/sarpra.png', cocok: ['sarpra'], input: '/sarpra/input', labelAksi: 'Input', tunggal: false },
+  { key: 'belanjaPU', label: 'Belanja PU', warna: '#DB2777', icon: '/icons/pelayanan-umum.png', cocok: ['pelayanan-umum/belanja'], input: '/pelayanan-umum/belanja/input', labelAksi: 'Input', tunggal: false },
   { key: 'masterBiodata', label: 'Master Biodata', warna: '#1E3A8A', icon: '/icons/master-biodata.png', cocok: ['biodata'], input: '/biodata/daftar', labelAksi: 'Lihat', tunggal: true },
   { key: 'logHapus', label: 'Log Hapus', warna: '#991B1B', icon: '/icons/log-hapus.png', cocok: ['log-hapus'], input: '/log-hapus', labelAksi: 'Lihat', tunggal: true },
 ]
