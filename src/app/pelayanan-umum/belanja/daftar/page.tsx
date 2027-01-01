@@ -163,7 +163,11 @@ function Info({ label, nilai }: { label: string; nilai: string }) {
     </div>
   )
 }
-
+function ukuranFontNama(nama: any) {
+  const panjang = String(nama || '').trim().length
+  if (!panjang) return 9
+  return Math.max(5.5, Math.min(9, 210 / panjang))
+}
 export default function DaftarBelanjaPU() {
   const aksesHalaman = useAksesMenu('TRX_BELANJA_PU_DAFTAR')
   const aksesInput = useAksesMenu('TRX_BELANJA_PU')
@@ -700,6 +704,7 @@ export default function DaftarBelanjaPU() {
     const namaMudabbir = detail.mudabbir?.nama
       ? `(${escapeHtml(detail.mudabbir.nama)})`
       : '(....................................)'
+    const ukuranNamaMudabbir = ukuranFontNama(detail.mudabbir?.nama ? `(${detail.mudabbir.nama})` : '')
     const html = `<!doctype html>
 <html>
 <head>
@@ -731,7 +736,7 @@ export default function DaftarBelanjaPU() {
   .catatan { margin-top: 2mm; font-size: 8.5pt; }
   .alasan { margin-top: 2mm; border: 0.6pt solid #b91c1c; color: #991b1b; padding: 1.5mm 2mm; font-size: 8.5pt; }
   .ttd-tanggal { text-align: right; margin-top: 5mm; font-size: 9pt; }
-  .ttd { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; margin-top: 2mm; text-align: center; font-size: 9pt; page-break-inside: avoid; }
+  .ttd { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4mm; margin-top: 2mm; text-align: center; font-size: 9pt; page-break-inside: avoid; }
   .ruang { height: 16mm; }
   .nama-ttd { font-weight: 700; }
   .footer { margin-top: 4mm; font-size: 7pt; color: #777; text-align: center; }
@@ -798,7 +803,7 @@ export default function DaftarBelanjaPU() {
     <div>
       <div>${escapeHtml(labelMudabbir)}</div>
       <div class="ruang"></div>
-      <div class="nama-ttd">${namaMudabbir}</div>
+      <div class="nama-ttd" style="white-space:nowrap;overflow:hidden;font-size:${ukuranNamaMudabbir}pt">${namaMudabbir}</div>
     </div>
   </div>
   <div class="footer">Dicetak dari Pelayanan Asrama oleh ${escapeHtml(namaPencetak)} • ${escapeHtml(detail.noDaftar)}</div>
