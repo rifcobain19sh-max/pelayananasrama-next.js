@@ -11,6 +11,9 @@ const UNIT_OPTIONS = [
   { nilai: 'TOKO', label: 'Toko' },
   { nilai: 'KANTIN', label: 'Kantin' },
   { nilai: 'CAFE_KITA', label: 'Cafe Kita' },
+  { nilai: 'BARBERSHOP', label: 'Barbershop' },
+  { nilai: 'KITCHEN', label: 'Kitchen' },
+  { nilai: 'GARMENT', label: 'Garment' },
 ]
 
 type Header = {

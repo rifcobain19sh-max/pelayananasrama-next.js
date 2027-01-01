@@ -201,7 +201,7 @@ export default function InputBelanjaPU() {
 
   async function muatIsiKamar(scroll = true) {
     if (!jenisUnit) {
-      tampilToast('error', 'Pilih unit dulu: Toko, Kantin, atau Cafe Kita.')
+      tampilToast('error', 'Pilih unit dulu: Toko, Kantin, Cafe Kita, Barbershop, Kitchen, atau Garment.')
       return
     }
     if (!asrama || !kamar) {
@@ -333,7 +333,7 @@ export default function InputBelanjaPU() {
       <Toast toast={toast} onTutup={() => setToast(null)} />
       <h1 className="page-title">Input Belanja Pelayanan Umum</h1>
       <p style={{ color: '#6B7280', fontSize: 13.5, margin: '0 0 16px' }}>
-        Buat daftar belanja per kamar untuk Toko, Kantin, atau Cafe Kita. Nominal tiap pelajar tidak boleh
+        Buat daftar belanja per kamar untuk Toko, Kantin, Cafe Kita, Barbershop, Kitchen, atau Garment. Nominal tiap pelajar tidak boleh
         melebihi sisa boleh setelah cadangan dan daftar lain pada tanggal yang sama.
         {admin ? ` Petugas: ${admin.NamaAdmin || admin.namaAdmin || kodeAdmin} - ${admin.LevelAdmin || admin.levelAdmin || ''} - ${asramaLogin || ''}.` : ''}
       </p>
