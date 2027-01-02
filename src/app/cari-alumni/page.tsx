@@ -317,24 +317,51 @@ function badgeStatusStyle(statusLabel: string): CSSProperties {
   }
 }
 
-function AvatarInisial({ nama, ukuran }: { nama: string | null; ukuran: number }) {
+function FotoAlumni({ nama, ukuran, src }: { nama: string | null; ukuran: number; src: string }) {
+  const [gagal, setGagal] = useState(false)
+
+  useEffect(() => {
+    setGagal(false)
+  }, [src])
+
+  if (!src || gagal) {
+    return (
+      <div
+        style={{
+          width: ukuran,
+          height: ukuran,
+          flex: `0 0 ${ukuran}px`,
+          display: 'grid',
+          placeItems: 'center',
+          borderRadius: Math.round(ukuran / 4),
+          background: '#e0f2fe',
+          color: '#075985',
+          fontSize: Math.round(ukuran / 2.4),
+          fontWeight: 900,
+        }}
+      >
+        {String(nama || '?').trim().charAt(0).toUpperCase() || '?'}
+      </div>
+    )
+  }
+
   return (
-    <div
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={nama || 'Foto alumni'}
+      loading="lazy"
+      onError={() => setGagal(true)}
       style={{
         width: ukuran,
         height: ukuran,
         flex: `0 0 ${ukuran}px`,
-        display: 'grid',
-        placeItems: 'center',
+        objectFit: 'cover',
+        objectPosition: 'top',
         borderRadius: Math.round(ukuran / 4),
-        background: '#e0f2fe',
-        color: '#075985',
-        fontSize: Math.round(ukuran / 2.4),
-        fontWeight: 900,
+        background: '#e2e8f0',
       }}
-    >
-      {String(nama || '?').trim().charAt(0).toUpperCase() || '?'}
-    </div>
+    />
   )
 }
 
@@ -590,7 +617,11 @@ export default function CariAlumniPage() {
                 }}
               >
                 <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                  <AvatarInisial nama={orang.nama} ukuran={52} />
+<FotoAlumni
+  nama={orang.nama}
+  ukuran={52}
+  src={orang.adaFoto ? `${API}/api/cari-alumni/foto?kodeAdmin=${encodeURIComponent(kodeAdmin)}&noinduk=${encodeURIComponent(orang.noinduk)}&ukuran=kecil` : ''}
+/>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 900, color: '#0f172a', fontSize: 15 }}>
@@ -631,7 +662,11 @@ export default function CariAlumniPage() {
           {detail && (
             <>
               <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                <AvatarInisial nama={detail.Nama} ukuran={84} />
+<FotoAlumni
+  nama={detail.Nama}
+  ukuran={84}
+  src={detail.adaFoto ? `${API}/api/cari-alumni/foto?kodeAdmin=${encodeURIComponent(kodeAdmin)}&noinduk=${encodeURIComponent(String(detail.Noinduk || ''))}&ukuran=detail` : ''}
+/>
                 <div style={{ flex: '1 1 320px', minWidth: 0 }}>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                     <h2 style={{ margin: 0, fontSize: 22, color: '#0f172a' }}>{detail.Nama || '-'}</h2>
