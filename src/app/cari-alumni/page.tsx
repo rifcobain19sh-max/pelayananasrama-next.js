@@ -23,6 +23,7 @@ type AlumniRingkas = {
   tingkatTerakhir: string | null
   semesterTerakhir: string | null
   kodeKelasTerakhir: string | null
+  namaKelasTerakhir: string | null
   statusLabel: string
 }
 
@@ -70,12 +71,12 @@ const SECTIONS: SectionDef[] = [
       f('Tempat Lahir', 'TempatL'),
       ft('Tanggal Lahir', 'TglL'),
       f('Agama', 'AgamaNama', 'Agama'),
-      f('Golongan Darah', 'goldarah'),
-      f('Rhesus Darah', 'rhdarah'),
+      f('Golongan Darah', 'GoldarahNama', 'goldarah'),
+      f('Rhesus Darah', 'RhesusNama', 'rhdarah'),
       f('NIK', 'NIK'),
       f('No. KK', 'NKK'),
-      f('Warga Negara', 'warganegara'),
-      f('Negara', 'Negara'),
+      f('Warga Negara', 'WargaNegaraNama', 'warganegara'),
+      f('Negara', 'NegaraNama', 'Negara'),
       f('Saudara Kandung', 'Saudarakandung'),
       f('Saudara Tiri', 'SaudaraTiri'),
       f('Anak ke (Ayah dan Ibu)', 'Anakkeai'),
@@ -88,7 +89,7 @@ const SECTIONS: SectionDef[] = [
       f('Tahun Terakhir', 'tahunTerakhir'),
       f('Tingkat Terakhir', 'tingkatTerakhir'),
       f('Semester Terakhir', 'semesterTerakhir'),
-      f('Kode Kelas Terakhir', 'kodeKelasTerakhir'),
+      f('Kelas Terakhir', 'namaKelasTerakhir', 'kodeKelasTerakhir'),
       f('Tingkat di Data Induk', 'tingkat'),
       f('Semester di Data Induk', 'semester'),
       f('Stats', 'stats'),
@@ -106,13 +107,13 @@ const SECTIONS: SectionDef[] = [
       f('Kabupaten/Kota', 'KabupatenNama', 'Kabupaten'),
       f('Propinsi', 'PropinsiNama', 'Propinsi'),
       f('Kode Pos', 'Kodepos'),
-      f('Negara', 'Negara'),
+      f('Negara', 'NegaraNama', 'Negara'),
     ],
   },
   {
     judul: 'Asal Sekolah',
     fields: [
-      f('Jenis Asal Sekolah', 'JenisAsalSekolah_lama', 'JenisAsalSekolah'),
+      f('Jenis Asal Sekolah', 'JenisAsalSekolahNama', 'JenisAsalSekolah_lama', 'JenisAsalSekolah'),
       f('Nama Sekolah Asal', 'Asalsekolah'),
       f('Alamat Sekolah Asal', 'Alamatasalseko'),
       f('NPSN', 'NPSN'),
@@ -120,8 +121,8 @@ const SECTIONS: SectionDef[] = [
       f('Tahun STTB/Ijazah', 'ThSTTB'),
       f('Jumlah Nilai STTB', 'JumnilSTTB'),
       f('Rata-rata STTB', 'RataSTTB'),
-      f('PAUD', 'PAUD'),
-      f('TK/RA', 'TK_RA'),
+      fb('PAUD', 'PAUD'),
+      fb('TK/RA', 'TK_RA'),
     ],
   },
   {
@@ -135,14 +136,14 @@ const SECTIONS: SectionDef[] = [
       f('Tempat Lahir', 'TempatLA'),
       ft('Tanggal Lahir', 'TglLA'),
       f('Agama', 'AgamaANama', 'AgamaA'),
-      f('Status', 'StatusA'),
+      f('Status', 'StatusANama', 'StatusA'),
       f('Daerah Asal', 'DaerahA'),
-      f('Warga Negara', 'WNAyah'),
-      f('Pendidikan', 'PendidikanA_lama', 'PendidikanA'),
-      f('Pekerjaan', 'PekerjaanA_lama', 'PekerjaanA'),
+      f('Warga Negara', 'WNAyahNama', 'WNAyah'),
+      f('Pendidikan', 'PendidikanANama', 'PendidikanALamaNama', 'PendidikanA_lama', 'PendidikanA'),
+      f('Pekerjaan', 'PekerjaanANama', 'PekerjaanALamaNama', 'PekerjaanA_lama', 'PekerjaanA'),
       f('Jabatan', 'jabatanA'),
       f('Instansi', 'instansiA'),
-      f('Penghasilan', 'penghasilanA_lama', 'penghasilanA'),
+      f('Penghasilan', 'PenghasilanANama', 'penghasilanA_lama', 'penghasilanA'),
       f('Organisasi', 'Orgayah'),
       f('Jabatan Organisasi Masyarakat', 'jabormasA'),
       f('Alamat', 'AlamatA'),
@@ -151,7 +152,7 @@ const SECTIONS: SectionDef[] = [
       f('Kabupaten/Kota', 'KabupatenANama', 'KabupatenA'),
       f('Propinsi', 'PropinsiANama', 'PropinsiA'),
       f('Kode Pos', 'KodeposA'),
-      f('Negara', 'NegaraA'),
+      f('Negara', 'NegaraANama', 'NegaraA'),
       f('Telepon', 'TelponA'),
       f('Telepon Lain', 'TelponLainA'),
       f('Email', 'EmailA'),
@@ -167,14 +168,14 @@ const SECTIONS: SectionDef[] = [
       f('Tempat Lahir', 'TempatLI'),
       ft('Tanggal Lahir', 'TglLI'),
       f('Agama', 'AgamaINama', 'AgamaI'),
-      f('Status', 'StatusI'),
+      f('Status', 'StatusINama', 'StatusI'),
       f('Daerah Asal', 'DaerahI'),
-      f('Warga Negara', 'WNIbu'),
-      f('Pendidikan', 'PendidikanI_lama', 'PendidikanI'),
-      f('Pekerjaan', 'PekerjaanI_lama', 'PekerjaanI'),
+      f('Warga Negara', 'WNIbuNama', 'WNIbu'),
+      f('Pendidikan', 'PendidikanINama', 'PendidikanILamaNama', 'PendidikanI_lama', 'PendidikanI'),
+      f('Pekerjaan', 'PekerjaanINama', 'PekerjaanILamaNama', 'PekerjaanI_lama', 'PekerjaanI'),
       f('Jabatan', 'jabatanI'),
       f('Instansi', 'instansiI'),
-      f('Penghasilan', 'penghasilanI_lama', 'penghasilanI'),
+      f('Penghasilan', 'PenghasilanINama', 'penghasilanI_lama', 'penghasilanI'),
       f('Organisasi', 'OrgIbu'),
       f('Jabatan Organisasi Masyarakat', 'jabormasI'),
       f('Alamat', 'AlamatI'),
@@ -183,7 +184,7 @@ const SECTIONS: SectionDef[] = [
       f('Kabupaten/Kota', 'KabupatenINama', 'KabupatenI'),
       f('Propinsi', 'PropinsiINama', 'PropinsiI'),
       f('Kode Pos', 'KodeposI'),
-      f('Negara', 'NegaraI'),
+      f('Negara', 'NegaraINama', 'NegaraI'),
       f('Telepon', 'TelponI'),
       f('Telepon Lain', 'TelponLainI'),
       f('Email', 'EmailI'),
@@ -193,8 +194,9 @@ const SECTIONS: SectionDef[] = [
     judul: 'Orang Tua dan Koordinator',
     fields: [
       f('No. Induk Orang Tua', 'Noinduk_ortu'),
+      f('Nama Koordinator', 'KoordinatorNama', 'nmkoorperson'),
+      f('Pimpinan Koordinator', 'KoordinatorPimpinan'),
       f('Kode Koordinator', 'kdkoor'),
-      f('Nama Koordinator', 'nmkoorperson'),
       f('Koordinator Kabupaten', 'Korkab'),
       f('Koordinator 1', 'koordinator1'),
       f('Koordinator 2', 'koordinator2'),
@@ -204,9 +206,9 @@ const SECTIONS: SectionDef[] = [
   {
     judul: 'Riwayat Sebelum Masuk dan Kuesioner',
     fields: [
-      f('Cita-cita', 'cita2_lama', 'id_cita_cita'),
-      f('Hobi', 'hobi_lama', 'id_hobi'),
-      f('Pernah Sekolah', 'pernahsekolah'),
+      f('Cita-cita', 'CitaNama', 'cita2_lama', 'id_cita_cita'),
+      f('Hobi', 'HobiNama', 'hobi_lama', 'id_hobi'),
+      f('Pernah Sekolah', 'PernahSekolahNama', 'pernahsekolah'),
       f('Pernah Kelas', 'pernahkelas'),
       f('Nama Sekolah/Pondok Sebelumnya', 'namasekolahpernah'),
       f('Alamat Pondok Sebelumnya', 'alamatpondok'),
@@ -233,26 +235,26 @@ const SECTIONS: SectionDef[] = [
       f('Rencana', 'Rencana'),
       f('Rencana Bulan', 'rencanabulan'),
       f('Rencana Hari', 'rencanahari'),
-      f('Tahudari', 'Tahudari'),
-      ...[1, 2, 3, 4, 5, 6].map((n) => f(`Tahudari ${n}`, `Tahudari${n}`)),
-      f('Kemauan', 'Kemauan'),
-      ...[1, 2, 3, 4, 5, 6].map((n) => f(`Kemauan ${n}`, `Kemauan${n}`)),
-      f('Besardi', 'Besardi'),
-      ...[1, 2, 3, 4, 5, 6].map((n) => f(`Besardi ${n}`, `Besardi${n}`)),
-      ...[1, 2, 3, 4, 5, 6].map((n) => f(`Tinggaldi ${n}`, `Tinggaldi${n}`)),
-      f('Lingkungan', 'lingkungan'),
-      ...[1, 2, 3, 4, 5, 6].map((n) => f(`Lingkungan ${n}`, `lingkungan${n}`)),
+      f('Tahudari', 'TahudariNama', 'Tahudari'),
+      ...[1, 2, 3, 4, 5, 6].map((n) => fb(`Tahudari ${n}`, `Tahudari${n}`)),
+      f('Kemauan', 'KemauanNama', 'Kemauan'),
+      ...[1, 2, 3, 4, 5, 6].map((n) => fb(`Kemauan ${n}`, `Kemauan${n}`)),
+      f('Besardi', 'BesardiNama', 'Besardi'),
+      ...[1, 2, 3, 4, 5, 6].map((n) => fb(`Besardi ${n}`, `Besardi${n}`)),
+      ...[1, 2, 3, 4, 5, 6].map((n) => fb(`Tinggaldi ${n}`, `Tinggaldi${n}`)),
+      f('Lingkungan', 'LingkunganNama', 'lingkungan'),
+      ...[1, 2, 3, 4, 5, 6].map((n) => fb(`Lingkungan ${n}`, `lingkungan${n}`)),
     ],
   },
   {
     judul: 'Imunisasi',
     fields: [
-      f('Hepatitis B', 'ImunisasiHepatitisB'),
-      f('BCG', 'ImunisasiBCG'),
-      f('DPT', 'ImunisasiDPT'),
-      f('Polio', 'ImunisasiPolio'),
-      f('Campak', 'ImunisasiCampak'),
-      f('COVID-19', 'ImunisasiCOVID19'),
+      fb('Hepatitis B', 'ImunisasiHepatitisB'),
+      fb('BCG', 'ImunisasiBCG'),
+      fb('DPT', 'ImunisasiDPT'),
+      fb('Polio', 'ImunisasiPolio'),
+      fb('Campak', 'ImunisasiCampak'),
+      fb('COVID-19', 'ImunisasiCOVID19'),
     ],
   },
   {
@@ -599,7 +601,9 @@ export default function CariAlumniPage() {
             const kelasTerakhir = [
               orang.tingkatTerakhir ? `Tingkat ${orang.tingkatTerakhir}` : '',
               orang.semesterTerakhir ? `Semester ${orang.semesterTerakhir}` : '',
-              orang.kodeKelasTerakhir ? `Kelas ${orang.kodeKelasTerakhir}` : '',
+              orang.namaKelasTerakhir || orang.kodeKelasTerakhir
+                ? `Kelas ${orang.namaKelasTerakhir || orang.kodeKelasTerakhir}`
+                : '',
             ].filter(Boolean).join(' • ')
             return (
               <button
@@ -617,11 +621,11 @@ export default function CariAlumniPage() {
                 }}
               >
                 <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-<FotoAlumni
-  nama={orang.nama}
-  ukuran={52}
-  src={orang.adaFoto ? `${API}/api/cari-alumni/foto?kodeAdmin=${encodeURIComponent(kodeAdmin)}&noinduk=${encodeURIComponent(orang.noinduk)}&ukuran=kecil` : ''}
-/>
+                  <FotoAlumni
+                    nama={orang.nama}
+                    ukuran={52}
+                    src={orang.adaFoto ? `${API}/api/cari-alumni/foto?kodeAdmin=${encodeURIComponent(kodeAdmin)}&noinduk=${encodeURIComponent(orang.noinduk)}&ukuran=kecil` : ''}
+                  />
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 900, color: '#0f172a', fontSize: 15 }}>
@@ -639,7 +643,7 @@ export default function CariAlumniPage() {
                       <div style={{ marginTop: 2, fontSize: 13, color: '#64748b' }}>{kelasTerakhir}</div>
                     )}
                     <div style={{ marginTop: 6, fontSize: 12, color: orang.adaFoto ? '#0369a1' : '#94a3b8' }}>
-                      {orang.adaFoto ? 'Foto tercatat' : 'Foto tidak tercatat'}
+                      {orang.adaFoto ? 'Foto tersedia' : 'Foto tidak tersedia'}
                     </div>
                   </div>
                 </div>
@@ -662,11 +666,11 @@ export default function CariAlumniPage() {
           {detail && (
             <>
               <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-<FotoAlumni
-  nama={detail.Nama}
-  ukuran={84}
-  src={detail.adaFoto ? `${API}/api/cari-alumni/foto?kodeAdmin=${encodeURIComponent(kodeAdmin)}&noinduk=${encodeURIComponent(String(detail.Noinduk || ''))}&ukuran=detail` : ''}
-/>
+                <FotoAlumni
+                  nama={detail.Nama}
+                  ukuran={84}
+                  src={detail.adaFoto ? `${API}/api/cari-alumni/foto?kodeAdmin=${encodeURIComponent(kodeAdmin)}&noinduk=${encodeURIComponent(String(detail.Noinduk || ''))}&ukuran=detail` : ''}
+                />
                 <div style={{ flex: '1 1 320px', minWidth: 0 }}>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                     <h2 style={{ margin: 0, fontSize: 22, color: '#0f172a' }}>{detail.Nama || '-'}</h2>
@@ -683,9 +687,7 @@ export default function CariAlumniPage() {
                     {[detail.TempatL, detail.TglL ? formatTanggal(detail.TglL) : ''].filter(Boolean).join(', ')}
                   </div>
                   <div style={{ marginTop: 6, fontSize: 13, color: detail.adaFoto ? '#0369a1' : '#94a3b8' }}>
-                    {detail.adaFoto
-                      ? 'Foto tercatat di data induk, belum ditampilkan di halaman ini.'
-                      : 'Foto tidak tercatat di data induk.'}
+                    {detail.adaFoto ? 'Foto tersedia.' : 'Foto tidak tersedia.'}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
